@@ -63,6 +63,9 @@
   <dialog class="viewer" id="viewer"><img id="viewer-img" alt=""><p id="viewer-cap"></p><form method="dialog"><button class="mc">✖ ปิด</button></form></dialog>
 </main>
 <footer>© <span id="year"></span> <span id="foot"></span></footer>
+<!-- เพลงประกอบ: กดแล้วเปิดเครื่องเล่น YouTube เล็ก ๆ มุมจอ (เบราว์เซอร์ไม่ให้เปิดเสียงเองก่อนคนกด) -->
+<button class="mc music-toggle" id="music" type="button" aria-label="เปิดเพลง" aria-pressed="false" hidden>🎵</button>
+<div class="music-box" id="music-box" hidden></div>
 <button class="mc theme-toggle" id="theme" type="button" aria-label="สลับกลางวัน/กลางคืน">🌙</button>
 
 <script>
@@ -222,6 +225,21 @@
     $("splash").textContent = splashes[Math.floor(Math.random() * splashes.length)];
     $("announce").textContent = site.announcement;
     $("announce").hidden = !site.announcement;
+    if (site.music) {
+      $("music").hidden = false;
+      $("music").onclick = () => {
+        const on = $("music-box").hidden;
+        // ปิด = เอาเครื่องเล่นออกเลย เพลงหยุดแน่นอน, เปิดใหม่ = เริ่มเพลงใหม่ วนซ้ำไปเรื่อย ๆ
+        $("music-box").replaceChildren(...(on ? [el("iframe", {
+          src: YT + site.music + "?autoplay=1&loop=1&playlist=" + site.music + "&rel=0",
+          title: "เพลงประกอบเว็บ", allow: "autoplay; encrypted-media; picture-in-picture",
+        })] : []));
+        $("music-box").hidden = !on;
+        $("music").setAttribute("aria-pressed", on);
+        $("music").setAttribute("aria-label", on ? "ปิดเพลง" : "เปิดเพลง");
+        $("music").textContent = on ? "🔇" : "🎵";
+      };
+    }
     site.channels.forEach(renderChannel);
 
     // แกลเลอรีแฟนอาร์ต: กดรูปแล้วเปิดดูรูปใหญ่

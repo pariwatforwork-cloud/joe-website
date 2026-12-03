@@ -24,6 +24,8 @@ window.cleanSite = raw => {
     announcement: str(raw?.announcement, 300),
     welcomeTitle: str(raw?.welcomeTitle, 80) || d.welcomeTitle,
     welcomeText: str(raw?.welcomeText, 200) || d.welcomeText,
+    // เพลงประกอบเว็บ: ID คลิป YouTube (เปิดผ่านเครื่องเล่น YouTube ไม่ได้เก็บไฟล์เพลงเอง) ว่าง = ไม่มีปุ่มเพลง
+    music: RX.video.test(raw?.music ?? d.music) ? (raw?.music ?? d.music) : "",
     // แฟนอาร์ต: รูปต้องอยู่ในโฟลเดอร์ fanart/ ของเว็บ หรือเป็นลิงก์ https
     fanartLink: /^https:\/\//i.test(str(raw?.fanartLink)) ? str(raw.fanartLink) : "",
     fanart: arr(raw?.fanart ?? d.fanart)

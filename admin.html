@@ -31,6 +31,8 @@
           <input type="password" id="newPass" autocomplete="new-password"></label>
         <label>📢 ประกาศ (แถบบนสุดของเว็บ) <small>เว้นว่าง = ไม่แสดง เช่น "ไลฟ์คืนนี้ 2 ทุ่ม!"</small>
           <input id="announcement" maxlength="300"></label>
+        <label>🎵 เพลงประกอบเว็บ <small>วางลิงก์คลิป YouTube (เว้นว่าง = ไม่มีปุ่มเพลง)</small>
+          <input id="music"></label>
         <label>หัวข้อหน้าแรก <input id="welcomeTitle" maxlength="80"></label>
         <label>ข้อความหน้าแรก <input id="welcomeText" maxlength="200"></label>
         <label>🎨 แฟนอาร์ต <small>บรรทัดละ 1 รูป: ที่อยู่รูป | ชื่อคนวาด เช่น fanart/neko01.png | คุณมิว
@@ -119,6 +121,7 @@
   const problems = data => {
     const out = [];
     data.fanart.filter(f => !RX.fanart.test(f.src)).forEach(f => out.push(`แฟนอาร์ต: "${f.src}" ต้องเป็น fanart/ชื่อไฟล์.png (ภาษาอังกฤษ ไม่เว้นวรรค) หรือลิงก์ https://`));
+    if (data.music && !RX.video.test(data.music)) out.push("เพลงประกอบเว็บ: ลิงก์คลิป YouTube ไม่ถูกต้อง");
     if (data.fanartLink && !/^https:\/\//i.test(data.fanartLink)) out.push(`ลิงก์ปุ่มส่งแฟนอาร์ต ต้องขึ้นต้นด้วย https://`);
     data.channels.forEach((c, i) => {
       const n = c.name || `ช่องที่ ${i + 1}`;
@@ -136,6 +139,7 @@
   // ---- โหลดข้อมูลปัจจุบันจาก data.js ----
   const site = cleanSite(DEFAULT_SITE);
   for (const k of ["announcement", "welcomeTitle", "welcomeText", "fanartLink"]) $(k).value = site[k];
+  $("music").value = site.music ? "https://youtu.be/" + site.music : "";
   $("fanart").value = site.fanart.map(f => f.artist ? `${f.src} | ${f.artist}` : f.src).join("\n");
   site.channels.forEach(channelForm);
   $("add").onclick = () => channelForm();
@@ -232,6 +236,7 @@
       welcomeTitle: $("welcomeTitle").value.trim(),
       welcomeText: $("welcomeText").value.trim(),
       fanartLink: $("fanartLink").value.trim(),
+      music: $("music").value.trim() && videoId($("music").value.trim()),
       fanart: lines($("fanart").value).map(l => { const [src, artist = ""] = parts(l); return { src, artist }; }),
       channels: [...$("channels").children].map(readChannel),
     };

@@ -29,6 +29,9 @@ const fa = cleanSite({ fanart: [{ src: "fanart/a-1.png", artist: "x" }, { src: "
   { src: "javascript:alert(1)" }, { src: "../secret.png" }, { src: "fanart/a b.png" }], fanartLink: "javascript:x" });
 assert.deepEqual(fa.fanart.map(f => f.src), ["fanart/a-1.png", "https://i.imgur.com/a.png"]);
 assert.equal(fa.fanartLink, "");
+assert.equal(cleanSite({ music: "javascript:x" }).music, "");
+assert.equal(cleanSite({ music: "NuhHd0hOOg8" }).music, "NuhHd0hOOg8");
+assert.equal(cleanSite({ music: "" }).music, "");
 // รหัสหลังบ้าน: รหัสถูกผ่าน รหัสผิดไม่ผ่าน และเกลือต่างกันได้แฮชต่างกัน
 (async () => {
   const p = await hashPass("secret123");
