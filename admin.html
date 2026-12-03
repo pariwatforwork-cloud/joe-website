@@ -44,6 +44,7 @@
       <p>รูปที่บอทเอาขึ้นเว็บ ลบได้ทันทีโดยไม่ต้องดาวน์โหลด data.js (เว็บอัปเดตภายใน ~1 นาที)
         ต้องใส่ GitHub token ครั้งแรกครั้งเดียว token จะถูกเก็บไว้ในเบราว์เซอร์นี้เท่านั้น</p>
       <form class="row" id="gh-form">
+        <select id="gh-list" aria-label="แกลเลอรี"><option value="fanart.json">แฟนอาร์ตโจ้</option><option value="fanart-earth.json">แฟนอาร์ตเอิร์ธ</option></select>
         <input type="password" id="gh-token" placeholder="github_pat_..." autocomplete="off" style="flex:1">
         <button class="mc green" type="submit">เชื่อมต่อ</button>
         <button class="mc" type="button" id="gh-forget">ลืม token</button>
@@ -179,7 +180,7 @@
   };
   const fromB64 = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g, "")), c => c.charCodeAt(0)));
   const toB64 = s => btoa(Array.from(new TextEncoder().encode(s), b => String.fromCharCode(b)).join(""));
-  const readFanList = async () => { const f = await gh("GET", "fanart.json"); return { list: JSON.parse(fromB64(f.content)), sha: f.sha }; };
+  const readFanList = async () => { const f = await gh("GET", $("gh-list").value); return { list: JSON.parse(fromB64(f.content)), sha: f.sha }; };
   let busy = false;
 
   const showFanAdmin = list => $("fan-admin").replaceChildren(...list.map(f => {
@@ -189,11 +190,11 @@
       el("button", { className: "mc red", type: "button", textContent: "🗑️ ลบรูปนี้", style: "width:100%;margin-top:6px",
         onclick: async e => {
           if (busy || !confirm(`ลบรูปของ ${f.artist || "ไม่ระบุชื่อ"} ออกจากเว็บ? (กู้คืนไม่ได้)`)) return;
-          busy = true; e.target.disabled = true; e.target.textContent = "กำลังลบ...";
+          busy = $("gh-list").disabled = true; e.target.disabled = true; e.target.textContent = "กำลังลบ..."; // ห้ามสลับแกลเลอรีระหว่างลบ
           try {
             // อ่านรายการล่าสุดก่อนเสมอ เพราะบอทอาจเพิ่มรูปใหม่ระหว่างนั้น
             const { list, sha } = await readFanList();
-            await gh("PUT", "fanart.json", { message: "หลังบ้าน: ลบแฟนอาร์ต " + f.src, sha,
+            await gh("PUT", $("gh-list").value, { message: "หลังบ้าน: ลบแฟนอาร์ต " + f.src, sha,
               content: toB64(JSON.stringify(list.filter(x => x.src !== f.src), null, 2) + "\n") });
             if (/^fanart\//.test(f.src)) {
               const file = await gh("GET", f.src).catch(() => null); // ไฟล์หายไปแล้วก็ไม่เป็นไร
@@ -205,7 +206,7 @@
             $("gh-error").textContent = "ลบไม่สำเร็จ: " + err.message;
             e.target.disabled = false; e.target.textContent = "🗑️ ลบรูปนี้";
           }
-          busy = false;
+          busy = $("gh-list").disabled = false;
         } }));
     return fig;
   }));
@@ -216,6 +217,7 @@
     catch (err) { $("gh-error").textContent = err.message; }
   };
   $("gh-form").onsubmit = e => { e.preventDefault(); if ($("gh-token").value.trim()) { localStorage.setItem(TOKEN_KEY, $("gh-token").value.trim()); connect(); } };
+  $("gh-list").onchange = () => localStorage.getItem(TOKEN_KEY) && connect();
   $("gh-forget").onclick = () => { localStorage.removeItem(TOKEN_KEY); $("fan-admin").replaceChildren(); $("gh-token").placeholder = "github_pat_..."; toast("ลบ token ออกจากเบราว์เซอร์นี้แล้ว"); };
 
   // ไม่มีเซิร์ฟเวอร์: สร้างไฟล์ data.js ใหม่ให้ดาวน์โหลด แล้วเจ้าของเว็บเอาไปวางทับเอง

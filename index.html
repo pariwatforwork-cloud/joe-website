@@ -18,7 +18,8 @@
 <div class="announce" id="announce" hidden></div>
 <nav id="nav" hidden>
   <a href="#">🏠 หน้าแรก</a>
-  <a href="#fanart">🎨 แฟนอาร์ต</a>
+  <a href="#fanart">🎨 แฟนอาร์ตโจ้</a>
+  <a href="#fanart-earth">🎨 แฟนอาร์ตเอิร์ธ</a>
   <!-- แคตตาล็อกช่อง: กดแล้วเปิดหน้าต่างเลือกช่อง (ช่องเยอะแค่ไหนแถบเมนูก็ไม่ยาว) -->
   <details class="catalog" id="catalog">
     <summary class="mc">📺 ช่องยูทูป ▾</summary>
@@ -32,7 +33,8 @@
     <!-- เมนูแบบหน้าเปิดเกม: ปุ่มใหญ่เข้าเว็บ + ปุ่มลิงก์ของทุกช่อง (ดึงจาก "ลิงก์โซเชียล" ในหลังบ้าน) -->
     <div class="menu">
       <a class="mc green big" href="#channels">▶ เข้าชมเว็บไซต์</a>
-      <a class="mc" href="#fanart">🎨 แฟนอาร์ต</a>
+      <a class="mc" href="#fanart">🎨 แฟนอาร์ตโจ้</a>
+      <a class="mc" href="#fanart-earth">🎨 แฟนอาร์ตเอิร์ธ</a>
       <div class="menu-links" id="menu-links"></div>
     </div>
   </section>
@@ -42,11 +44,19 @@
   </section>
   <section class="channel" id="fanart" hidden>
     <div class="head">
-      <h1>🎨 แฟนอาร์ต</h1>
+      <h1>🎨 แฟนอาร์ตโจ้</h1>
       <a class="btn" id="fanart-send" target="_blank" rel="noopener" hidden>📤 ส่งแฟนอาร์ตที่ Discord</a>
     </div>
     <p class="empty" id="fanart-empty" hidden>ยังไม่มีแฟนอาร์ต ส่งผลงานมาเป็นคนแรกได้เลย!</p>
     <div class="gallery" id="gallery"></div>
+  </section>
+  <section class="channel" id="fanart-earth" hidden>
+    <div class="head">
+      <h1>🎨 แฟนอาร์ตเอิร์ธ</h1>
+      <a class="btn" id="fanart-earth-send" target="_blank" rel="noopener" hidden>📤 ส่งแฟนอาร์ตที่ Discord</a>
+    </div>
+    <p class="empty" id="fanart-earth-empty" hidden>ยังไม่มีแฟนอาร์ต ส่งผลงานมาเป็นคนแรกได้เลย!</p>
+    <div class="gallery" id="gallery-earth"></div>
   </section>
   <dialog class="viewer" id="viewer"><img id="viewer-img" alt=""><p id="viewer-cap"></p><form method="dialog"><button class="mc">✖ ปิด</button></form></dialog>
 </main>
@@ -214,9 +224,12 @@
 
     // แกลเลอรีแฟนอาร์ต: กดรูปแล้วเปิดดูรูปใหญ่
     if (site.fanartLink) Object.assign($("fanart-send"), { href: site.fanartLink, hidden: false });
-    const showFanart = list => {
-      $("fanart-empty").hidden = list.length > 0;
-      $("gallery").replaceChildren(...list.map(f => {
+    // ปุ่มส่งแฟนอาร์ตเอิร์ธ = ลิงก์ Discord ในช่อง EarthZz (ลิงก์โซเชียลในหลังบ้าน)
+    const earthDiscord = site.channels.find(c => /earth/i.test(c.handle))?.links.find(l => /discord/i.test(l.url))?.url;
+    if (earthDiscord) Object.assign($("fanart-earth-send"), { href: earthDiscord, hidden: false });
+    const showFanart = (list, gallery = "gallery", empty = "fanart-empty") => {
+      $(empty).hidden = list.length > 0;
+      $(gallery).replaceChildren(...list.map(f => {
         const cap = f.artist ? "วาดโดย " + f.artist : "";
         return el("figure", {},
           el("button", { type: "button", className: "frame", ariaLabel: "ดูรูปใหญ่ " + cap, onclick: () => {
@@ -230,6 +243,10 @@
     // ผ่าน cleanSite เหมือนข้อมูลอื่น ไฟล์ไม่มี/เปิดจากเครื่อง (file://) = ใช้แค่รูปในหลังบ้าน
     fetch("fanart.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : [])
       .then(bot => showFanart(cleanSite({ ...site, fanart: [...(Array.isArray(bot) ? bot : []), ...site.fanart] }).fanart))
+      .catch(() => {});
+    showFanart([], "gallery-earth", "fanart-earth-empty");
+    fetch("fanart-earth.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : [])
+      .then(list => showFanart(cleanSite({ ...site, fanart: Array.isArray(list) ? list : [] }).fanart, "gallery-earth", "fanart-earth-empty"))
       .catch(() => {});
     $("viewer").onclick = e => { if (e.target === $("viewer")) $("viewer").close(); }; // กดนอกรูป = ปิด
     const names = site.channels.map(c => c.name).join(" & ");
