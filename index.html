@@ -37,6 +37,8 @@
       <a class="mc" href="#fanart-earth">🎨 แฟนอาร์ตเอิร์ธ</a>
       <div class="menu-links" id="menu-links"></div>
     </div>
+    <!-- แฟนอาร์ตโจ้ + เอิร์ธ สุ่มมาเลื่อนผ่านไปเรื่อย ๆ (ชี้ = หยุด, กด = ดูรูปใหญ่) -->
+    <div class="strip" id="strip" hidden><div class="strip-track" id="strip-track"></div></div>
   </section>
   <section class="welcome" id="channels" hidden>
     <h1 class="pick-title">เลือกช่องที่อยากดู</h1>
@@ -227,27 +229,43 @@
     // ปุ่มส่งแฟนอาร์ตเอิร์ธ = ลิงก์ Discord ในช่อง EarthZz (ลิงก์โซเชียลในหลังบ้าน)
     const earthDiscord = site.channels.find(c => /earth/i.test(c.handle))?.links.find(l => /discord/i.test(l.url))?.url;
     if (earthDiscord) Object.assign($("fanart-earth-send"), { href: earthDiscord, hidden: false });
+    const openViewer = f => {
+      const cap = f.artist ? "วาดโดย " + f.artist : "";
+      $("viewer-img").src = f.src; $("viewer-img").alt = cap; $("viewer-cap").textContent = cap; $("viewer").showModal();
+    };
     const showFanart = (list, gallery = "gallery", empty = "fanart-empty") => {
       $(empty).hidden = list.length > 0;
       $(gallery).replaceChildren(...list.map(f => {
         const cap = f.artist ? "วาดโดย " + f.artist : "";
         return el("figure", {},
-          el("button", { type: "button", className: "frame", ariaLabel: "ดูรูปใหญ่ " + cap, onclick: () => {
-            $("viewer-img").src = f.src; $("viewer-img").alt = cap; $("viewer-cap").textContent = cap; $("viewer").showModal();
-          } }, el("img", { src: f.src, alt: cap, loading: "lazy" })),
+          el("button", { type: "button", className: "frame", ariaLabel: "ดูรูปใหญ่ " + cap, onclick: () => openViewer(f) },
+            el("img", { src: f.src, alt: cap, loading: "lazy" })),
           el("figcaption", { textContent: cap }));
       }));
     };
     showFanart(site.fanart);
-    // รูปที่บอท Discord เอาขึ้นเว็บ (บอทเขียน fanart.json) ใหม่สุดก่อน แล้วต่อด้วยรูปที่ใส่เองในหลังบ้าน
-    // ผ่าน cleanSite เหมือนข้อมูลอื่น ไฟล์ไม่มี/เปิดจากเครื่อง (file://) = ใช้แค่รูปในหลังบ้าน
-    fetch("fanart.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : [])
-      .then(bot => showFanart(cleanSite({ ...site, fanart: [...(Array.isArray(bot) ? bot : []), ...site.fanart] }).fanart))
-      .catch(() => {});
     showFanart([], "gallery-earth", "fanart-earth-empty");
-    fetch("fanart-earth.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : [])
-      .then(list => showFanart(cleanSite({ ...site, fanart: Array.isArray(list) ? list : [] }).fanart, "gallery-earth", "fanart-earth-empty"))
-      .catch(() => {});
+    // รูปที่บอท Discord เอาขึ้นเว็บ (fanart.json / fanart-earth.json) ผ่าน cleanSite เหมือนข้อมูลอื่น
+    // ไฟล์ไม่มี/เปิดจากเครื่อง (file://) = ใช้แค่รูปที่ใส่เองในหลังบ้าน
+    const loadList = file => fetch(file, { cache: "no-cache" }).then(r => r.ok ? r.json() : []).catch(() => [])
+      .then(list => Array.isArray(list) ? list : []);
+    Promise.all([loadList("fanart.json"), loadList("fanart-earth.json")]).then(([joe, earth]) => {
+      joe = cleanSite({ ...site, fanart: [...joe, ...site.fanart] }).fanart; // รูปบอทใหม่สุดก่อน แล้วต่อด้วยรูปในหลังบ้าน
+      earth = cleanSite({ ...site, fanart: earth }).fanart;
+      showFanart(joe);
+      showFanart(earth, "gallery-earth", "fanart-earth-empty");
+      // แถบหน้าแรก: สุ่ม 40 รูปจากทั้งสองแกลเลอรี ใส่ซ้ำ 2 รอบให้เลื่อนวนได้ไม่สะดุด
+      const pick = [...joe, ...earth].map(f => [Math.random(), f]).sort((a, b) => a[0] - b[0]).slice(0, 40).map(x => x[1]);
+      if (!pick.length) return;
+      const tile = (f, hidden) => el("button", { type: "button", className: "frame", tabIndex: hidden ? -1 : 0,
+        ariaLabel: f.artist ? "ดูรูปใหญ่ วาดโดย " + f.artist : "ดูรูปใหญ่", onclick: () => openViewer(f) },
+        el("img", { src: f.src, alt: "", loading: "lazy" }));
+      const copy = pick.map(f => tile(f, true));
+      copy.forEach(b => b.setAttribute("aria-hidden", "true")); // รอบที่ 2 มีไว้ให้ภาพต่อเนื่องเท่านั้น
+      $("strip-track").replaceChildren(...pick.map(f => tile(f)), ...copy);
+      $("strip-track").style.animationDuration = pick.length * 3 + "s";
+      $("strip").hidden = false;
+    });
     $("viewer").onclick = e => { if (e.target === $("viewer")) $("viewer").close(); }; // กดนอกรูป = ปิด
     const names = site.channels.map(c => c.name).join(" & ");
     $("foot").textContent = names;
