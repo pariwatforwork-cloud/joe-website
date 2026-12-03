@@ -18,8 +18,10 @@
 <div class="announce" id="announce" hidden></div>
 <nav id="nav" hidden>
   <a href="#">🏠 หน้าแรก</a>
-  <a href="#fanart">🎨 แฟนอาร์ตโจ้</a>
-  <a href="#fanart-earth">🎨 แฟนอาร์ตเอิร์ธ</a>
+  <details class="catalog" id="catalog-fan">
+    <summary class="mc">🎨 แฟนอาร์ต ▾</summary>
+    <div class="catalog-box"><strong>เลือกแกลเลอรี</strong><div class="catalog-grid" id="fan-grid"></div></div>
+  </details>
   <!-- แคตตาล็อกช่อง: กดแล้วเปิดหน้าต่างเลือกช่อง (ช่องเยอะแค่ไหนแถบเมนูก็ไม่ยาว) -->
   <details class="catalog" id="catalog">
     <summary class="mc">📺 ช่องยูทูป ▾</summary>
@@ -33,8 +35,7 @@
     <!-- เมนูแบบหน้าเปิดเกม: ปุ่มใหญ่เข้าเว็บ + ปุ่มลิงก์ของทุกช่อง (ดึงจาก "ลิงก์โซเชียล" ในหลังบ้าน) -->
     <div class="menu">
       <a class="mc green big" href="#channels">▶ เข้าชมเว็บไซต์</a>
-      <a class="mc" href="#fanart">🎨 แฟนอาร์ตโจ้</a>
-      <a class="mc" href="#fanart-earth">🎨 แฟนอาร์ตเอิร์ธ</a>
+      <a class="mc" href="#fanarts">🎨 แฟนอาร์ต</a>
       <div class="menu-links" id="menu-links"></div>
     </div>
     <!-- แฟนอาร์ตโจ้ + เอิร์ธ สุ่มมาเลื่อนผ่านไปเรื่อย ๆ (ชี้ = หยุด, กด = ดูรูปใหญ่) -->
@@ -43,6 +44,10 @@
   <section class="welcome" id="channels" hidden>
     <h1 class="pick-title">เลือกช่องที่อยากดู</h1>
     <div class="pick" id="pick"></div>
+  </section>
+  <section class="welcome" id="fanarts" hidden>
+    <h1 class="pick-title">เลือกแกลเลอรีแฟนอาร์ต</h1>
+    <div class="pick" id="fan-pick"></div>
   </section>
   <section class="channel" id="fanart" hidden>
     <div class="head">
@@ -160,19 +165,25 @@
   const route = () => {
     const slug = location.hash.slice(1);
     const found = !!slug && !!document.querySelector(`main > .channel[id="${CSS.escape(slug)}"]`);
-    const picking = slug === "channels";
+    const picking = slug === "channels" || slug === "fanarts";
     $("welcome").hidden = found || picking;
-    $("channels").hidden = !picking;
+    $("channels").hidden = slug !== "channels";
+    $("fanarts").hidden = slug !== "fanarts";
     $("nav").hidden = !found && !picking;
     for (const s of document.querySelectorAll("main > .channel")) s.hidden = s.id !== slug;
     for (const a of document.querySelectorAll("nav a")) a.toggleAttribute("aria-current", a.hash === "#" + slug);
-    $("catalog").open = false;
+    for (const d of document.querySelectorAll("details.catalog")) d.open = false;
     scrollTo({ top: 0, behavior: "instant" }); // ขึ้นบนสุดทันที ไม่ให้ไถยาวก่อนหน้าใหม่โผล่
   };
   addEventListener("hashchange", route);
   // กดที่อื่นหรือกด Esc = ปิดแคตตาล็อก
-  document.addEventListener("click", e => { if (!e.target.closest("#catalog")) $("catalog").open = false; });
-  document.addEventListener("keydown", e => { if (e.key === "Escape" && $("catalog").open) { $("catalog").open = false; $("catalog").querySelector("summary").focus(); } });
+  document.addEventListener("click", e => {
+    for (const d of document.querySelectorAll("details.catalog")) if (!d.contains(e.target)) d.open = false;
+  });
+  document.addEventListener("keydown", e => {
+    const d = e.key === "Escape" && document.querySelector("details.catalog[open]");
+    if (d) { d.open = false; d.querySelector("summary").focus(); }
+  });
 
   // กลางวัน/กลางคืน: จำค่าที่เลือกไว้ในเครื่อง
   const setTheme = day => {
@@ -280,6 +291,19 @@
           el("figcaption", { textContent: cap }));
       }));
     };
+    // แคตตาล็อก/หน้าเลือกแกลเลอรีแฟนอาร์ต เหมือนของช่องยูทูป
+    const avatarOf = rx => site.channels.find(c => rx.test(c.handle))?.avatar ?? "";
+    const galleries = [
+      { id: "fanart", name: "แฟนอาร์ตโจ้", avatar: avatarOf(/joe/i) },
+      { id: "fanart-earth", name: "แฟนอาร์ตเอิร์ธ", avatar: avatarOf(/earth/i) },
+    ];
+    for (const g of galleries) {
+      g.count = el("small", { textContent: "กำลังโหลด..." });
+      $("fan-grid").append(el("a", { href: "#" + g.id, className: "slot", title: g.name },
+        el("img", { src: g.avatar, alt: "" }), el("span", { textContent: g.name })));
+      $("fan-pick").append(el("a", { href: "#" + g.id, className: "channel" },
+        el("img", { src: g.avatar, alt: "" }), el("strong", { textContent: g.name }), g.count, el("span", { textContent: "▶ ดูแฟนอาร์ต" })));
+    }
     showFanart(site.fanart);
     showFanart([], "gallery-earth", "fanart-earth-empty");
     // รูปที่บอท Discord เอาขึ้นเว็บ (fanart.json / fanart-earth.json) ผ่าน cleanSite เหมือนข้อมูลอื่น
@@ -291,6 +315,8 @@
       earth = cleanSite({ ...site, fanart: earth }).fanart;
       showFanart(joe);
       showFanart(earth, "gallery-earth", "fanart-earth-empty");
+      galleries[0].count.textContent = joe.length + " รูป";
+      galleries[1].count.textContent = earth.length + " รูป";
       // แถบหน้าแรก: สุ่ม 40 รูปจากทั้งสองแกลเลอรี ใส่ซ้ำ 2 รอบให้เลื่อนวนได้ไม่สะดุด
       const pick = [...joe, ...earth].map(f => [Math.random(), f]).sort((a, b) => a[0] - b[0]).slice(0, 40).map(x => x[1]);
       if (!pick.length) return;
