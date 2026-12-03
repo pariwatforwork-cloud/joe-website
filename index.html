@@ -227,6 +227,13 @@
     $("announce").hidden = !site.announcement;
     if (site.music) {
       $("music").hidden = false;
+      // เบราว์เซอร์ไม่ให้เปิดเสียงก่อนคนดูกดอะไรเลย: เพลงเลยเริ่มเองตอนคลิกแรกในหน้า (เช่น ปุ่มเข้าชมเว็บไซต์)
+      // คนที่เคยกดปิดเพลงไว้ = ไม่เปิดให้อีก
+      document.addEventListener("click", e => {
+        let off = false;
+        try { off = localStorage.getItem("music") === "off"; } catch {}
+        if (!off && !e.target.closest("#music") && $("music-box").hidden) $("music").click();
+      }, { once: true, capture: true });
       $("music").onclick = () => {
         const on = $("music-box").hidden;
         // ปิด = เอาเครื่องเล่นออกเลย เพลงหยุดแน่นอน, เปิดใหม่ = เริ่มเพลงใหม่ วนซ้ำไปเรื่อย ๆ
@@ -237,6 +244,7 @@
         $("music-box").hidden = !on;
         $("music").setAttribute("aria-pressed", on);
         $("music").setAttribute("aria-label", on ? "ปิดเพลง" : "เปิดเพลง");
+        try { on ? localStorage.removeItem("music") : localStorage.setItem("music", "off"); } catch {}
         $("music").textContent = on ? "🔇" : "🎵";
       };
     }
