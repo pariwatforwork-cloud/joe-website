@@ -126,6 +126,8 @@ footer {
     url(textures/stone.svg) 0 0/var(--px);
 }
 footer span { background:#0009; padding:2px 6px; }
+.admin-link { background:#0009; padding:2px 6px; color:#fff; text-decoration:none; opacity:.75; }
+.admin-link:hover, .admin-link:focus-visible { opacity:1; text-decoration:underline; }
 
 /* หน้ายินดีต้อนรับ: ชื่อเว็บแบบโลโก้หินนูน + ข้อความเหลืองเด้ง ๆ */
 .welcome { text-align:center; padding-top:40px; }
