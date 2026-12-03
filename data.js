@@ -3,7 +3,7 @@ window.DEFAULT_SITE = {
   announcement: "",
   welcomeTitle: "ยินดีต้อนรับ!",
   welcomeText: "รวมคลิป ไลฟ์ และคอมมูนิตี้ของพวกเรา",
-  music: "NuhHd0hOOg8", // เพลงประกอบเว็บ (ID คลิป YouTube) PURPEECH - นี่ฉันเองคนที่... (It's me)
+  music: "wpixBxVLFj8", // เพลงประกอบเว็บ (ID คลิป YouTube) LUSS - เตลิด (Sucker) MV ทางการ
   fanartLink: "https://discord.gg/X253GraJbg", // ปุ่ม "ส่งแฟนอาร์ต" พาไปที่นี่
   fanart: [], // { src: "fanart/ชื่อไฟล์.png", artist: "ชื่อคนวาด" }
   channels: [
