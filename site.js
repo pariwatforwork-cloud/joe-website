@@ -28,7 +28,7 @@ window.cleanSite = raw => {
     fanartLink: /^https:\/\//i.test(str(raw?.fanartLink)) ? str(raw.fanartLink) : "",
     fanart: arr(raw?.fanart ?? d.fanart)
       .map(f => ({ src: str(f?.src), artist: str(f?.artist, 60) }))
-      .filter(f => RX.fanart.test(f.src)).slice(0, 300),
+      .filter(f => RX.fanart.test(f.src)).slice(0, 2000),
     channels: (Array.isArray(raw?.channels) ? raw.channels : d.channels)
       .map(c => ({
         name: str(c?.name, 60),
