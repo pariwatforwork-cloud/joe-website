@@ -164,6 +164,8 @@
   // ไม่มี # = หน้าเปิดเว็บ, #channels = หน้าเลือกช่อง, #ชื่อช่อง = โชว์แค่ช่องนั้น (ลิงก์ #PEarthZz แชร์ตรงเข้าช่องได้)
   const route = () => {
     const slug = location.hash.slice(1);
+    // หน้าแรกให้ลิงก์สะอาด phuakphi.site/ ไม่ใช่ phuakphi.site/#
+    if (!slug && location.href.endsWith("#")) history.replaceState(null, "", location.pathname + location.search);
     const found = !!slug && !!document.querySelector(`main > .channel[id="${CSS.escape(slug)}"]`);
     const picking = slug === "channels" || slug === "fanarts";
     $("welcome").hidden = found || picking;
