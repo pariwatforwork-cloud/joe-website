@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>หลังบ้าน</title>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Kanit:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script src="data.js"></script>
+<script src="site.js"></script>
+</head>
+<body>
+<nav><a href="index.html" target="_blank" rel="noopener">👀 ดูหน้าเว็บ</a></nav>
+<main>
+  <section class="channel" id="lock" hidden>
+    <h1>🔒 ใส่รหัสหลังบ้าน</h1>
+    <form class="form" id="lock-form">
+      <label>รหัส <input type="password" id="lock-pass" autocomplete="current-password" required></label>
+      <p class="error" id="lock-error" role="alert"></p>
+      <div class="row"><button class="mc green" type="submit">เข้าหลังบ้าน</button></div>
+    </form>
+  </section>
+
+  <div id="editor" hidden>
+    <section class="channel">
+      <h1 style="margin:0">🛠️ หลังบ้าน</h1>
+      <p>แก้เสร็จกด <b>💾 ดาวน์โหลด data.js</b> แล้วเอาไฟล์ที่ได้ไปวางทับ <b>data.js</b> เดิมในโฟลเดอร์เว็บ จากนั้นอัปโหลดเว็บใหม่</p>
+      <div class="form" style="margin-top:16px">
+        <label>🔑 รหัสหลังบ้านใหม่ <small id="pass-hint">เว้นว่าง = ใช้รหัสเดิม</small>
+          <input type="password" id="newPass" autocomplete="new-password"></label>
+        <label>📢 ประกาศ (แถบบนสุดของเว็บ) <small>เว้นว่าง = ไม่แสดง เช่น "ไลฟ์คืนนี้ 2 ทุ่ม!"</small>
+          <input id="announcement" maxlength="300"></label>
+        <label>หัวข้อหน้าแรก <input id="welcomeTitle" maxlength="80"></label>
+        <label>ข้อความหน้าแรก <input id="welcomeText" maxlength="200"></label>
+        <label>🎨 แฟนอาร์ต <small>บรรทัดละ 1 รูป: ที่อยู่รูป | ชื่อคนวาด เช่น fanart/neko01.png | คุณมิว
+          (เอาไฟล์รูปไปใส่โฟลเดอร์ fanart ชื่อไฟล์ใช้ภาษาอังกฤษ/ตัวเลขเท่านั้น ห้ามเว้นวรรค)</small>
+          <textarea id="fanart"></textarea></label>
+        <label>ลิงก์ปุ่ม "ส่งแฟนอาร์ต" <small>เช่น ลิงก์ Discord</small> <input id="fanartLink"></label>
+      </div>
+    </section>
+    <div id="channels"></div>
+    <section class="channel">
+      <p class="error" id="save-error" role="alert"></p>
+      <div class="row">
+        <button class="mc" type="button" id="add">➕ เพิ่มช่อง</button>
+        <button class="mc green" type="button" id="save" style="margin-left:auto">💾 ดาวน์โหลด data.js</button>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+  const $ = id => document.getElementById(id);
+
+  // ---- แปลงลิงก์ที่วางมา ให้เหลือแค่ ID ----
+  const videoId = s => s.match(/(?:v=|youtu\.be\/|shorts\/|live\/|embed\/)([\w-]{11})/)?.[1] ?? s;
+  const listId = s => s.match(/[?&]list=([\w-]+)/)?.[1] ?? s;
+  const channelId = s => s.match(/channel\/(UC[\w-]{22})/)?.[1] ?? s;
+  const handle = s => { s = s.match(/youtube\.com\/(@[\w.\-]+)/)?.[1] ?? s; return s && !s.startsWith("@") ? "@" + s : s; };
+  const lines = s => s.split("\n").map(l => l.trim()).filter(Boolean);
+  const parts = l => l.split("|").map(p => p.trim());
+
+  // ---- ฟอร์มของแต่ละช่อง ----
+  const field = (label, name, value, hint = "", multi = false) =>
+    el("label", {}, label, hint ? el("small", { textContent: hint }) : "",
+      el(multi ? "textarea" : "input", { name, value: value ?? "" }));
+
+  const channelForm = (c = {}) => {
+    const box = el("section", { className: "channel form" },
+      el("div", { className: "row" },
+        el("h2", { textContent: c.name || "ช่องใหม่", style: "margin:0" }),
+        el("button", { className: "mc red", type: "button", textContent: "🗑️ ลบช่องนี้", style: "margin-left:auto",
+          onclick: () => confirm("ลบช่องนี้ออกจากเว็บ? (ยังไม่หายจริงจนกว่าจะกดบันทึก)") && box.remove() })),
+      field("ชื่อช่อง *", "name", c.name),
+      field("Handle *", "handle", c.handle, "เช่น @PEarthZz หรือวางลิงก์ช่อง youtube.com/@..."),
+      field("Channel ID *", "id", c.id, "ขึ้นต้นด้วย UC... ดูได้ที่ youtube.com/account_advanced"),
+      field("ลิงก์รูปโปรไฟล์", "avatar", c.avatar, "ต้องขึ้นต้นด้วย https://"),
+      field("คำอธิบายสั้น", "tagline", c.tagline),
+      field("อีเมลติดต่องาน", "contact", c.contact, "เว้นว่าง = ไม่แสดง"),
+      field("เกี่ยวกับฉัน", "about", c.about, "เกมที่ชอบ อุปกรณ์ที่ใช้ ฯลฯ", true),
+      field("⭐ คลิปปักหมุด", "featured", (c.featured ?? []).map(v => "https://youtu.be/" + v).join("\n"),
+        "วางลิงก์คลิป บรรทัดละ 1 คลิป", true),
+      field("เพลย์ลิสต์", "playlists", (c.playlists ?? []).map(p => `${p.title} | ${p.id}`).join("\n"),
+        "บรรทัดละ 1 อัน: ชื่อหมวด | ลิงก์เพลย์ลิสต์", true),
+      field("ตารางลงคลิป / ไลฟ์", "schedule", (c.schedule ?? []).map(s => `${s.day} | ${s.time} | ${s.what}`).join("\n"),
+        "บรรทัดละ 1 รายการ: วัน | เวลา | รายการ เช่น ศุกร์ | 20:00 | ไลฟ์ Minecraft", true),
+      field("ลิงก์โซเชียล", "links", (c.links ?? []).map(l => `${l.label} | ${l.url}`).join("\n"),
+        "บรรทัดละ 1 อัน: ชื่อ | ลิงก์ เช่น TikTok | https://tiktok.com/@...", true));
+    $("channels").append(box);
+  };
+
+  const readChannel = box => {
+    const v = n => box.querySelector(`[name="${n}"]`).value.trim();
+    return {
+      name: v("name"), handle: handle(v("handle")), id: channelId(v("id")), avatar: v("avatar"),
+      tagline: v("tagline"), contact: v("contact"), about: v("about"),
+      featured: lines(v("featured")).map(videoId),
+      playlists: lines(v("playlists")).map(l => { const [title, id = ""] = parts(l); return { title, id: listId(id) }; }),
+      schedule: lines(v("schedule")).map(l => { const [day, time = "", what = ""] = parts(l); return { day, time, what }; }),
+      links: lines(v("links")).map(l => { const [label, url = ""] = parts(l); return { label, url }; }),
+    };
+  };
+
+  // ตรวจก่อนบันทึก: บอกให้ชัดว่าช่องไหน บรรทัดไหนผิด แทนที่จะทิ้งข้อมูลเงียบ ๆ
+  const problems = data => {
+    const out = [];
+    data.fanart.filter(f => !RX.fanart.test(f.src)).forEach(f => out.push(`แฟนอาร์ต: "${f.src}" ต้องเป็น fanart/ชื่อไฟล์.png (ภาษาอังกฤษ ไม่เว้นวรรค) หรือลิงก์ https://`));
+    if (data.fanartLink && !/^https:\/\//i.test(data.fanartLink)) out.push(`ลิงก์ปุ่มส่งแฟนอาร์ต ต้องขึ้นต้นด้วย https://`);
+    data.channels.forEach((c, i) => {
+      const n = c.name || `ช่องที่ ${i + 1}`;
+      if (!c.name) out.push(`${n}: ยังไม่ได้ใส่ชื่อช่อง`);
+      if (!RX.handle.test(c.handle)) out.push(`${n}: Handle ไม่ถูกต้อง`);
+      if (!RX.channel.test(c.id)) out.push(`${n}: Channel ID ต้องขึ้นต้นด้วย UC และยาว 24 ตัว`);
+      if (c.avatar && !/^https:\/\//i.test(c.avatar)) out.push(`${n}: ลิงก์รูปต้องขึ้นต้นด้วย https://`);
+      c.featured.filter(v => !RX.video.test(v)).forEach(v => out.push(`${n}: ลิงก์คลิปไม่ถูกต้อง "${v}"`));
+      c.playlists.filter(p => !RX.list.test(p.id)).forEach(p => out.push(`${n}: เพลย์ลิสต์ "${p.title}" ลิงก์ไม่ถูกต้อง`));
+      c.links.filter(l => !l.label || !/^(https?:\/\/|mailto:)/i.test(l.url)).forEach(l => out.push(`${n}: ลิงก์ "${l.label}" ต้องขึ้นต้นด้วย https://`));
+    });
+    return out;
+  };
+
+  // ---- โหลดข้อมูลปัจจุบันจาก data.js ----
+  const site = cleanSite(DEFAULT_SITE);
+  for (const k of ["announcement", "welcomeTitle", "welcomeText", "fanartLink"]) $(k).value = site[k];
+  $("fanart").value = site.fanart.map(f => f.artist ? `${f.src} | ${f.artist}` : f.src).join("\n");
+  site.channels.forEach(channelForm);
+  $("add").onclick = () => channelForm();
+
+  // ---- รหัสหลังบ้าน (แฮชเก็บใน data.js) ----
+  let pass = window.ADMIN_PASS?.salt && window.ADMIN_PASS?.hash ? window.ADMIN_PASS : null;
+  const unlock = () => { $("lock").hidden = true; $("editor").hidden = false; };
+  if (!pass) {
+    $("pass-hint").textContent = "⚠️ ยังไม่มีรหัส ต้องตั้งก่อนดาวน์โหลด (อย่างน้อย 6 ตัว)";
+    unlock();
+  } else {
+    $("lock").hidden = false;
+    $("lock-pass").focus();
+  }
+  let tries = 0;
+  $("lock-form").onsubmit = async e => {
+    e.preventDefault();
+    const btn = e.target.querySelector("button");
+    btn.disabled = true;
+    const ok = (await hashPass($("lock-pass").value, pass.salt)).hash === pass.hash;
+    // ผิดบ่อยให้รอนานขึ้น กันการเดารหัสรัว ๆ ผ่านหน้านี้
+    if (!ok) await new Promise(r => setTimeout(r, Math.min(++tries, 10) * 500));
+    btn.disabled = false;
+    if (ok) unlock();
+    else $("lock-error").textContent = "รหัสไม่ถูกต้อง";
+  };
+
+  // ไม่มีเซิร์ฟเวอร์: สร้างไฟล์ data.js ใหม่ให้ดาวน์โหลด แล้วเจ้าของเว็บเอาไปวางทับเอง
+  $("save").onclick = async () => {
+    const newPass = $("newPass").value;
+    if (newPass && newPass.length < 6 || !newPass && !pass) {
+      $("save-error").textContent = "• ตั้งรหัสหลังบ้านอย่างน้อย 6 ตัวก่อน (ช่อง 🔑 ด้านบน)";
+      return;
+    }
+    const data = {
+      announcement: $("announcement").value.trim(),
+      welcomeTitle: $("welcomeTitle").value.trim(),
+      welcomeText: $("welcomeText").value.trim(),
+      fanartLink: $("fanartLink").value.trim(),
+      fanart: lines($("fanart").value).map(l => { const [src, artist = ""] = parts(l); return { src, artist }; }),
+      channels: [...$("channels").children].map(readChannel),
+    };
+    const errs = problems(data);
+    $("save-error").replaceChildren(...errs.map(t => el("div", { textContent: "• " + t })));
+    if (errs.length) return;
+
+    if (newPass) { pass = await hashPass(newPass); $("newPass").value = ""; }
+    const text = "// ข้อมูลทั้งหมดของเว็บ: แก้ที่หน้า admin.html แล้วกดดาวน์โหลด data.js ใหม่มาวางทับไฟล์นี้\n"
+      + "window.DEFAULT_SITE = " + JSON.stringify(cleanSite(data), null, 2) + ";\n"
+      + "// รหัสหลังบ้าน (เก็บแค่แฮช ไม่ใช่รหัสจริง) ลืมรหัส = ลบ 2 บรรทัดนี้แล้วตั้งใหม่ในหลังบ้าน\n"
+      + "window.ADMIN_PASS = " + JSON.stringify(pass) + ";\n";
+    const a = el("a", { href: URL.createObjectURL(new Blob([text], { type: "text/javascript" })), download: "data.js" });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000); // ลบทันทีบางเบราว์เซอร์โหลดไม่ทัน
+    toast("ดาวน์โหลดแล้ว! เอาไปวางทับ data.js เดิม");
+  };
+</script>
+</body>
+</html>

@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- YouTube embed ต้องได้รับ referrer ไม่งั้นขึ้น Error 153 -->
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>P'JOE ツ & P'EarthZz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<!-- Pixelify Sans = ตัวอังกฤษแบบพิกเซล, Kanit = ภาษาไทย (ฟอนต์พิกเซลไม่มีตัวไทย) -->
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Kanit:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script src="data.js"></script>
+<script src="site.js"></script>
+</head>
+<body>
+
+<div class="announce" id="announce" hidden></div>
+<nav id="nav" hidden>
+  <a href="#">🏠 หน้าแรก</a>
+  <a href="#fanart">🎨 แฟนอาร์ต</a>
+  <!-- แคตตาล็อกช่อง: กดแล้วเปิดหน้าต่างเลือกช่อง (ช่องเยอะแค่ไหนแถบเมนูก็ไม่ยาว) -->
+  <details class="catalog" id="catalog">
+    <summary class="mc">📺 ช่องยูทูป ▾</summary>
+    <div class="catalog-box"><strong>เลือกช่อง</strong><div class="catalog-grid" id="catalog-grid"></div></div>
+  </details>
+</nav>
+<main id="main">
+  <section class="welcome" id="welcome">
+    <div class="logo"><h1 id="welcome-title"></h1><span class="splash" id="splash" aria-hidden="true"></span></div>
+    <p id="welcome-text"></p>
+    <!-- เมนูแบบหน้าเปิดเกม: ปุ่มใหญ่เข้าเว็บ + ปุ่มลิงก์ของทุกช่อง (ดึงจาก "ลิงก์โซเชียล" ในหลังบ้าน) -->
+    <div class="menu">
+      <a class="mc green big" href="#channels">▶ เข้าชมเว็บไซต์</a>
+      <a class="mc" href="#fanart">🎨 แฟนอาร์ต</a>
+      <div class="menu-links" id="menu-links"></div>
+    </div>
+  </section>
+  <section class="welcome" id="channels" hidden>
+    <h1 class="pick-title">เลือกช่องที่อยากดู</h1>
+    <div class="pick" id="pick"></div>
+  </section>
+  <section class="channel" id="fanart" hidden>
+    <div class="head">
+      <h1>🎨 แฟนอาร์ต</h1>
+      <a class="btn" id="fanart-send" target="_blank" rel="noopener" hidden>📤 ส่งแฟนอาร์ตที่ Discord</a>
+    </div>
+    <p class="empty" id="fanart-empty" hidden>ยังไม่มีแฟนอาร์ต ส่งผลงานมาเป็นคนแรกได้เลย!</p>
+    <div class="gallery" id="gallery"></div>
+  </section>
+  <dialog class="viewer" id="viewer"><img id="viewer-img" alt=""><p id="viewer-cap"></p><form method="dialog"><button class="mc">✖ ปิด</button></form></dialog>
+</main>
+<footer>© <span id="year"></span> <span id="foot"></span></footer>
+<button class="mc theme-toggle" id="theme" type="button" aria-label="สลับกลางวัน/กลางคืน">🌙</button>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const YT = "https://www.youtube-nocookie.com/embed/";
+  const embed = list => YT + "videoseries?list=" + list;
+
+  // ปกเพลย์ลิสต์: ถาม YouTube (oEmbed) ตอนการ์ดเลื่อนมาถึงจอ ระหว่างรอ/ถ้าพังใช้รูปช่องไปก่อน
+  const lazyThumb = new IntersectionObserver(entries => {
+    for (const { target, isIntersecting } of entries) {
+      if (!isIntersecting) continue;
+      lazyThumb.unobserve(target);
+      fetch("https://www.youtube.com/oembed?format=json&url=" + encodeURIComponent("https://www.youtube.com/playlist?list=" + target.dataset.list))
+        .then(r => r.ok ? r.json() : null)
+        .then(d => { if (/^https:\/\/i\.ytimg\.com\//.test(d?.thumbnail_url)) target.style.backgroundImage = `url("${d.thumbnail_url}")`; })
+        .catch(() => {});
+    }
+  }, { rootMargin: "200px" });
+
+  // โชว์ภาพปกก่อน กดแล้วค่อยโหลดตัวเล่น YouTube (ตัวเล่นหนักมาก โหลดทีเดียว 3 อันจะกระตุก)
+  const player = (title, src, thumb) => {
+    const cover = el("button", { className: "cover", type: "button", ariaLabel: "เล่น " + title },
+      el("span", { className: "play", textContent: "▶" }), el("span", { className: "cover-title", textContent: title }));
+    if (thumb) cover.style.backgroundImage = `url("${thumb}")`;
+    const list = src.match(/[?&]list=([\w-]+)/)?.[1];
+    if (list) lazyThumb.observe(cover);
+    cover.dataset.list = list ?? "";
+    cover.onclick = () => cover.replaceWith(el("iframe", {
+      src: src + (src.includes("?") ? "&" : "?") + "autoplay=1", title, allowFullscreen: true,
+      allow: "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" }));
+    return el("div", { className: "video" }, cover);
+  };
+  const card = (title, src, thumb) => el("div", {}, player(title, src, thumb), el("p", { textContent: title }));
+
+  const share = async c => {
+    const url = location.href.split("#")[0] + "#" + c.handle.slice(1);
+    try {
+      if (navigator.share) await navigator.share({ title: c.name, url });
+      else { await navigator.clipboard.writeText(url); toast("คัดลอกลิงก์แล้ว!"); }
+    } catch {} // ผู้ใช้กดยกเลิกการแชร์
+  };
+
+  const renderChannel = c => {
+    const url = "https://www.youtube.com/" + c.handle;
+    const slug = c.handle.slice(1);
+    const rest = c.id.slice(2);
+    $("catalog-grid").append(el("a", { href: "#" + slug, className: "slot", title: c.name },
+      el("img", { src: c.avatar, alt: "" }), el("span", { textContent: c.name })));
+    $("pick").append(el("a", { href: "#" + slug, className: "channel" },
+      el("img", { src: c.avatar, alt: "" }), el("strong", { textContent: c.name }),
+      el("small", { textContent: c.tagline }), el("span", { textContent: "▶ เข้าช่องนี้" })));
+    // ปุ่มลิงก์บนหน้าแรก: Discord / TikTok / โดเนท ของแต่ละช่อง
+    const icon = l => /discord/i.test(l.url) ? "💬" : /tiktok/i.test(l.url) ? "🎵" : /donate|โดเนท/i.test(l.url + l.label) ? "💰" : "🔗";
+    for (const l of c.links) $("menu-links").append(el("a", { className: "mc", href: l.url, target: "_blank", rel: "noopener" },
+      `${icon(l)} ${l.label}`, el("small", { textContent: c.name })));
+
+    const sec = el("section", { className: "channel", id: slug, hidden: true },
+      el("div", { className: "head" },
+        el("img", { src: c.avatar, alt: c.name }),
+        el("div", {}, el("h1", { textContent: c.name }), el("p", { textContent: c.tagline })),
+        el("div", { className: "row", style: "margin-left:auto" },
+          el("button", { className: "mc", type: "button", textContent: "🔗 แชร์", onclick: () => share(c) }),
+          el("a", { className: "btn", href: url + "?sub_confirmation=1", target: "_blank", rel: "noopener", textContent: "▶ Subscribe" }))),
+      el("h2", { textContent: "คลิปล่าสุด" }),
+      // UC... -> UU... = รายการอัปโหลดทั้งหมดของช่อง อัปเดตเองเมื่อลงคลิปใหม่
+      player("คลิปล่าสุดของ " + c.name, embed("UU" + rest), c.avatar));
+
+    // ระบบแนะนำ: คลิปที่ปักหมุดเองก่อน แล้วตามด้วยเพลย์ลิสต์อัตโนมัติของ YouTube (UULP = ยอดนิยม, UUSH = Shorts)
+    sec.append(el("h2", { textContent: "คลิปแนะนำ" }), el("div", { className: "grid" },
+      ...c.featured.map((v, i) => card("⭐ ปักหมุด #" + (i + 1), YT + v, `https://i.ytimg.com/vi/${v}/hqdefault.jpg`)),
+      card("🔥 ยอดนิยม", embed("UULP" + rest), c.avatar),
+      card("⚡ Shorts", embed("UUSH" + rest), c.avatar)));
+
+    if (c.playlists.length) sec.append(el("h2", { textContent: "เพลย์ลิสต์" }),
+      el("div", { className: "grid" }, ...c.playlists.map(p => card(p.title, embed(p.id), c.avatar))));
+
+    if (c.schedule.length) sec.append(el("h2", { textContent: "ตารางลงคลิป / ไลฟ์" }),
+      el("table", { className: "schedule" },
+        el("thead", {}, el("tr", {}, ...["วัน", "เวลา", "รายการ"].map(t => el("th", { textContent: t })))),
+        el("tbody", {}, ...c.schedule.map(s => el("tr", {}, ...[s.day, s.time, s.what].map(t => el("td", { textContent: t })))))));
+
+    if (c.about) sec.append(el("h2", { textContent: "เกี่ยวกับฉัน" }), el("p", { className: "about", textContent: c.about }));
+
+    const links = el("div", { className: "links" },
+      ...[{ label: "YouTube", url }, ...c.links].map(l => el("a", { href: l.url, textContent: l.label, target: "_blank", rel: "noopener" })));
+    if (c.contact) links.append(el("a", { href: "mailto:" + c.contact, textContent: "ติดต่องาน: " + c.contact }));
+    sec.append(el("h2", { textContent: "ติดตาม / ติดต่อ" }), links);
+    $("main").append(sec);
+  };
+
+  // ไม่มี # = หน้าเปิดเว็บ, #channels = หน้าเลือกช่อง, #ชื่อช่อง = โชว์แค่ช่องนั้น (ลิงก์ #PEarthZz แชร์ตรงเข้าช่องได้)
+  const route = () => {
+    const slug = location.hash.slice(1);
+    const found = !!slug && !!document.querySelector(`main > .channel[id="${CSS.escape(slug)}"]`);
+    const picking = slug === "channels";
+    $("welcome").hidden = found || picking;
+    $("channels").hidden = !picking;
+    $("nav").hidden = !found && !picking;
+    for (const s of document.querySelectorAll("main > .channel")) s.hidden = s.id !== slug;
+    for (const a of document.querySelectorAll("nav a")) a.toggleAttribute("aria-current", a.hash === "#" + slug);
+    $("catalog").open = false;
+    scrollTo({ top: 0, behavior: "instant" }); // ขึ้นบนสุดทันที ไม่ให้ไถยาวก่อนหน้าใหม่โผล่
+  };
+  addEventListener("hashchange", route);
+  // กดที่อื่นหรือกด Esc = ปิดแคตตาล็อก
+  document.addEventListener("click", e => { if (!e.target.closest("#catalog")) $("catalog").open = false; });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && $("catalog").open) { $("catalog").open = false; $("catalog").querySelector("summary").focus(); } });
+
+  // กลางวัน/กลางคืน: จำค่าที่เลือกไว้ในเครื่อง
+  const setTheme = day => {
+    document.body.classList.toggle("day", day);
+    $("theme").textContent = day ? "☀️" : "🌙";
+    try { localStorage.setItem("theme", day ? "day" : "night"); } catch {}
+  };
+  $("theme").onclick = () => setTheme(!document.body.classList.contains("day"));
+  try { setTheme(localStorage.getItem("theme") === "day"); } catch {}
+
+  // คลิกปุ่ม/ลิงก์: เสียง "ป๊อก" 8-bit + เศษบล็อกกระเด็น (สร้างเสียงเองด้วย WebAudio ไม่ต้องมีไฟล์เสียง)
+  let audio;
+  const pop = () => {
+    audio ??= new AudioContext();
+    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+    o.type = "square";
+    o.frequency.setValueAtTime(520, t);
+    o.frequency.exponentialRampToValueAtTime(180, t + 0.09);
+    g.gain.setValueAtTime(0.08, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+    o.connect(g).connect(audio.destination);
+    o.start(t); o.stop(t + 0.12);
+  };
+  const colors = ["#5d9e34", "#3f7a1f", "#7a5232", "#5b3b22", "#7d7d7d"];
+  const burst = (x, y) => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    for (let i = 0; i < 10; i++) {
+      const b = el("div", { className: "bit" });
+      b.style.cssText = `left:${x - 4}px;top:${y - 4}px;background:${colors[i % colors.length]}`;
+      document.body.append(b);
+      const a = Math.random() * Math.PI * 2, d = 30 + Math.random() * 40;
+      b.animate([
+        { transform: "translate(0,0) rotate(0)", opacity: 1 },
+        { transform: `translate(${Math.cos(a) * d}px, ${Math.sin(a) * d + 40}px) rotate(${a * 90}deg)`, opacity: 0 },
+      ], { duration: 500, easing: "cubic-bezier(.2,.6,.4,1)" }).onfinish = () => b.remove();
+    }
+  };
+  document.addEventListener("click", e => {
+    if (!e.target.closest("a, button")) return;
+    try { pop(); } catch {} // เบราว์เซอร์ที่ไม่มี WebAudio ก็แค่ไม่มีเสียง
+    burst(e.clientX, e.clientY);
+  });
+
+  {
+    const site = cleanSite(DEFAULT_SITE);
+    $("welcome-title").textContent = site.welcomeTitle;
+    $("welcome-text").textContent = site.welcomeText;
+    // ข้อความเหลืองเด้ง ๆ ข้างชื่อเว็บ สุ่มใหม่ทุกครั้งที่เปิด
+    const splashes = ["มาดูคลิปกัน!", "กดซับด้วยน้า!", "ห้ามพลาดคลิปใหม่!", "ไลฟ์สนุกแน่นอน!", "ขุดหาคลิปเจ๋ง ๆ!", "ยินดีต้อนรับ!"];
+    $("splash").textContent = splashes[Math.floor(Math.random() * splashes.length)];
+    $("announce").textContent = site.announcement;
+    $("announce").hidden = !site.announcement;
+    site.channels.forEach(renderChannel);
+
+    // แกลเลอรีแฟนอาร์ต: กดรูปแล้วเปิดดูรูปใหญ่
+    if (site.fanartLink) Object.assign($("fanart-send"), { href: site.fanartLink, hidden: false });
+    const showFanart = list => {
+      $("fanart-empty").hidden = list.length > 0;
+      $("gallery").replaceChildren(...list.map(f => {
+        const cap = f.artist ? "วาดโดย " + f.artist : "";
+        return el("figure", {},
+          el("button", { type: "button", className: "frame", ariaLabel: "ดูรูปใหญ่ " + cap, onclick: () => {
+            $("viewer-img").src = f.src; $("viewer-img").alt = cap; $("viewer-cap").textContent = cap; $("viewer").showModal();
+          } }, el("img", { src: f.src, alt: cap, loading: "lazy" })),
+          el("figcaption", { textContent: cap }));
+      }));
+    };
+    showFanart(site.fanart);
+    // รูปที่บอท Discord เอาขึ้นเว็บ (บอทเขียน fanart.json) ใหม่สุดก่อน แล้วต่อด้วยรูปที่ใส่เองในหลังบ้าน
+    // ผ่าน cleanSite เหมือนข้อมูลอื่น ไฟล์ไม่มี/เปิดจากเครื่อง (file://) = ใช้แค่รูปในหลังบ้าน
+    fetch("fanart.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : [])
+      .then(bot => showFanart(cleanSite({ ...site, fanart: [...(Array.isArray(bot) ? bot : []), ...site.fanart] }).fanart))
+      .catch(() => {});
+    $("viewer").onclick = e => { if (e.target === $("viewer")) $("viewer").close(); }; // กดนอกรูป = ปิด
+    const names = site.channels.map(c => c.name).join(" & ");
+    $("foot").textContent = names;
+    if (names) document.title = names;
+    $("year").textContent = new Date().getFullYear();
+    route();
+  }
+</script>
+</body>
+</html>

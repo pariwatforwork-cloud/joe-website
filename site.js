@@ -1,0 +1,63 @@
+// ใช้ร่วมกันระหว่างหน้าเว็บ (index.html) และหลังบ้าน (admin.html)
+
+window.el = (tag, props = {}, ...kids) => {
+  const e = Object.assign(document.createElement(tag), props);
+  e.append(...kids);
+  return e;
+};
+
+// รูปแบบที่ยอมรับ: ข้อมูลจากฐานข้อมูลต้องผ่านตรงนี้ก่อนขึ้นหน้าเว็บเสมอ
+window.RX = {
+  video: /^[\w-]{11}$/,
+  channel: /^UC[\w-]{22}$/,
+  handle: /^@[\w.\-]{3,30}$/,
+  list: /^[\w-]{10,64}$/,
+  fanart: /^(fanart\/[\w.\-]+\.(png|jpe?g|gif|webp)|https:\/\/\S+)$/i,
+};
+const str = (v, max = 500) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+const arr = v => (Array.isArray(v) ? v : []);
+const safeUrl = v => (/^(https?:\/\/|mailto:)/i.test(str(v)) ? str(v) : "");
+
+window.cleanSite = raw => {
+  const d = window.DEFAULT_SITE;
+  return {
+    announcement: str(raw?.announcement, 300),
+    welcomeTitle: str(raw?.welcomeTitle, 80) || d.welcomeTitle,
+    welcomeText: str(raw?.welcomeText, 200) || d.welcomeText,
+    // แฟนอาร์ต: รูปต้องอยู่ในโฟลเดอร์ fanart/ ของเว็บ หรือเป็นลิงก์ https
+    fanartLink: /^https:\/\//i.test(str(raw?.fanartLink)) ? str(raw.fanartLink) : "",
+    fanart: arr(raw?.fanart ?? d.fanart)
+      .map(f => ({ src: str(f?.src), artist: str(f?.artist, 60) }))
+      .filter(f => RX.fanart.test(f.src)).slice(0, 300),
+    channels: (Array.isArray(raw?.channels) ? raw.channels : d.channels)
+      .map(c => ({
+        name: str(c?.name, 60),
+        tagline: str(c?.tagline, 300),
+        id: RX.channel.test(c?.id) ? c.id : "",
+        handle: RX.handle.test(c?.handle) ? c.handle : "",
+        avatar: /^https:\/\//i.test(str(c?.avatar)) ? str(c.avatar) : "",
+        contact: str(c?.contact, 120),
+        about: str(c?.about, 2000),
+        featured: arr(c?.featured).filter(v => RX.video.test(v)).slice(0, 12),
+        playlists: arr(c?.playlists).map(p => ({ title: str(p?.title, 80), id: RX.list.test(p?.id) ? p.id : "" })).filter(p => p.id),
+        links: arr(c?.links).map(l => ({ label: str(l?.label, 40), url: safeUrl(l?.url) })).filter(l => l.label && l.url),
+        schedule: arr(c?.schedule).map(s => ({ day: str(s?.day, 30), time: str(s?.time, 30), what: str(s?.what, 100) })).filter(s => s.day || s.what),
+      }))
+      .filter(c => c.name && c.id && c.handle),
+  };
+};
+
+// รหัสหลังบ้าน: เก็บแค่ค่าแฮช (PBKDF2) ไม่เก็บรหัสจริง ใช้ได้ทั้งในเบราว์เซอร์และ Node
+const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
+window.hashPass = async (pass, salt = hex(crypto.getRandomValues(new Uint8Array(16)))) => {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", hash: "SHA-256", salt: new TextEncoder().encode(salt), iterations: 200000 }, key, 256);
+  return { salt, hash: hex(bits) };
+};
+
+window.toast = msg => {
+  const t = el("div", { className: "toast", textContent: msg, role: "status" });
+  document.body.append(t);
+  setTimeout(() => t.remove(), 2200);
+};

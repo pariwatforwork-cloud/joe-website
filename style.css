@@ -1,0 +1,253 @@
+:root {
+  --grass:#5d9e34; --grass-dark:#3f7a1f; --dirt:#7a5232; --dirt-dark:#5b3b22;
+  --stone:#727272; --stone-dark:#3e3e3e; --text:#fff; --muted:#e6e6e6;
+  --gui:#c6c6c6; --gui-text:#373737;
+  --font:"Pixelify Sans","Kanit",system-ui,sans-serif;
+  --px:48px; /* 1 บล็อก = พื้นผิว 16px ขยาย 3 เท่า */
+}
+* { box-sizing:border-box; border-radius:0 !important; }
+html { scroll-behavior:smooth; }
+/* มือถือ: ตัดดีเลย์ 300ms ตอนแตะ และไม่ให้มีกรอบฟ้ากะพริบ */
+a { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
+/* ปุ่มขยับนุ่ม ๆ แทนการกระโดด (ขยับแค่ transform = ไม่ต้องวาดหน้าใหม่) */
+nav > a, .btn, .links a, .mc, .pick span { transition:transform .08s ease-out, background-color .15s; }
+body {
+  margin:0; font-family:var(--font); color:var(--text); line-height:1.6;
+  display:flex; flex-direction:column; min-height:100vh;
+  /* ท้องฟ้ากลางคืน + ดาวพิกเซล */
+  background:url(textures/stars.svg) 0 0/192px, linear-gradient(#070b24, #142257 55%, #2b3f78) fixed;
+  background-attachment:fixed;
+}
+/* พระจันทร์ / พระอาทิตย์เหลี่ยม อยู่หลังทุกอย่าง */
+body::before {
+  content:""; position:fixed; z-index:-1; top:90px; right:8%; width:72px; height:72px;
+  background:#e9ecd6; box-shadow:inset -12px -12px 0 #c9ccb4, inset 12px 12px 0 #f7f8ea, 0 0 0 6px #ffffff14;
+}
+/* ตัวหนังสือมีเงาแข็งแบบเกมพิกเซล */
+h1, h2, nav > a, .btn, .links a, .mc { text-shadow:2px 2px 0 #3f3f3f; }
+main { flex:1; width:100%; max-width:1000px; margin:0 auto; padding:24px 16px; }
+
+/* เมนูบนสุด = ขอบหญ้าบนบล็อกดิน, ปุ่มเหมือนช่องไอเทม */
+nav {
+  position:sticky; top:0; z-index:2; display:flex; gap:10px; justify-content:center; flex-wrap:wrap; padding:22px 12px 12px;
+  background:url(textures/grass-strip.svg) 0 0/var(--px) 18px repeat-x, url(textures/dirt.svg) 0 0/var(--px);
+  border-bottom:4px solid #111; box-shadow:0 4px 0 #0006;
+}
+
+/* แคตตาล็อกช่อง = หน้าต่างกระเป๋าไอเทม เปิดลงมาจากปุ่ม */
+.catalog { position:relative; }
+.catalog summary { list-style:none; user-select:none; }
+.catalog summary::-webkit-details-marker { display:none; }
+.catalog[open] summary { background:#7b8fd6; box-shadow:inset 3px 3px 0 #4a5ba0, inset -3px -3px 0 #a9b8f0; }
+.catalog-box {
+  position:absolute; top:calc(100% + 10px); left:50%; transform:translateX(-50%); z-index:3;
+  width:min(440px, calc(100vw - 24px)); max-height:70vh; overflow:auto; padding:12px;
+  background:var(--gui); color:var(--gui-text); border:4px solid; border-color:#fff #555 #555 #fff;
+  outline:3px solid #111; box-shadow:8px 8px 0 #0009; animation:place .15s ease-out;
+}
+.catalog-box > strong { display:block; margin:0 0 8px 4px; }
+.catalog-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(96px, 1fr)); gap:6px; }
+/* ช่องไอเทม: มืดบนซ้าย สว่างล่างขวา */
+.slot {
+  display:flex; flex-direction:column; align-items:center; gap:4px; padding:8px 4px; text-align:center;
+  color:#fff; text-decoration:none; font-size:.85rem; font-weight:700; text-shadow:1px 1px 0 #3f3f3f;
+  background:#8b8b8b; border:3px solid; border-color:#373737 #fff #fff #373737;
+}
+.slot img { width:56px; height:56px; object-fit:cover; border:2px solid #111; }
+.slot span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:100%; }
+.slot:hover { background:#a6a6c8; }
+.slot[aria-current] { outline:3px solid #fff; outline-offset:-6px; background:#6f7fb8; }
+
+/* ปุ่มสไตล์ปุ่มเมนูเกม: เทานูน กรอบดำ */
+nav > a, .btn, .links a, .mc {
+  display:inline-block; color:var(--text); text-decoration:none; padding:8px 16px; font-weight:700;
+  background:var(--stone); border:3px solid #111;
+  box-shadow:inset -3px -4px 0 var(--stone-dark), inset 3px 3px 0 #a8a8a8;
+}
+nav > a:hover, .btn:hover, .links a:hover, .mc:hover {
+  background:#7b8fd6; box-shadow:inset -3px -4px 0 #4a5ba0, inset 3px 3px 0 #a9b8f0;
+}
+a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible { outline:3px solid #ffeb3b; outline-offset:2px; }
+
+/* การ์ด = บล็อกดินมีหญ้าย้อยด้านบน */
+.channel {
+  margin-bottom:48px; scroll-margin-top:80px; padding:36px 20px 20px; border:4px solid #111;
+  background:
+    url(textures/grass-strip.svg) 0 0/var(--px) 18px repeat-x,
+    linear-gradient(#0000004d, #00000066),
+    url(textures/dirt.svg) 0 0/var(--px);
+  box-shadow:8px 8px 0 #0009;
+}
+.head { display:flex; align-items:center; gap:16px; flex-wrap:wrap; margin-bottom:16px; }
+.head img, .pick img { object-fit:cover; background:var(--stone); border:4px solid #111; box-shadow:0 0 0 6px #6e5430; }
+.head img { width:88px; height:88px; margin:6px; }
+.head h1 { margin:0; font-size:2rem; }
+.head p { margin:4px 0 0; color:var(--muted); white-space:pre-line; }
+.btn, .mc.green, .pick span, .play { background:var(--grass); box-shadow:inset -3px -4px 0 var(--grass-dark), inset 3px 3px 0 #8fce5f; }
+.btn { margin-left:auto; }
+
+h2 { font-size:1.3rem; margin:24px 0 10px; }
+/* ไอคอนบล็อกหญ้าเล็ก ๆ หน้าหัวข้อ */
+h2::before { content:""; display:inline-block; width:18px; height:18px; margin-right:10px; vertical-align:-2px;
+  background:url(textures/grass-side.svg) 0 0/18px; border:2px solid #111; }
+
+/* กรอบคลิป = ช่องไอเทมในหน้าต่างเกม (ขอบมืดบนซ้าย สว่างล่างขวา) */
+.video { position:relative; aspect-ratio:16/9; background:#8b8b8b; border:4px solid; border-color:#373737 #fff #fff #373737; outline:3px solid #111; }
+.video iframe { position:absolute; inset:4px; width:calc(100% - 8px); height:calc(100% - 8px); border:0; }
+.cover {
+  position:absolute; inset:4px; width:calc(100% - 8px); height:calc(100% - 8px); cursor:pointer;
+  border:0; color:var(--text); font:inherit; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px;
+  background:#222 center/cover no-repeat; overflow:hidden; touch-action:manipulation;
+}
+.cover::before { content:""; position:absolute; inset:0; background:#0007; transition:background-color .2s; }
+.cover:hover::before { background:#0004; }
+.cover > * { position:relative; }
+.play {
+  width:72px; height:52px; display:grid; place-items:center; font-size:1.6rem; border:3px solid #111;
+  transition:transform .15s cubic-bezier(.3,1.4,.6,1);
+}
+.cover:hover .play { transform:scale(1.12); }
+.cover:active .play { transform:scale(.95); transition-duration:.05s; }
+.cover:focus-visible { outline:3px solid #ffeb3b; outline-offset:-3px; }
+.cover-title { font-weight:700; text-shadow:2px 2px 0 #000; padding:0 12px; text-align:center; }
+.grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:20px; }
+.grid p { margin:10px 0 0; font-weight:700; text-shadow:2px 2px 0 #3f3f3f; }
+.links { display:flex; gap:12px; flex-wrap:wrap; }
+
+/* ท้ายเว็บ = ชั้นดิน: หญ้า > ดิน > หิน > หินชั้นล่างสุด */
+footer {
+  min-height:220px; padding:80px 16px 24px; text-align:center; font-size:.95rem; color:#fff; text-shadow:2px 2px 0 #000;
+  border-top:4px solid #111;
+  background:
+    url(textures/grass-side.svg) 0 0/var(--px) repeat-x,
+    url(textures/dirt.svg) 0 var(--px)/var(--px) repeat-x,
+    url(textures/bedrock.svg) 0 100%/var(--px) repeat-x,
+    linear-gradient(#0000, #0000),
+    url(textures/stone.svg) 0 0/var(--px);
+}
+footer span { background:#0009; padding:2px 6px; }
+
+/* หน้ายินดีต้อนรับ: ชื่อเว็บแบบโลโก้หินนูน + ข้อความเหลืองเด้ง ๆ */
+.welcome { text-align:center; padding-top:40px; }
+.logo { position:relative; display:inline-block; margin:0 auto 8px; }
+.welcome h1 {
+  font-size:clamp(2.4rem, 7vw, 4rem); margin:0; color:#e8e8e8; letter-spacing:2px;
+  text-shadow:3px 3px 0 #8a8a8a, 6px 6px 0 #4a4a4a, 9px 9px 0 #1c1c1c;
+}
+.splash {
+  position:absolute; right:-28px; bottom:-14px; white-space:nowrap; color:#ffff55; font-weight:700; font-size:1.1rem;
+  text-shadow:2px 2px 0 #3f3f15; transform:rotate(-16deg); animation:splash .45s ease-in-out infinite alternate;
+}
+@keyframes splash { to { transform:rotate(-16deg) scale(1.1); } }
+.welcome > p { color:var(--muted); font-size:1.2rem; margin:24px 0 36px; text-shadow:2px 2px 0 #0008; }
+.pick { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:28px; }
+.pick a { color:var(--text); text-decoration:none; padding:36px 24px 28px; display:flex; flex-direction:column; align-items:center; gap:14px; transition:transform .18s cubic-bezier(.3,1.4,.6,1); }
+.pick a:hover { transform:translateY(-6px); }
+.pick img { width:128px; height:128px; margin:6px; }
+.pick strong { font-size:1.6rem; text-shadow:2px 2px 0 #3f3f3f; }
+.pick small { color:var(--muted); }
+.pick span { padding:8px 20px; border:3px solid #111; font-weight:700; }
+[hidden] { display:none !important; }
+
+/* ลูกเล่นตอนกด: ปุ่มยุบลง เงานูนกลับด้าน */
+nav > a:active, .btn:active, .links a:active, .mc:active, .pick a:active span {
+  transform:translateY(3px);
+  box-shadow:inset 3px 3px 0 #0006, inset -3px -3px 0 #fff3 !important;
+}
+.pick a:active { transform:scale(.97); transition-duration:.05s; }
+/* เปลี่ยนหน้า: ค่อย ๆ ลอยขึ้นมา */
+main > section:not([hidden]) { animation:place .3s cubic-bezier(.2,.8,.3,1) both; }
+@keyframes place { from { opacity:0; transform:translateY(16px); } }
+/* เศษบล็อกที่กระเด็นตอนคลิก */
+.bit { position:fixed; width:8px; height:8px; pointer-events:none; z-index:9; border:1px solid #0006; }
+@media (prefers-reduced-motion: reduce) {
+  main > section:not([hidden]), .splash, body.day::after { animation:none; }
+}
+
+/* ปุ่มที่เป็น <button> ให้หน้าตาเหมือนลิงก์ปุ่ม */
+.mc { font:inherit; cursor:pointer; touch-action:manipulation; }
+.mc.red { background:#b33a3a; box-shadow:inset -3px -4px 0 #7a2020, inset 3px 3px 0 #e06a6a; }
+
+/* แถบประกาศ = ป้ายไม้กระดาน */
+.announce {
+  background:url(textures/planks.svg) 0 0/var(--px); color:#fff; text-align:center; padding:12px 16px; font-weight:700;
+  border-bottom:4px solid #111; text-shadow:2px 2px 0 #3b2a12;
+}
+
+/* ตารางลงคลิป / เกี่ยวกับฉัน = หน้าต่างเกมสีเทา */
+.schedule, .about {
+  background:var(--gui); color:var(--gui-text); text-shadow:none;
+  border:4px solid; border-color:#fff #555 #555 #fff; outline:3px solid #111;
+}
+.schedule { width:100%; border-collapse:separate; border-spacing:4px; }
+.schedule th, .schedule td { padding:8px 12px; text-align:left; background:#8b8b8b; color:#fff; text-shadow:1px 1px 0 #3f3f3f;
+  border:2px solid; border-color:#373737 #fff #fff #373737; }
+.schedule th { background:#5a5a5a; }
+.about { white-space:pre-line; padding:14px 18px; margin:0; font-family:"Kanit",system-ui,sans-serif; }
+
+/* ปุ่มสลับกลางวัน/กลางคืน */
+.theme-toggle { position:fixed; right:16px; bottom:16px; z-index:5; font-size:1.4rem; padding:6px 12px; }
+/* กลางวัน: ฟ้าใส พระอาทิตย์ เมฆลอย */
+body.day { background:linear-gradient(#5b9bff, #9fcbff 60%, #d4ecff) fixed; }
+body.day::before { background:#fff27a; box-shadow:inset -10px -10px 0 #f5d43c, 0 0 0 10px #fff27a44, 0 0 0 20px #fff27a22; }
+body.day::after {
+  content:""; position:fixed; z-index:-1; left:0; right:0; top:40px; height:200px; pointer-events:none;
+  background:url(textures/clouds.svg) 0 0/768px 192px repeat-x; animation:drift 120s linear infinite;
+}
+@keyframes drift { to { background-position:768px 0; } }
+body.day .welcome > p { color:#1d3557; text-shadow:none; }
+
+/* แจ้งเตือนเล็กด้านล่าง */
+.toast {
+  position:fixed; left:50%; bottom:24px; transform:translateX(-50%); z-index:10;
+  background:#111; color:#fff; padding:10px 18px; border:3px solid var(--grass);
+  animation:place .2s ease-out;
+}
+
+/* ฟอร์มหลังบ้าน */
+.form { display:grid; gap:12px; }
+.form label { display:grid; gap:4px; font-weight:600; }
+.form small { color:var(--muted); font-weight:400; }
+.form input, .form textarea {
+  font:inherit; font-family:"Kanit",system-ui,sans-serif; padding:8px 10px; color:#fff;
+  background:#111; border:3px solid; border-color:#373737 #a0a0a0 #a0a0a0 #373737;
+}
+.form textarea { min-height:90px; resize:vertical; }
+.row { display:flex; gap:12px; flex-wrap:wrap; align-items:center; }
+.error { color:#ffb4b4; font-weight:700; }
+
+@media (max-width:600px) {
+  body::before { width:48px; height:48px; top:110px; }
+  .splash { right:0; bottom:-24px; font-size:.95rem; }
+}
+/* มือถือ: แคตตาล็อกเต็มความกว้างจอ ไม่ล้นขอบ */
+@media (max-width:600px) {
+  .catalog-box { position:fixed; top:76px; left:12px; right:12px; width:auto; transform:none; }
+}
+
+/* หน้าเปิดเว็บ: เมนูปุ่มเรียงลงแบบหน้าเปิดเกม */
+.menu { display:grid; gap:14px; width:min(480px, 100%); margin:0 auto; }
+.menu .big { font-size:1.4rem; padding:16px; }
+.menu-links { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:14px; }
+.menu-links a { display:flex; flex-direction:column; align-items:center; line-height:1.3; }
+.menu-links small { font-weight:400; font-size:.8rem; opacity:.9; }
+.pick-title { margin:0 0 28px; font-size:clamp(1.8rem, 5vw, 2.6rem); }
+
+/* แกลเลอรีแฟนอาร์ต: รูปในกรอบไม้แบบกรอบใส่ไอเทม */
+.gallery { display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:20px; }
+.gallery figure { margin:0; }
+.gallery figcaption { margin-top:8px; text-align:center; font-weight:700; text-shadow:2px 2px 0 #3f3f3f; }
+.frame {
+  display:block; width:100%; aspect-ratio:1; padding:10px; cursor:pointer;
+  background:url(textures/planks.svg) 0 0/36px; border:4px solid #111; box-shadow:6px 6px 0 #0008;
+  transition:transform .15s cubic-bezier(.3,1.4,.6,1);
+}
+.frame:hover { transform:translateY(-4px) rotate(-1deg); }
+.frame img { width:100%; height:100%; object-fit:cover; display:block; border:3px solid #111; background:#222; }
+.empty { background:#0006; border:3px dashed #fff8; padding:24px; text-align:center; font-size:1.1rem; }
+/* ดูรูปใหญ่ */
+.viewer { max-width:min(92vw, 900px); padding:12px; background:var(--gui); color:var(--gui-text); text-align:center;
+  border:4px solid; border-color:#fff #555 #555 #fff; outline:3px solid #111; }
+.viewer::backdrop { background:#000c; }
+.viewer img { max-width:100%; max-height:75vh; display:block; margin:0 auto; border:3px solid #111; }
+.viewer p { margin:8px 0; font-weight:700; }
