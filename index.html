@@ -225,8 +225,32 @@
     $("splash").textContent = splashes[Math.floor(Math.random() * splashes.length)];
     $("announce").textContent = site.announcement;
     $("announce").hidden = !site.announcement;
-    if (site.music) {
+    // เพลงประกอบ: ไฟล์เพลงที่อัปโหลดจากหลังบ้าน (music.json) ขึ้นแค่ชื่อเพลง ถ้าไม่มีใช้คลิป YouTube ใน data.js
+    fetch("music.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : null).catch(() => null).then(m => {
+      const file = m && RX.music.test(m.src ?? "") ? { src: m.src, title: String(m.title ?? "").slice(0, 100) || "เพลงประกอบเว็บ" } : null;
+      if (!file && !site.music) return;
+      let song; // <audio> ของไฟล์เพลง สร้างตอนกดเล่นครั้งแรก
       $("music").hidden = false;
+      $("music").onclick = () => {
+        const on = $("music-box").hidden;
+        if (file) {
+          song ??= el("audio", { src: file.src, loop: true });
+          if (on) song.play().catch(() => {}); else song.pause();
+          $("music-box").replaceChildren(el("span", { className: "music-title", textContent: "🎵 " + file.title }));
+        } else {
+          // ปิด = เอาเครื่องเล่น YouTube ออกเลย เพลงหยุดแน่นอน, เปิดใหม่ = เริ่มเพลงใหม่ วนซ้ำไปเรื่อย ๆ
+          $("music-box").replaceChildren(...(on ? [el("iframe", {
+            src: YT + site.music + "?autoplay=1&loop=1&playlist=" + site.music + "&rel=0",
+            title: "เพลงประกอบเว็บ", allow: "autoplay; encrypted-media; picture-in-picture",
+          })] : []));
+        }
+        $("music-box").classList.toggle("is-file", !!file);
+        $("music-box").hidden = !on;
+        $("music").setAttribute("aria-pressed", on);
+        $("music").setAttribute("aria-label", on ? "ปิดเพลง" : "เปิดเพลง");
+        try { on ? localStorage.removeItem("music") : localStorage.setItem("music", "off"); } catch {}
+        $("music").textContent = on ? "🔇" : "🎵";
+      };
       // เบราว์เซอร์ไม่ให้เปิดเสียงก่อนคนดูกดอะไรเลย: เพลงเลยเริ่มเองตอนคลิกแรกในหน้า (เช่น ปุ่มเข้าชมเว็บไซต์)
       // คนที่เคยกดปิดเพลงไว้ = ไม่เปิดให้อีก
       document.addEventListener("click", e => {
@@ -234,20 +258,7 @@
         try { off = localStorage.getItem("music") === "off"; } catch {}
         if (!off && !e.target.closest("#music") && $("music-box").hidden) $("music").click();
       }, { once: true, capture: true });
-      $("music").onclick = () => {
-        const on = $("music-box").hidden;
-        // ปิด = เอาเครื่องเล่นออกเลย เพลงหยุดแน่นอน, เปิดใหม่ = เริ่มเพลงใหม่ วนซ้ำไปเรื่อย ๆ
-        $("music-box").replaceChildren(...(on ? [el("iframe", {
-          src: YT + site.music + "?autoplay=1&loop=1&playlist=" + site.music + "&rel=0",
-          title: "เพลงประกอบเว็บ", allow: "autoplay; encrypted-media; picture-in-picture",
-        })] : []));
-        $("music-box").hidden = !on;
-        $("music").setAttribute("aria-pressed", on);
-        $("music").setAttribute("aria-label", on ? "ปิดเพลง" : "เปิดเพลง");
-        try { on ? localStorage.removeItem("music") : localStorage.setItem("music", "off"); } catch {}
-        $("music").textContent = on ? "🔇" : "🎵";
-      };
-    }
+    });
     site.channels.forEach(renderChannel);
 
     // แกลเลอรีแฟนอาร์ต: กดรูปแล้วเปิดดูรูปใหญ่

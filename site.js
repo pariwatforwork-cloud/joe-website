@@ -12,6 +12,7 @@ window.RX = {
   channel: /^UC[\w-]{22}$/,
   handle: /^@[\w.\-]{3,30}$/,
   list: /^[\w-]{10,64}$/,
+  music: /^music\/[\w.\-]+\.(mp3|m4a|ogg|wav)$/i, // ไฟล์เพลงที่อัปโหลดจากหลังบ้าน (music.json)
   fanart: /^(fanart\/[\w.\-]+\.(png|jpe?g|gif|webp)|https:\/\/\S+)$/i,
 };
 const str = (v, max = 500) => (typeof v === "string" ? v.trim().slice(0, max) : "");

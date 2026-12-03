@@ -32,6 +32,8 @@ assert.equal(fa.fanartLink, "");
 assert.equal(cleanSite({ music: "javascript:x" }).music, "");
 assert.equal(cleanSite({ music: "NuhHd0hOOg8" }).music, "NuhHd0hOOg8");
 assert.equal(cleanSite({ music: "" }).music, "");
+assert.ok(RX.music.test("music/song-1.mp3") && RX.music.test("music/a.m4a"));
+for (const bad of ["../x.mp3", "music/a b.mp3", "https://evil/x.mp3", "music/x.mp3.html", "music/../x.mp3x"]) assert.ok(!RX.music.test(bad), bad);
 // รหัสหลังบ้าน: รหัสถูกผ่าน รหัสผิดไม่ผ่าน และเกลือต่างกันได้แฮชต่างกัน
 (async () => {
   const p = await hashPass("secret123");

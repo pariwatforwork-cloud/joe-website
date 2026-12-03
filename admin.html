@@ -54,6 +54,21 @@
       <p class="error" id="gh-error" role="alert"></p>
       <div class="gallery" id="fan-admin"></div>
     </section>
+    <section class="channel form">
+      <h2 style="margin:0">🎵 อัปโหลดเพลงประกอบเว็บ</h2>
+      <p>อัปโหลดไฟล์เพลงขึ้นเว็บได้เลย ไม่ต้องดาวน์โหลด data.js (เว็บเปลี่ยนเพลงภายใน ~1 นาที) หน้าเว็บจะขึ้นแค่ชื่อเพลง ไม่มีวิดีโอ
+        ใช้ GitHub token เดียวกับส่วนลบแฟนอาร์ตด้านบน (เชื่อมต่อก่อน)<br>
+        <small>⚠️ ใช้เฉพาะเพลงที่มีสิทธิ์เผยแพร่ เช่น แต่งเอง ได้รับอนุญาต หรือเพลงฟรีลิขสิทธิ์ ไฟล์บนเว็บใครก็โหลดไปได้ และเพลงติดลิขสิทธิ์อาจโดนแจ้งลบจนเว็บโดนปิด</small></p>
+      <p id="music-now">เชื่อมต่อ GitHub ก่อนเพื่อดูเพลงตอนนี้</p>
+      <label>ไฟล์เพลง <small>.mp3 .m4a .ogg .wav ไม่เกิน 15MB</small>
+        <input type="file" id="music-file" accept=".mp3,.m4a,.ogg,.wav,audio/*"></label>
+      <label>ชื่อเพลงที่จะโชว์บนเว็บ <input id="music-title" maxlength="100"></label>
+      <p class="error" id="music-error" role="alert"></p>
+      <div class="row">
+        <button class="mc green" type="button" id="music-upload">⬆️ อัปโหลดเพลง</button>
+        <button class="mc red" type="button" id="music-remove" hidden>🗑️ เลิกใช้ไฟล์เพลง (กลับไปใช้ YouTube)</button>
+      </div>
+    </section>
     <div id="channels"></div>
     <section class="channel">
       <p class="error" id="save-error" role="alert"></p>
@@ -176,6 +191,7 @@
       method, cache: "no-store", body: body && JSON.stringify(body),
       headers: { Authorization: "Bearer " + localStorage.getItem(TOKEN_KEY), Accept: "application/vnd.github+json" },
     });
+    if (r.status === 404 && method === "GET" && path !== "fanart.json") return null; // ไฟล์ยังไม่มี (เช่น ยังไม่เคยอัปโหลดเพลง)
     if (r.status === 401) throw new Error("token ไม่ถูกต้องหรือหมดอายุ");
     if (r.status === 403 || r.status === 404) throw new Error("token ไม่มีสิทธิ์เขียน repo joe-website");
     if (r.status === 409) throw new Error("มีคนแก้พร้อมกัน ลองกดใหม่อีกครั้ง");
@@ -217,8 +233,60 @@
 
   const connect = async () => {
     $("gh-error").textContent = "";
-    try { showFanAdmin((await readFanList()).list); $("gh-token").value = ""; $("gh-token").placeholder = "✅ เชื่อมต่อแล้ว"; }
-    catch (err) { $("gh-error").textContent = err.message; }
+    try {
+      showFanAdmin((await readFanList()).list); $("gh-token").value = ""; $("gh-token").placeholder = "✅ เชื่อมต่อแล้ว";
+      await showMusicNow();
+    } catch (err) { $("gh-error").textContent = err.message; }
+  };
+
+  // ---- เพลงประกอบเว็บ: อัปโหลดไฟล์เข้า music/ แล้วเขียน music.json (หน้าเว็บเล่นไฟล์นี้แทนคลิป YouTube) ----
+  const MUSIC_MAX = 15 * 1024 * 1024; // ไฟล์ใหญ่ = เว็บโหลดช้า
+  const readMusic = async () => { const f = await gh("GET", "music.json"); return { m: f && JSON.parse(fromB64(f.content)), sha: f?.sha }; };
+  const showMusicNow = async () => {
+    const { m } = await readMusic();
+    $("music-now").textContent = m?.src ? `เพลงตอนนี้: 🎵 ${m.title} (${m.src})` : "เพลงตอนนี้: ใช้คลิป YouTube จากช่อง 🎵 เพลงประกอบเว็บ ด้านบน";
+    $("music-remove").hidden = !m?.src;
+  };
+  // อ่านไฟล์เป็น base64 (readAsDataURL ไม่ทำให้เบราว์เซอร์ค้างแม้ไฟล์ใหญ่)
+  const fileB64 = f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.split(",")[1]); r.onerror = () => no(r.error); r.readAsDataURL(f); });
+  const dropOld = async src => { const old = src && await gh("GET", src); if (old) await gh("DELETE", src, { message: "หลังบ้าน: ลบไฟล์เพลงเก่า", sha: old.sha }); };
+  const musicBusy = (on, label) => { $("music-upload").disabled = $("music-remove").disabled = on; $("music-upload").textContent = label ?? "⬆️ อัปโหลดเพลง"; };
+
+  $("music-file").onchange = () => { const f = $("music-file").files[0]; if (f && !$("music-title").value.trim()) $("music-title").value = f.name.replace(/\.[^.]+$/, ""); };
+  $("music-upload").onclick = async () => {
+    $("music-error").textContent = "";
+    const f = $("music-file").files[0];
+    const ext = /\.(mp3|m4a|ogg|wav)$/i.exec(f?.name ?? "")?.[1].toLowerCase();
+    const title = $("music-title").value.trim().slice(0, 100);
+    if (!localStorage.getItem(TOKEN_KEY)) return $("music-error").textContent = "เชื่อมต่อ GitHub ในส่วน 🗑️ ลบแฟนอาร์ต ด้านบนก่อน";
+    if (!f) return $("music-error").textContent = "เลือกไฟล์เพลงก่อน";
+    if (!ext) return $("music-error").textContent = "รองรับเฉพาะ .mp3 .m4a .ogg .wav";
+    if (f.size > MUSIC_MAX) return $("music-error").textContent = "ไฟล์ใหญ่เกิน 15MB";
+    musicBusy(true, "กำลังอัปโหลด...");
+    try {
+      const src = `music/song-${Date.now()}.${ext}`; // ชื่อใหม่ทุกครั้ง เบราว์เซอร์จะได้ไม่เล่นไฟล์เก่าที่จำไว้
+      await gh("PUT", src, { message: "หลังบ้าน: อัปโหลดเพลง " + title, content: await fileB64(f) });
+      const { m, sha } = await readMusic();
+      await gh("PUT", "music.json", { message: "หลังบ้าน: เปลี่ยนเพลงประกอบเว็บ", sha, content: toB64(JSON.stringify({ src, title: title || f.name }, null, 2) + "\n") });
+      if (m?.src !== src) await dropOld(m?.src);
+      $("music-file").value = ""; $("music-title").value = "";
+      toast("อัปโหลดเพลงแล้ว เว็บจะเปลี่ยนเพลงภายใน ~1 นาที");
+      await showMusicNow();
+    } catch (err) { $("music-error").textContent = "อัปโหลดไม่สำเร็จ: " + err.message; }
+    musicBusy(false);
+  };
+  $("music-remove").onclick = async () => {
+    if (!confirm("เลิกใช้ไฟล์เพลงนี้ แล้วกลับไปใช้คลิป YouTube? (ไฟล์เพลงจะถูกลบ)")) return;
+    $("music-error").textContent = "";
+    musicBusy(true);
+    try {
+      const { m, sha } = await readMusic();
+      if (m) await gh("DELETE", "music.json", { message: "หลังบ้าน: เลิกใช้ไฟล์เพลง", sha });
+      await dropOld(m?.src);
+      toast("กลับไปใช้คลิป YouTube แล้ว");
+      await showMusicNow();
+    } catch (err) { $("music-error").textContent = "ไม่สำเร็จ: " + err.message; }
+    musicBusy(false);
   };
   $("gh-form").onsubmit = e => { e.preventDefault(); if ($("gh-token").value.trim()) { localStorage.setItem(TOKEN_KEY, $("gh-token").value.trim()); connect(); } };
   $("gh-list").onchange = () => localStorage.getItem(TOKEN_KEY) && connect();
