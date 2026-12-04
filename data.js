@@ -188,7 +188,36 @@ window.DEFAULT_SITE = {
       "contact": "",
       "about": "",
       "featured": [],
-      "playlists": [],
+      "playlists": [
+        {
+          "title": "Lumenhart Academy",
+          "id": "PL5iOjuJQUwUJv7KFqdpLd7-QoXkZ162yS"
+        },
+        {
+          "title": "DravenSMP",
+          "id": "PL5iOjuJQUwUJ9a98zrUrhAjH-pv_AtZLL"
+        },
+        {
+          "title": "Mind Asylum",
+          "id": "PL5iOjuJQUwUKxBzyyLrJDi57m2fLhg_CG"
+        },
+        {
+          "title": "Pocket Journey",
+          "id": "PL5iOjuJQUwUKhRzduLxW_TRn94i1aO3Tu"
+        },
+        {
+          "title": "HappyTownSMP",
+          "id": "PL5iOjuJQUwUIV2FbxGmTg89Q4pNfZl6RK"
+        },
+        {
+          "title": "FriendsCraft RP SS1",
+          "id": "PL5iOjuJQUwUIv86rbF8YCaSCcfBG-7yXj"
+        },
+        {
+          "title": "Grand Jackpot Academy",
+          "id": "PL5iOjuJQUwUJ-S8vLVDqtR9ChCpma6drc"
+        }
+      ],
       "links": [
         {
           "label": "ลิงก์",
@@ -199,6 +228,44 @@ window.DEFAULT_SITE = {
           "url": "https://www.tiktok.com/@akarirem_"
         }
       ],
+      "schedule": []
+    },
+    {
+      "name": "CheL",
+      "tagline": "JAPAN & RACHEL",
+      "id": "UC2dxK-0K6-SYror0PjpbBSw",
+      "handle": "@dustmerry",
+      "avatar": "https://yt3.googleusercontent.com/ITv4P_lRyapz29CosPsnc6-xGZnCudXhbpQM608h-iCP8d1_0OEI9iOLMXer55c9jMpNMr5G=s240-c-k-c0x00ffffff-no-rj",
+      "contact": "",
+      "about": "",
+      "featured": [],
+      "playlists": [
+        {
+          "title": "Kaiju Force",
+          "id": "PLWiaPNW3vhAI"
+        },
+        {
+          "title": "CrimsonHex",
+          "id": "PLFUUQ3oLbink"
+        },
+        {
+          "title": "TRIASSICLAND PROJECT",
+          "id": "PLWkvHBApQOplg8N9QdQGSrZ5Vy0PN0B-F"
+        },
+        {
+          "title": "Jukeisha Project",
+          "id": "PLWkvHBApQOpnA-kI5Wx3lzUfAqw0we-91"
+        },
+        {
+          "title": "LUMENHART ACADEMY",
+          "id": "PLWkvHBApQOpmsJOf5eNR8SUfGzbkrrdyb"
+        },
+        {
+          "title": "WIZARDRY ACADEMY",
+          "id": "PLWkvHBApQOpmHuPaMZ_Ry-JLeyrc2_cP6"
+        }
+      ],
+      "links": [],
       "schedule": []
     }
   ]
