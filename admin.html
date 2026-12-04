@@ -165,8 +165,7 @@
         const on = !list.includes(h);
         const next = on ? [...list, h] : list.filter(x => x !== h);
         await gh("PUT", "verified.json", { message: (on ? "หลังบ้าน: ยืนยันช่อง " : "หลังบ้าน: ยกเลิกยืนยันช่อง ") + h, sha,
-          content: toB64(JSON.stringify(next) + "
-") });
+          content: toB64(JSON.stringify(next) + "\n") });
         paint(on); toast(on ? "ยืนยันช่องแล้ว ✔ (เว็บอัปเดตภายใน ~1 นาที)" : "ยกเลิกยืนยันแล้ว");
       } catch (err) { toast("ไม่สำเร็จ: " + err.message); }
       b.disabled = false;
