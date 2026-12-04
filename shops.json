@@ -1,5 +1,33 @@
 [
   {
+    "id": "97528cf1-f160-4fa3-a4d7-da89536aa3d9",
+    "src": "shops/97528cf1-0.webp",
+    "images": [
+      "shops/97528cf1-0.webp"
+    ],
+    "name": "Naiki Commission",
+    "desc": "รายละเอียดCommission\r\nhttps://docs.google.com/document/d/1AeO1mGKwTpA2K6F-M10oldzIpxNXIqdP7WHunUSfovA/edit?tab=t.0",
+    "links": [
+      {
+        "label": "Portfolio",
+        "url": "https://fori.io/naiki"
+      },
+      {
+        "label": "Facebook",
+        "url": "https://www.facebook.com/naiki.desu"
+      },
+      {
+        "label": "Instagram",
+        "url": "https://www.instagram.com/naiki072/"
+      },
+      {
+        "label": "Vgen",
+        "url": "https://vgen.co/Naiki54"
+      }
+    ],
+    "added": "2026-12-04T18:52:22.922Z"
+  },
+  {
     "id": "688ed8f4-475b-417a-9fa8-6d15987787aa",
     "src": "shops/688ed8f4-0.webp",
     "images": [
