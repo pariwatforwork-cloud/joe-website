@@ -2,7 +2,7 @@
 window.DEFAULT_SITE = {
   "announcement": "",
   "welcomeTitle": "PhuakPhi Project",
-  "welcomeText": "รวมคลิปไลฟ์ และ คอมมูนิตี้ของพวกเรา",
+  "welcomeText": "รวมคลิปไลฟ์ และ คอมมูนิตี้",
   "music": "wpixBxVLFj8",
   "fanartLink": "https://discord.gg/X253GraJbg",
   "fanart": [],
