@@ -35,9 +35,12 @@
   },
   {
     "id": "688ed8f4-475b-417a-9fa8-6d15987787aa",
-    "src": "shops/c09ea52e-0.webp",
+    "src": "shops/6af7ed3d-0.webp",
     "images": [
-      "shops/c09ea52e-0.webp"
+      "shops/6af7ed3d-0.webp",
+      "shops/6af7ed3d-1.webp",
+      "shops/6af7ed3d-2.webp",
+      "shops/6af7ed3d-3.webp"
     ],
     "name": "deroswell",
     "desc": "เรทราคา SK1N ☆  ☆\r\n512♱512  -  1024♱1024 \r\n ‧₊︶꒷꒦︶꒦︶꒷꒦︶꒦︶꒷꒦︶꒦︶꒷꒦︶꒦‧₊\r\n\r\nhead 512×512 - 1024×1024\r\n(    85+  /  100+ )\r\n ‧₊︶꒷꒦︶꒦︶꒷꒦︶꒦︶꒷꒦︶꒦︶꒷꒦︶꒦‧₊\r\n\r\noutfit 512×512 - 1024×1024\r\n(    100+ /  150+ )\r\n ‧₊︶꒷꒦︶꒦︶꒷꒦︶꒦︶꒷꒦︶꒦︶꒷꒦︶꒦‧₊\r\n\r\nfullskin 512×512 - 1024×1024\r\n(    180+ /  200+ )\r\n ‧₊︶꒷꒦︶꒦︶꒷꒦︶꒦︶꒷꒦︶꒦︶꒷꒦︶꒦‧₊\r\n\r\nremakeskin\r\n(   ราคาเท่างานที่สั่ง  )",
@@ -47,8 +50,12 @@
         "url": "https://discord.gg/gMumn85zFM"
       }
     ],
+    "owner": {
+      "name": "R𝒂ch𝒆l",
+      "avatar": "https://cdn.discordapp.com/avatars/1368508287082958961/357928c9d54cd046f256cccb1a79b834.png?size=64"
+    },
     "added": "2026-12-04T18:43:44.028Z",
-    "edited": "2026-12-04T19:09:09.810Z",
+    "edited": "2026-12-04T20:04:22.270Z",
     "verified": true
   }
 ]
