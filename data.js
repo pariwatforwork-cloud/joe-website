@@ -289,6 +289,33 @@ window.DEFAULT_SITE = {
         }
       ],
       "schedule": []
+    },
+    {
+      "name": "Wynnaa ch",
+      "tagline": "ค่ะ",
+      "id": "UCz9vpqT5Owv8o7H2QlbLJMA",
+      "handle": "@Senavir-67",
+      "avatar": "https://phuakphi.site/avatars/Senavir-67-48c8ae63.webp",
+      "contact": "",
+      "about": "",
+      "featured": [],
+      "playlists": [
+        {
+          "title": "เพลย์ลิสต์",
+          "id": "PLBGIrOSLsfUk"
+        }
+      ],
+      "links": [
+        {
+          "label": "ลิงก์",
+          "url": "https://discord.gg/dyEmGuBKQ"
+        },
+        {
+          "label": "ลิงก์",
+          "url": "https://www.tiktok.com/@senavir.ch"
+        }
+      ],
+      "schedule": []
     }
   ]
 };
