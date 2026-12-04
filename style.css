@@ -447,3 +447,19 @@ body.day .welcome > p { color:#1d3557; text-shadow:none; }
 .savebar[hidden] { display:none; }
 .savebar .error { flex:1 1 100%; }
 @media (max-width:600px) { .hotbar button { flex-basis:86px; font-size:.85rem; } .gui { padding:14px; } }
+
+/* ===== ล็อกอิน Discord ===== */
+.mc.discord { background:#5865f2; box-shadow:inset -3px -4px 0 #3c45a5, inset 3px 3px 0 #8b93ff; }
+.mc.discord:hover { background:#6b77ff; }
+.me { display:inline-flex; align-items:center; gap:8px; padding:3px 3px 3px 6px; color:#fff; font-weight:700; text-shadow:2px 2px 0 #3f3f3f;
+  background:#0007; border:3px solid #111; }
+.me[hidden] { display:none; }
+.me img { width:28px; height:28px; border:2px solid #111; image-rendering:auto; }
+.me b { max-width:140px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.me .mc { padding:4px 10px; font-size:.85rem; }
+.upload .up-who { margin:0; display:block; text-align:left; font-weight:400; color:#373737; }
+.upload .up-who img { width:24px; height:24px; border:2px solid #111; vertical-align:middle; display:inline-block; margin:0 4px; }
+.upload .form[hidden] { display:none; }
+.gh-bar.via-discord input, .gh-bar.via-discord button[type=submit] { display:none; }
+.lock .discord { justify-self:start; font-size:1.1rem; padding:10px 18px; }
+.lock .error, .gui .error { font-family:"Kanit",system-ui,sans-serif; } /* ตัวเลข ID อ่านง่าย */

@@ -39,15 +39,67 @@ const id = () => crypto.randomUUID();
   const pre = await fetch(API + "/like", { method: "OPTIONS", headers: { Origin: "http://localhost:8642", "Access-Control-Request-Method": "POST" } });
   assert.equal(pre.status, 204);
   assert.equal(pre.headers.get("access-control-allow-origin"), "http://localhost:8642");
-  // ส่งแฟนอาร์ต (รันกับเครื่องตัวเองเท่านั้น ไม่งั้นรูปทดสอบไปค้างในคิวจริง)
+  // ล็อกอิน Discord + ส่งแฟนอาร์ต (รันกับเครื่องตัวเองเท่านั้น: ใช้ Discord ปลอมจาก .dev.vars ไม่งั้นรูปทดสอบไปค้างในคิวจริง)
   if (/127\.0\.0\.1|localhost/.test(API)) {
+    // Discord ปลอม: code "admin" = แอดมิน (อยู่ใน ADMIN_IDS ของ .dev.vars), code "user" = คนทั่วไป
+    const USERS = { admin: { id: "111111111111111111", username: "boss", global_name: "บอส", avatar: null },
+      user: { id: "222222222222222222", username: "fan", global_name: null, avatar: "abc" } };
+    const mock = require("http").createServer((req, res) => {
+      let body = "";
+      req.on("data", (c) => body += c).on("end", () => {
+        if (req.url === "/oauth2/token") {
+          const p = new URLSearchParams(body);
+          const ok = p.get("client_secret") === "test-secret" && USERS[p.get("code")];
+          res.writeHead(ok ? 200 : 400).end(JSON.stringify(ok ? { access_token: "at-" + p.get("code") } : { error: "invalid_grant" }));
+        } else if (req.url === "/users/@me") {
+          const u = USERS[(req.headers.authorization ?? "").replace("Bearer at-", "")];
+          res.writeHead(u ? 200 : 401).end(JSON.stringify(u ?? {}));
+        } else res.writeHead(404).end();
+      });
+    }).listen(8791);
+    const login = async (code) => {
+      const r = await fetch(`${API}/auth/login?return=${encodeURIComponent("http://localhost:8642/#fanart")}`, { redirect: "manual" });
+      assert.equal(r.status, 302);
+      const go = new URL(r.headers.get("location"));
+      assert.equal(go.origin + go.pathname, "https://discord.com/oauth2/authorize");
+      const state = go.searchParams.get("state");
+      const cb = await fetch(`${API}/auth/callback?code=${code}&state=${state}`, { redirect: "manual" });
+      assert.equal(cb.status, 302);
+      const back = new URL(cb.headers.get("location"));
+      assert.equal(back.origin, "http://localhost:8642");
+      // state ใช้ซ้ำไม่ได้
+      assert.equal((await fetch(`${API}/auth/callback?code=${code}&state=${state}`, { redirect: "manual" })).status, 400);
+      return { hash: back.hash, token: back.hash.match(/^#login=([0-9a-f]{64})/)?.[1] };
+    };
+    const admin = await login("admin");
+    assert.ok(admin.token, "ต้องได้ session token");
+    assert.match(admin.hash, /&to=fanart$/); // กลับหน้าเดิมที่ล็อกอิน
+    const fan = await login("user");
+    const auth = (t) => ({ Authorization: "Bearer " + t });
+    const meA = await (await fetch(API + "/auth/me", { headers: auth(admin.token) })).json();
+    assert.deepEqual([meA.id, meA.name, meA.admin], ["111111111111111111", "บอส", true]);
+    const meF = await (await fetch(API + "/auth/me", { headers: auth(fan.token) })).json();
+    assert.deepEqual([meF.name, meF.admin], ["fan", false]);
+    assert.match(meF.avatar, /^https:\/\/cdn\.discordapp\.com\/avatars\/222222222222222222\/abc\.png/);
+    // ลิงก์กลับไปเว็บอื่น = ไม่รับ, code ปลอม = กลับมาพร้อม error, กดยกเลิก = กลับมาพร้อม cancel
+    assert.equal((await fetch(`${API}/auth/login?return=${encodeURIComponent("https://evil.example/")}`, { redirect: "manual" })).status, 400);
+    const st = async () => new URL((await fetch(`${API}/auth/login?return=${encodeURIComponent("http://localhost:8642/")}`, { redirect: "manual" })).headers.get("location")).searchParams.get("state");
+    assert.match((await fetch(`${API}/auth/callback?code=hacker&state=${await st()}`, { redirect: "manual" })).headers.get("location"), /#login-error=discord/);
+    assert.match((await fetch(`${API}/auth/callback?error=access_denied&state=${await st()}`, { redirect: "manual" })).headers.get("location"), /#login-error=cancel/);
+    assert.equal((await fetch(API + "/auth/me", { headers: auth("f".repeat(64)) })).status, 401);
+    // แอดมินเขียน repo ผ่าน API: คนทั่วไปห้าม, ไฟล์อื่นห้าม, แอดมินผ่าน (ในเครื่องไม่มี GITHUB_TOKEN = 503)
+    assert.equal((await fetch(API + "/admin/gh/fanart.json", { headers: auth(fan.token) })).status, 401);
+    assert.equal((await fetch(API + "/admin/gh/index.html", { headers: auth(admin.token) })).status, 403);
+    assert.equal((await fetch(API + "/admin/gh/fanart.json", { headers: auth(admin.token) })).status, 503);
+
     const png = Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000000" + "1f15c4890000000d49444154789c6360000002000154a24f5d0000000049454e44ae426082", "hex");
-    const up = (file, artist = "ทดสอบ", gallery = "fanart.json", origin = O.Origin) => {
+    const up = (file, artist = "ทดสอบ", gallery = "fanart.json", origin = O.Origin, token = fan.token) => {
       const fd = new FormData();
       if (file) fd.append("file", new Blob([file]), "a.png");
       fd.append("artist", artist); fd.append("gallery", gallery);
-      return fetch(API + "/upload", { method: "POST", body: fd, headers: { Origin: origin } });
+      return fetch(API + "/upload", { method: "POST", body: fd, headers: { Origin: origin, ...(token ? auth(token) : {}) } });
     };
+    assert.equal((await up(png, "x", "fanart.json", O.Origin, null)).status, 401); // ไม่ล็อกอิน = ส่งไม่ได้
     assert.equal((await up(png, "x", "fanart.json", "https://evil.example")).status, 403);
     assert.equal((await up(Buffer.from("<svg/>"))).status, 415); // ไม่ใช่รูปจริง
     assert.equal((await up(png, "")).status, 400); // ไม่ใส่ชื่อ
@@ -56,9 +108,16 @@ const id = () => crypto.randomUUID();
     let codes = [];
     for (let i = 0; i < 7; i++) codes.push((await up(png)).status);
     assert.ok(codes.includes(200) && codes.at(-1) === 429, "ส่งเกินชั่วโมงละ 5 ต้องโดนบล็อก: " + codes);
-    // หลังบ้าน: ไม่มี token / token ปลอม = เข้าไม่ได้
+    // หลังบ้าน: ไม่มี token / token ปลอม / คนทั่วไป = เข้าไม่ได้, แอดมิน Discord เห็นว่าใครส่ง
     assert.equal((await fetch(API + "/uploads")).status, 401);
     assert.equal((await fetch(API + "/uploads", { headers: { Authorization: "Bearer nope" } })).status, 401);
+    assert.equal((await fetch(API + "/uploads", { headers: auth(fan.token) })).status, 401);
+    const q = await (await fetch(API + "/uploads", { headers: auth(admin.token) })).json();
+    assert.ok(q.uploads.some((u) => u.user_id === "222222222222222222" && u.user_name === "fan"));
+    // ออกจากระบบแล้ว session ใช้ไม่ได้
+    assert.equal((await fetch(API + "/auth/logout", { method: "POST", headers: auth(fan.token) })).status, 204);
+    assert.equal((await fetch(API + "/auth/me", { headers: auth(fan.token) })).status, 401);
+    mock.close();
   }
   console.log("API OK", { src, views: v3 });
 })().catch((e) => { console.error(e); process.exit(1); });

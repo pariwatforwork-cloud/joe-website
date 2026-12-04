@@ -6,15 +6,17 @@
 <meta name="robots" content="noindex">
 <title>หลังบ้าน</title>
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Kanit:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261204k">
-<script src="data.js?v=20261204k"></script>
-<script src="site.js?v=20261204k"></script>
+<link rel="stylesheet" href="style.css?v=20261204m">
+<script src="data.js?v=20261204m"></script>
+<script src="site.js?v=20261204m"></script>
 </head>
 <body>
 <nav><a href="index.html" target="_blank" rel="noopener">👀 ดูหน้าเว็บ</a></nav>
 <main class="admin">
   <section class="gui lock" id="lock" hidden>
-    <h1>🔒 ใส่รหัสหลังบ้าน</h1>
+    <h1>🔒 เข้าหลังบ้าน</h1>
+    <button class="mc discord" type="button" id="lock-discord">🎮 เข้าด้วย Discord</button>
+    <p class="hint">แอดมินที่ล็อกอิน Discord ไม่ต้องใส่รหัสหรือ GitHub token — หรือใช้รหัสหลังบ้านแบบเดิมด้านล่าง</p>
     <form class="form" id="lock-form">
       <label>รหัส <input type="password" id="lock-pass" autocomplete="current-password" required></label>
       <p class="error" id="lock-error" role="alert"></p>
@@ -105,6 +107,8 @@
 </main>
 
 <script>
+  const loginResult = takeLogin(); // กลับมาจากหน้าล็อกอิน Discord
+  let adminUser = null; // แอดมินที่ล็อกอิน Discord = ใช้ API เขียน repo แทน GitHub token
   const $ = id => document.getElementById(id);
 
   // ---- แท็บ (hotbar): จำแท็บล่าสุดไว้ เปิดมาใหม่อยู่ที่เดิม ----
@@ -123,8 +127,10 @@
     $("pending-badge").textContent = n; $("pending-badge").hidden = !n;
   };
   const setLinked = ok => {
-    $("gh-status").textContent = ok ? "🟢 เชื่อม GitHub แล้ว" : "🔴 ยังไม่เชื่อม GitHub";
+    $("gh-status").textContent = adminUser ? `🟢 เข้าด้วย Discord: ${adminUser.name}` : ok ? "🟢 เชื่อม GitHub แล้ว" : "🔴 ยังไม่เชื่อม GitHub";
     $("gh-form").classList.toggle("linked", ok);
+    $("gh-form").classList.toggle("via-discord", !!adminUser); // ล็อกอิน Discord แล้วไม่ต้องใช้ช่อง token
+    $("gh-forget").textContent = adminUser ? "ออกจากระบบ" : "ลืม token";
   };
 
   // ---- แปลงลิงก์ที่วางมา ให้เหลือแค่ ID ----
@@ -206,7 +212,7 @@
   // ---- รหัสหลังบ้าน (แฮชเก็บใน data.js) ----
   let pass = window.ADMIN_PASS?.salt && window.ADMIN_PASS?.hash ? window.ADMIN_PASS : null;
   // ปลดล็อกแล้วต่อ GitHub เองถ้าเคยใส่ token ไว้ (setTimeout: รอให้สคริปต์ทั้งหน้าโหลดครบก่อน)
-  const unlock = () => { $("lock").hidden = true; $("editor").hidden = false; setTimeout(() => localStorage.getItem("gh-token") && connect()); };
+  const unlock = () => { $("lock").hidden = true; $("editor").hidden = false; setTimeout(() => (adminUser || localStorage.getItem("gh-token")) && connect()); };
   if (!pass) {
     $("pass-hint").textContent = "⚠️ ยังไม่มีรหัส ต้องตั้งก่อนดาวน์โหลด (อย่างน้อย 6 ตัว)";
     unlock();
@@ -231,15 +237,16 @@
   const REPO = "pariwatforwork-cloud/joe-website";
   const TOKEN_KEY = "gh-token";
   const gh = async (method, path, body) => {
-    const r = await fetch(`https://api.github.com/repos/${REPO}/contents/${path}`, {
+    // ล็อกอิน Discord: API เขียนไฟล์ให้ (GitHub token อยู่ที่ Cloudflare) / แบบเดิม: ใช้ token ในเบราว์เซอร์นี้
+    const r = await fetch(adminUser ? `${API}/admin/gh/${path}` : `https://api.github.com/repos/${REPO}/contents/${path}`, {
       method, cache: "no-store", body: body && JSON.stringify(body),
-      headers: { Authorization: "Bearer " + localStorage.getItem(TOKEN_KEY), Accept: "application/vnd.github+json" },
+      headers: { Authorization: "Bearer " + (adminUser ? sessionToken() : localStorage.getItem(TOKEN_KEY)), Accept: "application/vnd.github+json" },
     });
     if (r.status === 404 && method === "GET" && path !== "fanart.json") return null; // ไฟล์ยังไม่มี (เช่น ยังไม่เคยอัปโหลดเพลง)
     if (r.status === 401) throw new Error("token ไม่ถูกต้องหรือหมดอายุ");
     if (r.status === 403 || r.status === 404) throw new Error("token ไม่มีสิทธิ์เขียน repo joe-website");
     if (r.status === 409) throw new Error("มีคนแก้พร้อมกัน ลองกดใหม่อีกครั้ง");
-    if (!r.ok) throw new Error("GitHub ตอบ " + r.status);
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "GitHub ตอบ " + r.status);
     return r.json();
   };
   const fromB64 = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g, "")), c => c.charCodeAt(0)));
@@ -277,18 +284,18 @@
 
   const connect = async () => {
     $("gh-error").textContent = "";
+    showPending(); // คิวรอตรวจอยู่ที่ API ไม่ต้องรอ GitHub
     try {
       showFanAdmin((await readFanList()).list); $("gh-token").value = ""; $("gh-token").placeholder = "✅ เชื่อมต่อแล้ว";
       setLinked(true);
       await showMusicNow();
-      showPending();
     } catch (err) { $("gh-error").textContent = err.message; setLinked(false); }
   };
 
   // ---- แฟนอาร์ตที่ส่งผ่านเว็บ: คิวอยู่ที่ API (Cloudflare) อนุมัติ = เอารูปขึ้น repo + เพิ่มใน fanart.json แบบเดียวกับบอท ----
   const API = location.hostname === "localhost" ? "http://127.0.0.1:8790" : "https://phuakphi-api.phuakphi.workers.dev";
   const api = async (method, path) => {
-    const r = await fetch(API + path, { method, headers: { Authorization: "Bearer " + localStorage.getItem(TOKEN_KEY) } });
+    const r = await fetch(API + path, { method, headers: { Authorization: "Bearer " + (adminUser ? sessionToken() : localStorage.getItem(TOKEN_KEY)) } });
     if (r.status === 401) throw new Error("token นี้ไม่ใช่ของแอดมินเว็บ");
     if (!r.ok) throw new Error("API ตอบ " + r.status);
     return r.status === 204 ? null : r.json();
@@ -320,7 +327,7 @@
           ...Object.entries(GALLERY_NAMES).map(([v, t]) => el("option", { value: v, textContent: t, selected: v === u.gallery })));
         const fig = el("figure", {},
           el("div", { className: "frame" }, img),
-          el("figcaption", { textContent: "ส่งเมื่อ " + new Date(u.at).toLocaleString("th-TH") }), artist, gallery);
+          el("figcaption", { textContent: "ส่งเมื่อ " + new Date(u.at).toLocaleString("th-TH") + (u.user_name ? " · โดย Discord: " + u.user_name : "") }), artist, gallery);
         const done = msg => { fig.remove(); toast(msg); setPending($("pending").children.length); };
         const btns = [
           el("button", { className: "mc green", type: "button", textContent: "✅ อนุมัติ", onclick: async () => {
@@ -368,7 +375,7 @@
     const f = $("music-file").files[0];
     const ext = /\.(mp3|m4a|ogg|wav)$/i.exec(f?.name ?? "")?.[1].toLowerCase();
     const title = $("music-title").value.trim().slice(0, 100);
-    if (!localStorage.getItem(TOKEN_KEY)) return $("music-error").textContent = "เชื่อมต่อ GitHub ที่แถบด้านบนก่อน";
+    if (!adminUser && !localStorage.getItem(TOKEN_KEY)) return $("music-error").textContent = "เชื่อมต่อ GitHub ที่แถบด้านบนก่อน";
     if (!f) return $("music-error").textContent = "เลือกไฟล์เพลงก่อน";
     if (!ext) return $("music-error").textContent = "รองรับเฉพาะ .mp3 .m4a .ogg .wav";
     if (f.size > MUSIC_MAX) return $("music-error").textContent = "ไฟล์ใหญ่เกิน 15MB";
@@ -400,7 +407,21 @@
   };
   $("gh-form").onsubmit = e => { e.preventDefault(); if ($("gh-token").value.trim()) { localStorage.setItem(TOKEN_KEY, $("gh-token").value.trim()); connect(); } };
   $("gh-list").onchange = () => localStorage.getItem(TOKEN_KEY) && connect();
-  $("gh-forget").onclick = () => { localStorage.removeItem(TOKEN_KEY); $("fan-admin").replaceChildren(); $("pending").replaceChildren(); setLinked(false); $("gh-token").placeholder = "github_pat_..."; toast("ลบ token ออกจากเบราว์เซอร์นี้แล้ว"); };
+  $("gh-forget").onclick = async () => {
+    if (adminUser) { // ออกจากระบบ Discord
+      await fetch(API + "/auth/logout", { method: "POST", headers: { Authorization: "Bearer " + sessionToken() } }).catch(() => {});
+      localStorage.removeItem("ppSession"); location.reload(); return;
+    } localStorage.removeItem(TOKEN_KEY); $("fan-admin").replaceChildren(); $("pending").replaceChildren(); setLinked(false); $("gh-token").placeholder = "github_pat_..."; toast("ลบ token ออกจากเบราว์เซอร์นี้แล้ว"); };
+
+  // ---- เข้าด้วย Discord: บัญชีที่อยู่ใน ADMIN_IDS ของ API เข้าได้เลย ไม่ต้องใส่รหัส/ token ----
+  $("lock-discord").onclick = () => { location.href = API + "/auth/login?return=" + encodeURIComponent(location.href); };
+  if (loginResult?.error) $("lock-error").textContent = loginResult.error === "cancel" ? "ยกเลิกการล็อกอิน" : "ล็อกอิน Discord ไม่สำเร็จ ลองใหม่อีกครั้ง";
+  if (sessionToken()) fetch(API + "/auth/me", { headers: { Authorization: "Bearer " + sessionToken() } })
+    .then(r => r.ok ? r.json() : null)
+    .then(u => {
+      if (u?.admin) { adminUser = u; unlock(); }
+      else if (u) $("lock-error").textContent = `บัญชี Discord "${u.name}" ยังไม่มีสิทธิ์แอดมิน (Discord ID: ${u.id}) ส่ง ID นี้ให้คนดูแลเว็บเพื่อเพิ่มสิทธิ์`;
+    }).catch(() => {});
 
   // ไม่มีเซิร์ฟเวอร์: สร้างไฟล์ data.js ใหม่ให้ดาวน์โหลด แล้วเจ้าของเว็บเอาไปวางทับเอง
   $("save").onclick = async () => {

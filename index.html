@@ -9,9 +9,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <!-- Pixelify Sans = ตัวอังกฤษแบบพิกเซล, Kanit = ภาษาไทย (ฟอนต์พิกเซลไม่มีตัวไทย) -->
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Kanit:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261204k">
-<script src="data.js?v=20261204k"></script>
-<script src="site.js?v=20261204k"></script>
+<link rel="stylesheet" href="style.css?v=20261204m">
+<script src="data.js?v=20261204m"></script>
+<script src="site.js?v=20261204m"></script>
 </head>
 <body>
 
@@ -27,6 +27,10 @@
     <summary class="mc">📺 ช่องยูทูป ▾</summary>
     <div class="catalog-box"><strong>เลือกช่อง</strong><div class="catalog-grid" id="catalog-grid"></div></div>
   </details>
+  <!-- ล็อกอิน Discord: ใช้ตอนส่งแฟนอาร์ต -->
+  <button class="mc discord" type="button" id="login-btn">🎮 ล็อกอิน Discord</button>
+  <span class="me" id="me" hidden><img id="me-avatar" alt=""><b id="me-name"></b>
+    <button class="mc" type="button" id="logout-btn" title="ออกจากระบบ">ออก</button></span>
 </nav>
 <main id="main">
   <section class="welcome" id="welcome">
@@ -82,8 +86,17 @@
   </section>
   <!-- ส่งแฟนอาร์ตผ่านเว็บ: เข้าคิวให้แอดมินตรวจในหลังบ้านก่อนขึ้นเว็บ -->
   <dialog class="viewer upload" id="upload">
+    <div class="form" id="up-login" hidden>
+      <h2>⬆️ อัปโหลดแฟนอาร์ต</h2>
+      <p class="up-note">ล็อกอินด้วย Discord ก่อนนะ เว็บจะรู้แค่ชื่อกับรูปโปรไฟล์ Discord ของคุณ (ไม่เห็นข้อความหรือเซิร์ฟเวอร์)</p>
+      <div class="row">
+        <button class="mc discord" type="button" id="up-login-btn">🎮 ล็อกอินด้วย Discord</button>
+        <button class="mc" type="button" data-close-upload>✖ ปิด</button>
+      </div>
+    </div>
     <form class="form" id="upload-form">
       <h2>⬆️ อัปโหลดแฟนอาร์ต</h2>
+      <p class="up-who" id="up-who"></p>
       <label>รูป <small>png, jpg, gif, webp</small>
         <input type="file" id="up-file" accept="image/png,image/jpeg,image/gif,image/webp" required></label>
       <img id="up-preview" alt="ตัวอย่างรูป" hidden>
@@ -95,7 +108,7 @@
       <p class="error" id="up-msg" role="status"></p>
       <div class="row">
         <button class="mc green" type="submit" id="up-send">📤 ส่งรูป</button>
-        <button class="mc" type="button" id="up-close">✖ ปิด</button>
+        <button class="mc" type="button" data-close-upload>✖ ปิด</button>
       </div>
     </form>
   </dialog>
@@ -118,6 +131,7 @@
 <button class="mc theme-toggle" id="theme" type="button" aria-label="สลับกลางวัน/กลางคืน">🌙</button>
 
 <script>
+  const loginResult = takeLogin(); // กลับมาจากหน้าล็อกอิน Discord: เก็บ session ก่อนระบบเปลี่ยนหน้าอ่าน # ในลิงก์
   const $ = id => document.getElementById(id);
   const YT = "https://www.youtube-nocookie.com/embed/";
   const embed = list => YT + "videoseries?list=" + list;
@@ -511,10 +525,40 @@
       throw new Error("รูปใหญ่เกินไป");
     };
     const upMsg = (t, ok) => { $("up-msg").textContent = t; $("up-msg").classList.toggle("ok", !!ok); };
-    for (const b of document.querySelectorAll("[data-upload]")) b.onclick = () => {
-      $("up-gallery").value = b.dataset.upload; upMsg(""); $("upload").showModal();
+    // ---- ล็อกอิน Discord ----
+    let account = null;
+    const goLogin = () => { location.href = API + "/auth/login?return=" + encodeURIComponent(location.href); };
+    const paintMe = () => {
+      $("login-btn").hidden = !!account; $("me").hidden = !account;
+      if (account) { $("me-avatar").src = account.avatar; $("me-name").textContent = account.name; }
+      $("up-login").hidden = !!account; $("upload-form").hidden = !account;
+      $("up-who").replaceChildren(...(account ? ["ส่งในชื่อบัญชี ", el("img", { src: account.avatar, alt: "" }), " ", el("b", { textContent: account.name })] : []));
+      if (account && !$("up-artist").value) $("up-artist").value = account.name; // ส่วนใหญ่คนวาดคือเจ้าของบัญชี แก้ได้
     };
-    $("up-close").onclick = () => $("upload").close();
+    const openUpload = gallery => { $("up-gallery").value = gallery; upMsg(""); paintMe(); $("upload").showModal(); };
+    const loadMe = () => !sessionToken() ? Promise.resolve() :
+      fetch(API + "/auth/me", { headers: { Authorization: "Bearer " + sessionToken() } })
+        .then(r => { if (r.status === 401) localStorage.removeItem("ppSession"); return r.ok ? r.json() : null; })
+        .then(u => { account = u; }).catch(() => {});
+    $("login-btn").onclick = $("up-login-btn").onclick = () => {
+      if ($("upload").open) sessionStorage.setItem("openUpload", $("up-gallery").value); // ล็อกอินเสร็จแล้วเปิดหน้าต่างส่งรูปต่อให้เลย
+      goLogin();
+    };
+    $("logout-btn").onclick = async () => {
+      await fetch(API + "/auth/logout", { method: "POST", headers: { Authorization: "Bearer " + sessionToken() } }).catch(() => {});
+      localStorage.removeItem("ppSession"); account = null; paintMe(); toast("ออกจากระบบแล้ว");
+    };
+    loadMe().then(() => {
+      paintMe();
+      if (loginResult?.error) toast(loginResult.error === "cancel" ? "ยกเลิกการล็อกอิน" : "ล็อกอินไม่สำเร็จ ลองใหม่อีกครั้งนะ");
+      else if (loginResult && account) toast(`ล็อกอินแล้ว สวัสดี ${account.name} 👋`);
+      const pending = sessionStorage.getItem("openUpload");
+      sessionStorage.removeItem("openUpload");
+      if (pending && account) openUpload(pending);
+    });
+
+    for (const b of document.querySelectorAll("[data-upload]")) b.onclick = () => openUpload(b.dataset.upload);
+    for (const b of document.querySelectorAll("[data-close-upload]")) b.onclick = () => $("upload").close();
     $("up-file").onchange = () => {
       const f = $("up-file").files[0];
       URL.revokeObjectURL($("up-preview").src);
@@ -528,8 +572,9 @@
         fd.append("file", await shrink($("up-file").files[0]));
         fd.append("artist", $("up-artist").value.trim());
         fd.append("gallery", $("up-gallery").value);
-        const r = await fetch(API + "/upload", { method: "POST", body: fd });
+        const r = await fetch(API + "/upload", { method: "POST", body: fd, headers: { Authorization: "Bearer " + sessionToken() } });
         const d = await r.json().catch(() => ({}));
+        if (r.status === 401) { localStorage.removeItem("ppSession"); account = null; paintMe(); } // session หมดอายุ = ล็อกอินใหม่
         if (!r.ok) throw new Error(d.error || "ส่งไม่สำเร็จ (" + r.status + ")");
         $("up-file").value = ""; $("up-ok").checked = false; $("up-file").onchange();
         upMsg("ส่งแล้ว ขอบคุณมาก! 💖 รูปจะขึ้นเว็บหลังแอดมินตรวจ", true);

@@ -64,3 +64,15 @@ window.toast = msg => {
   document.body.append(t);
   setTimeout(() => t.remove(), 2200);
 };
+
+// ---- ล็อกอิน Discord (ใช้ทั้งหน้าเว็บและหลังบ้าน) ----
+// API ส่ง session กลับมาหลัง # (#login=<token>&to=<หน้าเดิม>) เก็บไว้ในเบราว์เซอร์แล้วลบออกจากแถบที่อยู่ทันที
+window.takeLogin = () => {
+  const m = location.hash.match(/^#login(-error)?=([^&]*)(?:&to=(.*))?$/);
+  if (!m) return null;
+  history.replaceState(null, "", location.pathname + location.search + (m[3] ? "#" + decodeURIComponent(m[3]) : ""));
+  if (m[1]) return { error: m[2] };
+  if (/^[0-9a-f]{64}$/.test(m[2])) localStorage.setItem("ppSession", m[2]);
+  return { ok: true };
+};
+window.sessionToken = () => localStorage.getItem("ppSession");

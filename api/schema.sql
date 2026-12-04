@@ -8,3 +8,6 @@ CREATE TABLE IF NOT EXISTS rate (key TEXT PRIMARY KEY, n INTEGER NOT NULL, hour 
 -- แฟนอาร์ตที่คนส่งผ่านเว็บ รอแอดมินอนุมัติ (รูปเก็บเป็น base64 จนกว่าจะอนุมัติ/ปฏิเสธ แล้วลบทิ้ง)
 CREATE TABLE IF NOT EXISTS uploads (id TEXT PRIMARY KEY, gallery TEXT NOT NULL, artist TEXT NOT NULL, mime TEXT NOT NULL, data TEXT NOT NULL, ip TEXT NOT NULL, at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS uploads_ip ON uploads (ip, at);
+-- ล็อกอินด้วย Discord: เก็บแฮชของ session token (ไม่เก็บ token จริง) + state กันคนปลอมลิงก์ล็อกอิน
+CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, user_id TEXT NOT NULL, name TEXT NOT NULL, avatar TEXT NOT NULL, at INTEGER NOT NULL, exp INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS oauth_state (state TEXT PRIMARY KEY, ret TEXT NOT NULL, at INTEGER NOT NULL);

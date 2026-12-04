@@ -3,8 +3,10 @@
 //   GET  /likes?voter=<id>       -> { counts: { "<src>": n }, mine: ["<src>"] }
 //   POST /like  { src, voter, on } -> { src, n, on }
 //   POST /view  { visitor }        -> { total, today }
-//   POST /upload (form: file, artist, gallery) -> เข้าคิวรออนุมัติ
-//   GET /uploads, GET|DELETE /uploads/<id>   -> หลังบ้าน (ต้องมี GitHub token แอดมิน)
+//   GET /auth/login?return=<url>, /auth/callback, /auth/me, POST /auth/logout -> ล็อกอินด้วย Discord
+//   POST /upload (form: file, artist, gallery) -> เข้าคิวรออนุมัติ (ต้องล็อกอิน Discord)
+//   GET /uploads, GET|DELETE /uploads/<id>   -> หลังบ้าน (แอดมิน)
+//   GET|PUT|DELETE /admin/gh/<path>          -> แอดมินที่ล็อกอิน Discord เขียนไฟล์แฟนอาร์ต/เพลงใน repo ผ่าน API
 // voter/visitor = รหัสสุ่มที่เบราว์เซอร์สร้างเก็บไว้เอง (ไม่ใช่ข้อมูลส่วนตัว)
 
 const SITE = "https://phuakphi.site";
@@ -19,7 +21,7 @@ const json = (data, status, origin) => new Response(status === 204 ? null : JSON
   headers: {
     "Content-Type": "application/json; charset=utf-8",
     "Access-Control-Allow-Origin": origin,
-    "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type, Authorization",
     "Vary": "Origin",
   },
@@ -63,17 +65,105 @@ const sniff = (b) =>
   : "";
 const toB64 = (bytes) => { let s = ""; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s); };
 
-// แอดมิน = คนที่ถือ GitHub token ที่มีสิทธิ์เขียน repo เว็บ (token เดียวกับที่ใช้ในหลังบ้าน) ไม่ต้องมีรหัสใหม่
-async function isAdmin(request) {
-  const token = (request.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+// ---- ล็อกอินด้วย Discord ----
+// ตั้งค่าใน Cloudflare: DISCORD_CLIENT_ID (wrangler.toml), DISCORD_CLIENT_SECRET + GITHUB_TOKEN (wrangler secret), ADMIN_IDS = Discord ID แอดมินคั่นด้วยจุลภาค
+const SESSION_MS = 30 * 864e5;
+const REPO = "pariwatforwork-cloud/joe-website";
+const discordApi = (env) => env.DISCORD_API ?? "https://discord.com/api"; // เปลี่ยนได้เฉพาะตอนทดสอบในเครื่อง (api.check.js)
+const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+const sha = async (s) => hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
+const randomHex = (n) => hex(crypto.getRandomValues(new Uint8Array(n)));
+const bearer = (request) => (request.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+const adminIds = (env) => new Set(String(env.ADMIN_IDS ?? "").split(/[\s,]+/).filter(Boolean));
+const SESSION_RX = /^[0-9a-f]{64}$/;
+
+async function sessionUser(request, env) {
+  const token = bearer(request);
+  if (!SESSION_RX.test(token)) return null;
+  const row = await env.DB.prepare("SELECT user_id, name, avatar FROM sessions WHERE token = ? AND exp > ?").bind(await sha(token), Date.now()).first();
+  return row && { id: row.user_id, name: row.name, avatar: row.avatar, admin: adminIds(env).has(row.user_id) };
+}
+
+// ลิงก์กลับต้องเป็นเว็บเราเท่านั้น (กันคนใช้ระบบล็อกอินเราส่ง session ไปเว็บอื่น)
+const safeReturn = (s) => { try { const u = new URL(s); return ORIGINS.has(u.origin) ? u : null; } catch { return null; } };
+const backTo = (ret, frag) => {
+  const u = new URL(ret);
+  const to = u.hash.slice(1);
+  u.hash = frag + (to && !to.startsWith("login") ? "&to=" + encodeURIComponent(to) : "");
+  return Response.redirect(u.toString(), 302);
+};
+
+async function authLogin(request, env, url) {
+  const ret = safeReturn(url.searchParams.get("return") ?? "");
+  if (!ret || !env.DISCORD_CLIENT_ID) return new Response("login not available", { status: 400 });
+  const state = randomHex(16);
+  await env.DB.prepare("INSERT INTO oauth_state (state, ret, at) VALUES (?, ?, ?)").bind(state, ret.toString(), Date.now()).run();
+  await env.DB.prepare("DELETE FROM oauth_state WHERE at < ?").bind(Date.now() - 600e3).run();
+  const q = new URLSearchParams({ client_id: env.DISCORD_CLIENT_ID, response_type: "code", scope: "identify",
+    redirect_uri: url.origin + "/auth/callback", state, prompt: "none" });
+  return Response.redirect("https://discord.com/oauth2/authorize?" + q, 302);
+}
+
+async function authCallback(request, env, url) {
+  const state = url.searchParams.get("state") ?? "";
+  // state ใช้ได้ครั้งเดียว ภายใน 10 นาที
+  const row = await env.DB.prepare("DELETE FROM oauth_state WHERE state = ? AND at > ? RETURNING ret").bind(state, Date.now() - 600e3).first();
+  if (!row) return new Response("ลิงก์ล็อกอินหมดอายุ กลับไปกดล็อกอินใหม่อีกครั้ง", { status: 400, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+  const code = url.searchParams.get("code");
+  if (!code) return backTo(row.ret, "login-error=cancel"); // กดยกเลิกที่หน้า Discord
+
+  const tok = await fetch(discordApi(env) + "/oauth2/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ client_id: env.DISCORD_CLIENT_ID, client_secret: env.DISCORD_CLIENT_SECRET ?? "",
+      grant_type: "authorization_code", code, redirect_uri: url.origin + "/auth/callback" }),
+  });
+  if (!tok.ok) { console.error("discord token", tok.status, await tok.text()); return backTo(row.ret, "login-error=discord"); }
+  const { access_token } = await tok.json();
+  const me = await fetch(discordApi(env) + "/users/@me", { headers: { Authorization: "Bearer " + access_token } });
+  if (!me.ok) return backTo(row.ret, "login-error=discord");
+  const u = await me.json();
+  if (!/^\d{5,25}$/.test(u.id ?? "")) return backTo(row.ret, "login-error=discord");
+
+  const name = String(u.global_name || u.username || "Discord").slice(0, 60);
+  const avatar = u.avatar ? `https://cdn.discordapp.com/avatars/${u.id}/${u.avatar}.png?size=64`
+    : `https://cdn.discordapp.com/embed/avatars/${Number((BigInt(u.id) >> 22n) % 6n)}.png`;
+  const token = randomHex(32);
+  const now = Date.now();
+  await env.DB.prepare("INSERT INTO sessions (token, user_id, name, avatar, at, exp) VALUES (?, ?, ?, ?, ?, ?)")
+    .bind(await sha(token), u.id, name, avatar, now, now + SESSION_MS).run();
+  if (Math.random() < 0.05) await env.DB.prepare("DELETE FROM sessions WHERE exp < ?").bind(now).run();
+  return backTo(row.ret, "login=" + token); // token อยู่หลัง # = ไม่ถูกส่งไปเซิร์ฟเวอร์ไหน หน้าเว็บอ่านแล้วลบออกจากแถบที่อยู่ทันที
+}
+
+// แอดมินที่ล็อกอินด้วย Discord ไม่มี GitHub token ในมือ: API เขียน repo ให้แทน เฉพาะไฟล์แฟนอาร์ต/เพลงเท่านั้น
+const GH_PATH = /^(fanart\.json|fanart-earth\.json|music\.json|fanart\/[\w.\-]+|music\/[\w.\-]+)$/;
+async function ghProxy(request, env, path, allow) {
+  if (!GH_PATH.test(path) || !["GET", "PUT", "DELETE"].includes(request.method)) return json({ error: "ไม่อนุญาต" }, 403, allow);
+  if (!env.GITHUB_TOKEN) return json({ error: "ยังไม่ได้ตั้ง GITHUB_TOKEN ใน Cloudflare" }, 503, allow);
+  const r = await fetch(`https://api.github.com/repos/${REPO}/contents/${path}`, {
+    method: request.method,
+    body: request.method === "GET" ? undefined : await request.text(),
+    headers: { Authorization: "Bearer " + env.GITHUB_TOKEN, Accept: "application/vnd.github+json", "User-Agent": "phuakphi-api",
+      "Content-Type": "application/json", "Cache-Control": "no-cache" },
+  });
+  return new Response(await r.text(), { status: r.status, headers: json(null, 204, allow).headers });
+}
+
+// แอดมิน = ล็อกอิน Discord ด้วยบัญชีที่อยู่ใน ADMIN_IDS หรือถือ GitHub token ที่เขียน repo เว็บได้ (แบบเดิม)
+async function isAdmin(request, env) {
+  const token = bearer(request);
   if (!token) return false;
-  const r = await fetch("https://api.github.com/repos/pariwatforwork-cloud/joe-website", {
+  if (SESSION_RX.test(token)) return !!(await sessionUser(request, env))?.admin;
+  const r = await fetch(`https://api.github.com/repos/${REPO}`, {
     headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json", "User-Agent": "phuakphi-api" },
   });
   return r.ok && (await r.json()).permissions?.push === true;
 }
 
 async function upload(request, env, allow) {
+  const user = await sessionUser(request, env);
+  if (!user) return json({ error: "ล็อกอินด้วย Discord ก่อนนะ", login: true }, 401, allow);
   const form = await request.formData().catch(() => null);
   const file = form?.get("file");
   const artist = String(form?.get("artist") ?? "").trim().slice(0, 60);
@@ -86,14 +176,15 @@ async function upload(request, env, allow) {
 
   const ip = await ipHash(env, request);
   const now = Date.now();
-  const { mine, all } = await env.DB.prepare("SELECT (SELECT count(*) FROM uploads WHERE ip = ? AND at > ?) AS mine, (SELECT count(*) FROM uploads) AS all_")
-    .bind(ip, now - 3600e3).first().then((r) => ({ mine: r.mine, all: r.all_ }));
+  // นับต่อบัญชี Discord และต่อ IP (กันคนสลับหลายบัญชี)
+  const { mine, all } = await env.DB.prepare("SELECT (SELECT count(*) FROM uploads WHERE (ip = ? OR user_id = ?) AND at > ?) AS mine, (SELECT count(*) FROM uploads) AS all_")
+    .bind(ip, user.id, now - 3600e3).first().then((r) => ({ mine: r.mine, all: r.all_ }));
   if (mine >= UPLOADS_PER_HOUR) return json({ error: "ส่งได้ชั่วโมงละ 5 รูป รอสักพักนะ" }, 429, allow);
   if (all >= QUEUE_MAX) return json({ error: "คิวรอตรวจเต็มแล้ว ลองใหม่ภายหลังนะ" }, 503, allow);
 
   const id = crypto.randomUUID();
-  await env.DB.prepare("INSERT INTO uploads (id, gallery, artist, mime, data, ip, at) VALUES (?, ?, ?, ?, ?, ?, ?)")
-    .bind(id, gallery, artist, mime, toB64(bytes), ip, now).run();
+  await env.DB.prepare("INSERT INTO uploads (id, gallery, artist, mime, data, ip, at, user_id, user_name) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+    .bind(id, gallery, artist, mime, toB64(bytes), ip, now, user.id, user.name).run();
   return json({ ok: true, id }, 200, allow);
 }
 
@@ -102,9 +193,26 @@ export default {
     const origin = request.headers.get("Origin");
     const allow = ORIGINS.has(origin) ? origin : SITE;
     if (request.method === "OPTIONS") return json(null, 204, allow);
-    const { pathname, searchParams } = new URL(request.url);
+    const url = new URL(request.url);
+    const { pathname, searchParams } = url;
 
     try {
+      if (request.method === "GET" && pathname === "/auth/login") return await authLogin(request, env, url);
+      if (request.method === "GET" && pathname === "/auth/callback") return await authCallback(request, env, url);
+      if (request.method === "GET" && pathname === "/auth/me") {
+        const user = await sessionUser(request, env);
+        return user ? json(user, 200, allow) : json({ error: "ยังไม่ได้ล็อกอิน" }, 401, allow);
+      }
+      if (request.method === "POST" && pathname === "/auth/logout") {
+        const token = bearer(request);
+        if (SESSION_RX.test(token)) await env.DB.prepare("DELETE FROM sessions WHERE token = ?").bind(await sha(token)).run();
+        return json(null, 204, allow);
+      }
+      if (pathname.startsWith("/admin/gh/")) {
+        if (!(await sessionUser(request, env))?.admin) return json({ error: "ต้องล็อกอิน Discord ด้วยบัญชีแอดมิน" }, 401, allow);
+        return await ghProxy(request, env, pathname.slice("/admin/gh/".length), allow);
+      }
+
       if (request.method === "POST" && pathname === "/upload") {
         if (!ORIGINS.has(origin)) return json({ error: "origin" }, 403, allow);
         if (await overLimit(env, request)) return json({ error: "ช้าลงหน่อยนะ" }, 429, allow);
@@ -113,10 +221,10 @@ export default {
 
       // หลังบ้าน: ดูคิว / ดูรูป / ลบออกจากคิว (อนุมัติ = หลังบ้านเอารูปขึ้น GitHub เองแล้วค่อยลบจากคิว)
       if (pathname === "/uploads" || pathname.startsWith("/uploads/")) {
-        if (!(await isAdmin(request))) return json({ error: "ต้องใช้ GitHub token ของแอดมิน" }, 401, allow);
+        if (!(await isAdmin(request, env))) return json({ error: "ต้องเป็นแอดมิน" }, 401, allow);
         const id = pathname.slice("/uploads/".length);
         if (request.method === "GET" && pathname === "/uploads") {
-          const { results } = await env.DB.prepare("SELECT id, gallery, artist, mime, at FROM uploads ORDER BY at").all();
+          const { results } = await env.DB.prepare("SELECT id, gallery, artist, mime, at, user_id, user_name FROM uploads ORDER BY at").all();
           return json({ uploads: results }, 200, allow);
         }
         if (request.method === "GET" && id) {

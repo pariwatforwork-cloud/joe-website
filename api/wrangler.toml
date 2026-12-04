@@ -8,3 +8,10 @@ preview_urls = false
 binding = "DB"
 database_name = "phuakphi"
 database_id = "80f4b1cf-9066-49a5-af20-a5d485f5e3cc"
+
+# ล็อกอินด้วย Discord: Client ID จาก Discord Developer Portal (ไม่ใช่ความลับ)
+# ADMIN_IDS = Discord ID ของแอดมิน คั่นด้วยจุลภาค (ดูได้จากหน้าหลังบ้านตอนล็อกอินแล้วยังไม่มีสิทธิ์)
+# ความลับตั้งด้วยคำสั่ง (ไม่เก็บในไฟล์นี้): npx wrangler secret put DISCORD_CLIENT_SECRET / GITHUB_TOKEN
+[vars]
+DISCORD_CLIENT_ID = ""
+ADMIN_IDS = ""
