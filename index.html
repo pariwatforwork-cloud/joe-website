@@ -11,9 +11,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <!-- Pixelify Sans = ตัวอังกฤษแบบพิกเซล, Kanit = ภาษาไทย (ฟอนต์พิกเซลไม่มีตัวไทย) -->
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Kanit:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261204v">
-<script src="data.js?v=20261204v"></script>
-<script src="site.js?v=20261204v"></script>
+<link rel="stylesheet" href="style.css?v=20261204w">
+<script src="data.js?v=20261204w"></script>
+<script src="site.js?v=20261204w"></script>
 </head>
 <body>
 
@@ -188,7 +188,7 @@
     const rest = c.id.slice(2);
     // ติ๊กถูกสีฟ้า = ช่องที่แอดมินยืนยันแล้ว (กดปุ่มในหลังบ้าน)
     // ซ่อนไว้ก่อน แล้วโชว์เมื่อ verified.json บอกว่าช่องนี้ยืนยันแล้ว
-    const tick = () => { const t = el("span", { className: "verified", title: "ช่องที่ยืนยันแล้ว", ariaLabel: "ยืนยันแล้ว", textContent: "✔", hidden: true }); t.dataset.handle = c.handle; return t; };
+    const tick = () => { const t = el("span", { className: "verified", title: "ช่องที่แอดมินยืนยันแล้ว", ariaLabel: "ยืนยันแล้ว", textContent: "✔", hidden: true }); t.dataset.handle = c.handle; return t; };
     const slot = el("a", { href: "#" + slug, className: "slot", title: c.name },
       el("img", { src: c.avatar, alt: "" }), el("span", {}, c.name, tick()));
     const pick = el("a", { href: "#" + slug, className: "channel" },
