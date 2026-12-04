@@ -474,3 +474,5 @@ body.day .welcome > p { color:#1d3557; text-shadow:none; }
 .slot:hover, .slot:focus-visible { background:#6f7fd0; transform:translateY(-2px); }
 .slot[aria-current] { background:#4c8f3a; outline:3px solid #ffe066; }
 @media (prefers-reduced-motion: reduce) { .slot { transition:none; } .slot:hover { transform:none; } }
+/* กันกดค้างเซฟรูปบนมือถือ (iOS) */
+.gallery img, .strip img, .frame img { -webkit-touch-callout:none; -webkit-user-drag:none; user-select:none; }

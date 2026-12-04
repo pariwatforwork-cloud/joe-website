@@ -3,15 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- กันแฮก: เว็บโหลดสคริปต์/ส่งข้อมูลได้เฉพาะที่ที่อนุญาตไว้ตรงนี้ (เพิ่มบริการใหม่ต้องมาเพิ่มที่นี่ด้วย) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https: data: blob:; media-src 'self' blob:; connect-src 'self' https://phuakphi-api.phuakphi.workers.dev https://www.youtube.com https://api.github.com http://127.0.0.1:8790; frame-src https://www.youtube-nocookie.com https://www.youtube.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <!-- YouTube embed ต้องได้รับ referrer ไม่งั้นขึ้น Error 153 -->
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>P'JOE ツ & P'EarthZz</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <!-- Pixelify Sans = ตัวอังกฤษแบบพิกเซล, Kanit = ภาษาไทย (ฟอนต์พิกเซลไม่มีตัวไทย) -->
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Kanit:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261204p">
-<script src="data.js?v=20261204p"></script>
-<script src="site.js?v=20261204p"></script>
+<link rel="stylesheet" href="style.css?v=20261204q">
+<script src="data.js?v=20261204q"></script>
+<script src="site.js?v=20261204q"></script>
 </head>
 <body>
 
@@ -604,6 +606,9 @@
     $("year").textContent = new Date().getFullYear();
     route();
   }
+  // กันขโมยรูปแบบง่าย ๆ: ปิดคลิกขวา/ลากรูปแฟนอาร์ต (คนตั้งใจจริงยังแคปจอได้ แต่กันการเซฟเล่น ๆ)
+  for (const ev of ["contextmenu", "dragstart"])
+    document.addEventListener(ev, e => { if (e.target.tagName === "IMG" && e.target.closest(".frame, .gallery, .strip, .viewer, .podium, #daily")) e.preventDefault(); });
 </script>
 </body>
 </html>

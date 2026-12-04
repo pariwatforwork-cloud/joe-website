@@ -91,6 +91,10 @@ const id = () => crypto.randomUUID();
     assert.equal((await fetch(API + "/admin/gh/fanart.json", { headers: auth(fan.token) })).status, 401);
     assert.equal((await fetch(API + "/admin/gh/index.html", { headers: auth(admin.token) })).status, 403);
     assert.equal((await fetch(API + "/admin/gh/fanart.json", { headers: auth(admin.token) })).status, 503);
+    // ไฟล์ที่ไม่ใช่รูป/เสียงห้ามเขียนแม้เป็นแอดมิน (กันอัป .html หลอกคนบนโดเมนเรา)
+    for (const p of ["fanart/x.html", "fanart/x.png.html", "music/x.js", "fanart/../index.html"])
+      assert.equal((await fetch(API + "/admin/gh/" + p, { method: "PUT", body: "{}", headers: auth(admin.token) })).status, 403, p);
+    assert.equal((await fetch(API + "/admin/gh/fanart/x.webp", { headers: auth(admin.token) })).status, 503);
 
     const png = Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000000" + "1f15c4890000000d49444154789c6360000002000154a24f5d0000000049454e44ae426082", "hex");
     const up = (file, artist = "ทดสอบ", gallery = "fanart.json", origin = O.Origin, token = fan.token) => {
@@ -117,6 +121,11 @@ const id = () => crypto.randomUUID();
     // ออกจากระบบแล้ว session ใช้ไม่ได้
     assert.equal((await fetch(API + "/auth/logout", { method: "POST", headers: auth(fan.token) })).status, 204);
     assert.equal((await fetch(API + "/auth/me", { headers: auth(fan.token) })).status, 401);
+    // ยิงรัวเกินลิมิต = 429 (ล็อกอิน 20 ครั้ง/นาที ต่อ IP)
+    const burst = await Promise.all(Array.from({ length: 25 }, () =>
+      fetch(`${API}/auth/login?return=${encodeURIComponent("http://localhost:8642/")}`, { redirect: "manual" }).then((r) => r.status)));
+    assert.ok(burst.includes(429), "ยิงล็อกอินรัวต้องโดน 429: " + burst);
+    assert.equal((await fetch(API + "/likes")).headers.get("x-content-type-options"), "nosniff");
     mock.close();
   }
   console.log("API OK", { src, views: v3 });

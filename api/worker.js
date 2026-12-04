@@ -24,6 +24,8 @@ const json = (data, status, origin) => new Response(status === 204 ? null : JSON
     "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type, Authorization",
     "Vary": "Origin",
+    "X-Content-Type-Options": "nosniff",
+    "Cache-Control": "no-store",
   },
 });
 
@@ -137,9 +139,11 @@ async function authCallback(request, env, url) {
 }
 
 // แอดมินที่ล็อกอินด้วย Discord ไม่มี GitHub token ในมือ: API เขียน repo ให้แทน เฉพาะไฟล์แฟนอาร์ต/เพลงเท่านั้น
-const GH_PATH = /^(fanart\.json|fanart-earth\.json|music\.json|fanart\/[\w.\-]+|music\/[\w.\-]+)$/;
+// เฉพาะไฟล์รูปใน fanart/ และไฟล์เสียงใน music/ (กันใครได้ session แอดมินไปแล้วอัปไฟล์ .html/.js มาหลอกคนบนโดเมนเรา)
+const GH_PATH = /^(fanart\.json|fanart-earth\.json|music\.json|fanart\/[\w.\-]+\.(png|jpe?g|gif|webp)|music\/[\w.\-]+\.(mp3|m4a|ogg|wav))$/i;
 async function ghProxy(request, env, path, allow) {
   if (!GH_PATH.test(path) || !["GET", "PUT", "DELETE"].includes(request.method)) return json({ error: "ไม่อนุญาต" }, 403, allow);
+  if (Number(request.headers.get("Content-Length") ?? 0) > 30e6) return json({ error: "ไฟล์ใหญ่เกินไป" }, 413, allow);
   if (!env.GITHUB_TOKEN) return json({ error: "ยังไม่ได้ตั้ง GITHUB_TOKEN ใน Cloudflare" }, 503, allow);
   const r = await fetch(`https://api.github.com/repos/${REPO}/contents/${path}`, {
     method: request.method,
@@ -164,6 +168,8 @@ async function isAdmin(request, env) {
 async function upload(request, env, allow) {
   const user = await sessionUser(request, env);
   if (!user) return json({ error: "ล็อกอินด้วย Discord ก่อนนะ", login: true }, 401, allow);
+  // เช็กขนาดก่อนอ่านทั้งก้อน (กันยิงไฟล์ยักษ์ให้ worker อ่านจนหน่วง)
+  if (Number(request.headers.get("Content-Length") ?? 0) > UPLOAD_MAX + 64 * 1024) return json({ error: "รูปใหญ่เกินไป" }, 413, allow);
   const form = await request.formData().catch(() => null);
   const file = form?.get("file");
   const artist = String(form?.get("artist") ?? "").trim().slice(0, 60);
@@ -195,6 +201,11 @@ export default {
     if (request.method === "OPTIONS") return json(null, 204, allow);
     const url = new URL(request.url);
     const { pathname, searchParams } = url;
+    // กันยิงรัว (DDoS/สคริปต์): นับต่อ IP ในหน่วยความจำของ Cloudflare ไม่แตะฐานข้อมูล
+    // ปกติ 300 ครั้ง/นาที, ล็อกอิน 10 ครั้ง/นาที (ทุกครั้งเขียนฐานข้อมูล)
+    const limiter = pathname.startsWith("/auth/login") || pathname.startsWith("/auth/callback") ? env.RL_AUTH : env.RL;
+    if (limiter && !(await limiter.limit({ key: request.headers.get("CF-Connecting-IP") ?? "?" })).success)
+      return json({ error: "ช้าลงหน่อยนะ" }, 429, allow);
 
     try {
       if (request.method === "GET" && pathname === "/auth/login") return await authLogin(request, env, url);
