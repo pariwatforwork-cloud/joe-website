@@ -286,6 +286,11 @@ body.day .welcome > p { color:#1d3557; text-shadow:none; }
 .strip:hover .strip-track, .strip:focus-within .strip-track { animation-play-state:paused; }
 .strip .frame { width:150px; flex:none; padding:7px; }
 @keyframes strip { to { transform:translateX(-50%); } }
+/* แฟนอาร์ตประจำวัน: กรอบใหญ่กลางจอ มีแสงทองรอบ ๆ */
+.daily { margin:40px auto 0; max-width:360px; text-align:center; }
+.daily-title { margin:0 0 14px; font-size:1.5rem; color:#ffd84a; text-shadow:3px 3px 0 #6b4a00; }
+.daily .frame { width:min(320px, 80vw); margin:0 auto; box-shadow:6px 6px 0 #0008, 0 0 32px 6px #ffd84a55; }
+.daily-by { margin:14px 0 0; font-weight:700; text-shadow:2px 2px 0 #000; word-break:break-word; }
 @media (prefers-reduced-motion: reduce) { .strip { overflow-x:auto; } .strip-track { animation:none; } }
 @media (max-width:600px) { .strip .frame { width:110px; } }
 .empty { background:#0006; border:3px dashed #fff8; padding:24px; text-align:center; font-size:1.1rem; }

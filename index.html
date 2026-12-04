@@ -40,6 +40,12 @@
     </div>
     <!-- แฟนอาร์ตโจ้ + เอิร์ธ สุ่มมาเลื่อนผ่านไปเรื่อย ๆ (ชี้ = หยุด, กด = ดูรูปใหญ่) -->
     <div class="strip" id="strip" hidden><div class="strip-track" id="strip-track"></div></div>
+    <!-- แฟนอาร์ตประจำวัน: ทุกคนเห็นรูปเดียวกันทั้งวัน เปลี่ยนตอนเที่ยงคืน (เวลาไทย) -->
+    <div class="daily" id="daily" hidden>
+      <h2 class="daily-title">แฟนอาร์ตประจำวัน</h2>
+      <div id="daily-frame"></div>
+      <p class="daily-by" id="daily-by"></p>
+    </div>
   </section>
   <section class="welcome" id="channels" hidden>
     <h1 class="pick-title">เลือกช่องที่อยากดู</h1>
@@ -355,6 +361,15 @@
       $("strip-track").replaceChildren(...pick.map(f => tile(f)), ...copy);
       $("strip-track").style.animationDuration = pick.length * 3 + "s";
       $("strip").hidden = false;
+      // แฟนอาร์ตประจำวัน: เอาวันที่ (เวลาไทย) มาแปลงเป็นเลขแล้วเลือกรูป คนทั้งเว็บจึงเห็นรูปเดียวกัน
+      const all = [...joe.map(f => ({ ...f, who: "โจ้" })), ...earth.map(f => ({ ...f, who: "เอิร์ธ" }))];
+      const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" });
+      let h = 2166136261;
+      for (const ch of today) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+      const daily = all[h % all.length];
+      $("daily-frame").replaceChildren(tile(daily));
+      $("daily-by").textContent = (daily.artist ? "วาดโดย " + daily.artist : "ไม่ทราบชื่อคนวาด") + " · แฟนอาร์ต" + daily.who;
+      $("daily").hidden = false;
     });
     $("viewer").onclick = e => { if (e.target === $("viewer")) $("viewer").close(); }; // กดนอกรูป = ปิด
     const names = site.channels.map(c => c.name).join(" & ");
