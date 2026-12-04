@@ -5,13 +5,7 @@ window.DEFAULT_SITE = {
   "welcomeText": "รวมคลิปไลฟ์ และ คอมมูนิตี้ของพวกเรา",
   "music": "wpixBxVLFj8",
   "fanartLink": "https://discord.gg/X253GraJbg",
-  "fanart": [
-    {
-      "src": "https://cdn.discordapp.com/attachments/646219649012203520/1574825209540903084/160_20261124225221.png",
-      "artist": "",
-      "added": ""
-    }
-  ],
+  "fanart": [],
   "channels": [
     {
       "name": "P'JOE ツ",
