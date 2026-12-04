@@ -209,7 +209,6 @@
 <footer>
   <div class="foot-card">
     <strong class="foot-title">Phuakphi Project</strong>
-    <span class="foot-sub" id="foot"></span>
     <div class="foot-row">
       <span>© <span id="year"></span> Phuakphi Project</span>
       <span class="foot-views" id="views" hidden></span>
@@ -958,7 +957,6 @@
       $("up-send").disabled = false;
     };
     const names = site.channels.map(c => c.name).join(" & ");
-    $("foot").textContent = names;
     if (names) document.title = names;
     $("year").textContent = new Date().getFullYear();
     route();
