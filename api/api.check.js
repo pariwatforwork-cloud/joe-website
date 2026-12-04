@@ -152,6 +152,7 @@ const id = () => crypto.randomUUID();
     const shopOk = { name: "ร้านทดสอบ", desc: "ขายของน่ารัก", links: "Facebook | https://facebook.com/x\nแย่ | javascript:alert(1)", image: new Blob([png]) };
     assert.equal((await sh(shopOk, null)).status, 401);
     assert.equal((await sh({ ...shopOk, links: "javascript:alert(1)" })).status, 400);
+    assert.equal((await sh({ ...shopOk, links: "ไม่มีลิงก์" })).status, 400);
     assert.equal((await sh({ ...shopOk, image: new Blob(["<svg/>"]) })).status, 415);
     assert.equal((await sh({ ...shopOk, image: "" })).status, 400);
     codes = [];

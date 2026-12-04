@@ -225,8 +225,15 @@ async function upload(request, env, allow) {
 const APPLY_PER_DAY = 3; // ต่อบัญชี/IP
 const APPLY_QUEUE_MAX = 50;
 const AVATAR_MAX = 400 * 1024;
-const lines = (s, max) => String(s ?? "").split("\n").map((l) => l.trim()).filter(Boolean).slice(0, max)
-  .map((l) => { const i = l.indexOf("|"); return i < 0 ? ["", l] : [l.slice(0, i).trim(), l.slice(i + 1).trim()]; });
+// บรรทัดละ 1 อัน: "ชื่อ | ลิงก์" หรือวางลิงก์เฉย ๆ ก็ได้ (คนส่วนใหญ่ไม่ใส่ | หรือไม่ใส่ https://)
+// หาลิงก์ในบรรทัด: https://... ก่อน แล้วค่อยโดเมนเปล่า (facebook.com/x) / http:// = เปลี่ยนเป็น https:// / ข้อความก่อนลิงก์ = ชื่อ
+const linkLine = (l) => {
+  const m = l.match(/https?:\/\/\S+/i) ?? l.match(/(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}(?:[/?#]\S*)?/i);
+  if (!m) { const i = l.indexOf("|"); return i < 0 ? ["", l] : [l.slice(0, i).trim(), l.slice(i + 1).trim()]; } // เช่น ID เพลย์ลิสต์
+  const url = /^https?:\/\//i.test(m[0]) ? m[0].replace(/^http:/i, "https:") : "https://" + m[0];
+  return [l.slice(0, m.index).replace(/[\s|:：\-–—=>]+$/u, "").trim(), url];
+};
+const lines = (s, max) => String(s ?? "").split("\n").map((l) => l.trim()).filter(Boolean).slice(0, max).map(linkLine);
 // ดึง Channel ID / ชื่อ / รูปจากหน้าช่องจริง = ยืนยันว่าช่องมีอยู่จริง และคนสมัครไม่ต้องหา UC... เอง
 async function lookupChannel(handle, env) {
   const r = await fetch(`${env.YOUTUBE ?? "https://www.youtube.com"}/${handle}`, { headers: { "Accept-Language": "th,en" } }).catch(() => null);
@@ -297,7 +304,7 @@ async function shop(request, env, allow) {
     links: lines(form?.get("links"), 5).map(([label, url]) => ({ label: label.slice(0, 30) || "ไปที่ร้าน", url: url.slice(0, 300) }))
       .filter((l) => /^https:\/\/\S+$/i.test(l.url)),
   };
-  if (!data.name || !data.desc || !data.links.length) return json({ error: "ใส่ชื่อร้าน รายละเอียด และลิงก์ร้าน (https://) อย่างน้อย 1 อัน" }, 400, allow);
+  if (!data.name || !data.desc || !data.links.length) return json({ error: "ใส่ชื่อร้าน รายละเอียด และลิงก์ร้าน (เช่น facebook.com/ร้าน) อย่างน้อย 1 อัน" }, 400, allow);
   const files = form.getAll("image").filter((x) => typeof x !== "string" && x.size);
   if (files.length > SHOP_IMAGES) return json({ error: "ใส่รูปได้สูงสุด 5 รูป" }, 400, allow);
   const imgs = [];
