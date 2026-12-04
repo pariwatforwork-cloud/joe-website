@@ -11,9 +11,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <!-- Pixelify Sans = ตัวอังกฤษแบบพิกเซล, Kanit = ภาษาไทย (ฟอนต์พิกเซลไม่มีตัวไทย) -->
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Kanit:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261204q">
-<script src="data.js?v=20261204q"></script>
-<script src="site.js?v=20261204q"></script>
+<link rel="stylesheet" href="style.css?v=20261204r">
+<script src="data.js?v=20261204r"></script>
+<script src="site.js?v=20261204r"></script>
 </head>
 <body>
 
@@ -216,12 +216,6 @@
       // UC... -> UU... = รายการอัปโหลดทั้งหมดของช่อง อัปเดตเองเมื่อลงคลิปใหม่
       player("คลิปล่าสุดของ " + c.name, embed("UU" + rest), c.avatar));
     liveEls[slug] = [slot, pick, sec.querySelector(".head")];
-
-    // ระบบแนะนำ: คลิปที่ปักหมุดเองก่อน แล้วตามด้วยเพลย์ลิสต์อัตโนมัติของ YouTube (UULP = ยอดนิยม, UUSH = Shorts)
-    sec.append(el("h2", { textContent: "คลิปแนะนำ" }), el("div", { className: "grid" },
-      ...c.featured.map((v, i) => card("⭐ ปักหมุด #" + (i + 1), YT + v, `https://i.ytimg.com/vi/${v}/hqdefault.jpg`)),
-      card("🔥 ยอดนิยม", embed("UULP" + rest), c.avatar),
-      card("⚡ Shorts", embed("UUSH" + rest), c.avatar)));
 
     if (c.playlists.length) sec.append(el("h2", { textContent: "เพลย์ลิสต์" }),
       el("div", { className: "grid" }, ...c.playlists.map(p => card(p.title, embed(p.id), c.avatar))));
