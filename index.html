@@ -48,6 +48,7 @@
         <a class="mc" href="#channels">ช่องยูทูป<small>ดูช่อง</small></a>
         <a class="mc" href="#discords" id="discord-btn" hidden>Discord<small>ดูเซิร์ฟเวอร์</small></a>
         <button class="mc" type="button" id="apply-btn">เพิ่มช่องยูทูป<small>สมัครเอาช่องมาลงเว็บ</small></button>
+        <a class="mc" href="#shops">ร้านค้า<small>โปรโมทร้าน</small></a>
       </div>
       <div class="menu-links" id="menu-links"></div>
     </div>
@@ -71,6 +72,13 @@
   <section class="welcome" id="discords" hidden>
     <h1 class="pick-title">เลือกเซิร์ฟเวอร์ Discord</h1>
     <div class="pick" id="discord-pick"></div>
+  </section>
+  <!-- ร้านค้า: โฆษณาร้านที่แอดมินอนุมัติแล้ว (shops.json) + ปุ่มส่งโฆษณาร้านเข้าคิว -->
+  <section class="welcome" id="shops" hidden>
+    <h1 class="pick-title">ร้านค้า</h1>
+    <button class="mc green" type="button" id="shop-btn">ลงโฆษณาร้านของคุณ</button>
+    <p class="empty" id="shops-empty" hidden>ยังไม่มีร้าน มาเป็นร้านแรกได้เลย!</p>
+    <div class="shops" id="shop-list"></div>
   </section>
   <section class="channel" id="fanart" hidden>
     <div class="head">
@@ -154,6 +162,36 @@
       <div class="row">
         <button class="mc green" type="submit" id="ap-send">📤 ส่งใบสมัคร</button>
         <button class="mc" type="button" data-close-apply>✖ ปิด</button>
+      </div>
+    </form>
+  </dialog>
+  <!-- ลงโฆษณาร้าน: เข้าคิวรอแอดมินอนุมัติ -->
+  <dialog class="viewer upload" id="shop">
+    <div class="form" id="sh-login" hidden>
+      <h2>📢 ลงโฆษณาร้าน</h2>
+      <p class="up-note">ล็อกอินด้วย Discord ก่อนนะ แอดมินจะได้รู้ว่าใครส่ง (เว็บเห็นแค่ชื่อกับรูปโปรไฟล์ Discord)</p>
+      <div class="row">
+        <button class="mc discord" type="button" id="sh-login-btn">🎮 ล็อกอินด้วย Discord</button>
+        <button class="mc" type="button" data-close-shop>✖ ปิด</button>
+      </div>
+    </div>
+    <form class="form" id="shop-form">
+      <h2>📢 ลงโฆษณาร้าน</h2>
+      <p class="up-who" id="sh-who"></p>
+      <label>ชื่อร้าน * <input id="sh-name" required maxlength="60"></label>
+      <label>รายละเอียด * <small>ขายอะไร ราคาเท่าไร ติดต่อยังไง</small>
+        <textarea id="sh-desc" rows="3" required maxlength="400"></textarea></label>
+      <label>รูปร้าน / รูปโปรโมท * <small>png, jpg, gif, webp</small>
+        <input type="file" id="sh-image" accept="image/png,image/jpeg,image/gif,image/webp" required></label>
+      <img id="sh-preview" class="ap-preview" alt="ตัวอย่างรูป" hidden>
+      <label>ลิงก์ร้าน * <small>บรรทัดละ 1 อัน: ชื่อ | ลิงก์ (ต้องขึ้นต้น https://) สูงสุด 5 อัน</small>
+        <textarea id="sh-links" rows="3" required placeholder="Facebook | https://facebook.com/...&#10;Discord | https://discord.gg/..."></textarea></label>
+      <label class="check"><input type="checkbox" id="sh-ok" required> เป็นร้านของฉัน (หรือเจ้าของอนุญาตแล้ว) และไม่ขายของผิดกฎหมาย</label>
+      <p class="up-note">โฆษณาจะขึ้นเว็บหลังแอดมินตรวจแล้ว 💌 ส่งได้วันละ 2 ครั้ง</p>
+      <p class="error" id="sh-msg" role="status"></p>
+      <div class="row">
+        <button class="mc green" type="submit" id="sh-send">📤 ส่งโฆษณา</button>
+        <button class="mc" type="button" data-close-shop>✖ ปิด</button>
       </div>
     </form>
   </dialog>
@@ -281,8 +319,9 @@
     // หน้าแรกให้ลิงก์สะอาด phuakphi.site/ ไม่ใช่ phuakphi.site/#
     if (!slug && location.href.endsWith("#")) history.replaceState(null, "", location.pathname + location.search);
     const found = !!slug && !!document.querySelector(`main > .channel[id="${CSS.escape(slug)}"]`);
-    const picking = ["channels", "fanarts", "discords"].includes(slug);
+    const picking = ["channels", "fanarts", "discords", "shops"].includes(slug);
     $("welcome").hidden = found || picking;
+    $("shops").hidden = slug !== "shops";
     $("channels").hidden = slug !== "channels";
     $("fanarts").hidden = slug !== "fanarts";
     $("discords").hidden = slug !== "discords";
@@ -650,6 +689,8 @@
       $("admin-btn").hidden = !account?.admin;
       $("up-login").hidden = !!account; $("upload-form").hidden = !account;
       $("ap-login").hidden = !!account; $("apply-form").hidden = !account;
+      $("sh-login").hidden = !!account; $("shop-form").hidden = !account;
+      $("sh-who").replaceChildren(...(account ? ["ส่งในชื่อบัญชี ", el("img", { src: account.avatar, alt: "" }), " ", el("b", { textContent: account.name })] : []));
       $("ap-who").replaceChildren(...(account ? ["สมัครในชื่อบัญชี ", el("img", { src: account.avatar, alt: "" }), " ", el("b", { textContent: account.name })] : []));
       $("up-who").replaceChildren(...(account ? ["ส่งในชื่อบัญชี ", el("img", { src: account.avatar, alt: "" }), " ", el("b", { textContent: account.name })] : []));
       if (account && !$("up-artist").value) $("up-artist").value = account.name; // ส่วนใหญ่คนวาดคือเจ้าของบัญชี แก้ได้
@@ -659,9 +700,10 @@
       fetch(API + "/auth/me", { headers: { Authorization: "Bearer " + sessionToken() } })
         .then(r => { if (r.status === 401) localStorage.removeItem("ppSession"); return r.ok ? r.json() : null; })
         .then(u => { account = u; }).catch(() => {});
-    $("login-btn").onclick = $("up-login-btn").onclick = $("ap-login-btn").onclick = () => {
+    $("login-btn").onclick = $("up-login-btn").onclick = $("ap-login-btn").onclick = $("sh-login-btn").onclick = () => {
       if ($("upload").open) sessionStorage.setItem("openUpload", $("up-gallery").value); // ล็อกอินเสร็จแล้วเปิดหน้าต่างส่งรูปต่อให้เลย
       if ($("apply").open) sessionStorage.setItem("openApply", "1");
+      if ($("shop").open) sessionStorage.setItem("openShop", "1");
       goLogin();
     };
     $("logout-btn").onclick = async () => {
@@ -677,7 +719,49 @@
       if (pending && account) openUpload(pending);
       if (sessionStorage.getItem("openApply") && account) openApply();
       sessionStorage.removeItem("openApply");
+      if (sessionStorage.getItem("openShop") && account) openShop();
+      sessionStorage.removeItem("openShop");
     });
+
+    // ---- ร้านค้า: โชว์ร้านจาก shops.json (แอดมินอนุมัติแล้ว) + ส่งโฆษณาเข้าคิว ----
+    fetch("shops.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : []).catch(() => []).then(list => {
+      const shops = (Array.isArray(list) ? list : []).filter(s => /^shops\/[\w.\-]+$/.test(s?.src ?? "") && s.name);
+      $("shops-empty").hidden = !!shops.length;
+      $("shop-list").replaceChildren(...shops.map(s => el("article", { className: "shop-card" },
+        el("img", { src: s.src, alt: s.name, loading: "lazy" }),
+        el("h2", { textContent: s.name }),
+        el("p", { textContent: s.desc ?? "" }),
+        el("div", { className: "shop-links" }, ...(Array.isArray(s.links) ? s.links : []).filter(l => /^https:\/\//i.test(l?.url ?? ""))
+          .map(l => el("a", { className: "mc green", href: l.url, target: "_blank", rel: "noopener nofollow", textContent: l.label || "ไปที่ร้าน" }))))));
+    });
+    const shMsg = (t, ok) => { $("sh-msg").textContent = t; $("sh-msg").classList.toggle("ok", !!ok); };
+    const openShop = () => { shMsg(""); paintMe(); $("shop").showModal(); };
+    $("shop-btn").onclick = openShop;
+    for (const b of document.querySelectorAll("[data-close-shop]")) b.onclick = () => $("shop").close();
+    $("shop").onclick = e => { if (e.target === $("shop")) $("shop").close(); };
+    $("sh-image").onchange = () => {
+      const f = $("sh-image").files[0];
+      URL.revokeObjectURL($("sh-preview").src);
+      Object.assign($("sh-preview"), f ? { src: URL.createObjectURL(f), hidden: false } : { hidden: true });
+    };
+    $("shop-form").onsubmit = async e => {
+      e.preventDefault();
+      $("sh-send").disabled = true; shMsg("กำลังส่ง...");
+      try {
+        const fd = new FormData();
+        for (const k of ["name", "desc", "links"]) fd.append(k, $("sh-" + k).value.trim());
+        fd.append("image", await shrink($("sh-image").files[0]));
+        const r = await fetch(API + "/shop", { method: "POST", body: fd, headers: { Authorization: "Bearer " + sessionToken() } });
+        const d = await r.json().catch(() => ({}));
+        if (r.status === 401) { localStorage.removeItem("ppSession"); account = null; paintMe(); }
+        if (!r.ok) throw new Error(d.error || "ส่งไม่สำเร็จ (" + r.status + ")");
+        $("shop-form").reset(); $("sh-image").onchange();
+        shMsg(`ส่งโฆษณาร้าน "${d.name}" แล้ว! 🎉 รอแอดมินตรวจนะ`, true);
+      } catch (err) {
+        shMsg(err.message === "Failed to fetch" ? "ต่อเน็ตไม่ได้ ลองใหม่อีกครั้ง" : err.message);
+      }
+      $("sh-send").disabled = false;
+    };
 
     // ---- สมัครลงช่อง ----
     const apMsg = (t, ok) => { $("ap-msg").textContent = t; $("ap-msg").classList.toggle("ok", !!ok); };

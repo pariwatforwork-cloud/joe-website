@@ -6,6 +6,7 @@
 //   GET /auth/login?return=<url>, /auth/callback, /auth/me, POST /auth/logout -> ล็อกอินด้วย Discord
 //   POST /upload (form: file, artist, gallery) -> เข้าคิวรออนุมัติ (ต้องล็อกอิน Discord)
 //   GET /uploads, GET|DELETE /uploads/<id>   -> หลังบ้าน (แอดมิน)
+//   POST /shop (form: name, desc, links, image) -> โฆษณาร้านเข้าคิวรออนุมัติ / GET /shop-requests, GET|DELETE /shop-requests/<id> -> หลังบ้าน
 //   GET|PUT|DELETE /admin/gh/<path>          -> แอดมินที่ล็อกอิน Discord เขียนไฟล์แฟนอาร์ต/เพลงใน repo ผ่าน API
 // voter/visitor = รหัสสุ่มที่เบราว์เซอร์สร้างเก็บไว้เอง (ไม่ใช่ข้อมูลส่วนตัว)
 
@@ -140,7 +141,7 @@ async function authCallback(request, env, url) {
 
 // แอดมินที่ล็อกอินด้วย Discord ไม่มี GitHub token ในมือ: API เขียน repo ให้แทน เฉพาะไฟล์แฟนอาร์ต/เพลงเท่านั้น
 // เฉพาะไฟล์รูปใน fanart/ และไฟล์เสียงใน music/ (กันใครได้ session แอดมินไปแล้วอัปไฟล์ .html/.js มาหลอกคนบนโดเมนเรา)
-const GH_PATH = /^(avatars\/[\w.\-]+\.(png|jpe?g|gif|webp)|data\.js|fanart\.json|fanart-earth\.json|music\.json|verified\.json|fanart\/[\w.\-]+\.(png|jpe?g|gif|webp)|music\/[\w.\-]+\.(mp3|m4a|ogg|wav))$/i;
+const GH_PATH = /^(avatars\/[\w.\-]+\.(png|jpe?g|gif|webp)|shops\/[\w.\-]+\.(png|jpe?g|gif|webp)|shops\.json|data\.js|fanart\.json|fanart-earth\.json|music\.json|verified\.json|fanart\/[\w.\-]+\.(png|jpe?g|gif|webp)|music\/[\w.\-]+\.(mp3|m4a|ogg|wav))$/i;
 // data.js เป็นสคริปต์ที่ทุกหน้ารัน: ห้ามเชื่อเนื้อไฟล์จากหลังบ้านตรง ๆ แยกเอาเฉพาะข้อมูล JSON แล้วเขียนไฟล์ใหม่เอง
 // (ใครได้ session แอดมินไปก็แทรกโค้ดใส่เว็บไม่ได้) คืน body ใหม่สำหรับ GitHub หรือ null ถ้าผิดรูปแบบ
 function cleanDataJs(raw) {
@@ -278,6 +279,39 @@ async function apply(request, env, allow) {
   return json({ ok: true, name: data.name }, 200, allow);
 }
 
+// ---- ลงโฆษณาร้าน: เข้าคิวรอแอดมินอนุมัติ (ต้องล็อกอิน Discord) อนุมัติ = หลังบ้านเขียนรูปลง shops/ + เพิ่มใน shops.json ----
+const SHOP_PER_DAY = 2; // ต่อบัญชี/IP
+const SHOP_QUEUE_MAX = 50;
+async function shop(request, env, allow) {
+  const user = await sessionUser(request, env);
+  if (!user) return json({ error: "ล็อกอินด้วย Discord ก่อนนะ", login: true }, 401, allow);
+  if (Number(request.headers.get("Content-Length") ?? 0) > UPLOAD_MAX + 64 * 1024) return json({ error: "รูปใหญ่เกินไป" }, 413, allow);
+  const form = await request.formData().catch(() => null);
+  const f = (k, max) => String(form?.get(k) ?? "").trim().slice(0, max);
+  const data = {
+    name: f("name", 60), desc: f("desc", 400),
+    links: lines(form?.get("links"), 5).map(([label, url]) => ({ label: label.slice(0, 30) || "ไปที่ร้าน", url: url.slice(0, 300) }))
+      .filter((l) => /^https:\/\/\S+$/i.test(l.url)),
+  };
+  if (!data.name || !data.desc || !data.links.length) return json({ error: "ใส่ชื่อร้าน รายละเอียด และลิงก์ร้าน (https://) อย่างน้อย 1 อัน" }, 400, allow);
+  const file = form.get("image");
+  if (!file || typeof file === "string" || !file.size) return json({ error: "ใส่รูปร้านหรือรูปโปรโมทด้วยนะ" }, 400, allow);
+  if (file.size > UPLOAD_MAX) return json({ error: "รูปใหญ่เกินไป" }, 413, allow);
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const mime = sniff(bytes);
+  if (!mime) return json({ error: "รูปต้องเป็น png, jpg, gif, webp" }, 415, allow);
+
+  const ip = await ipHash(env, request);
+  const now = Date.now();
+  const r = await env.DB.prepare("SELECT (SELECT count(*) FROM shop_requests WHERE (ip = ? OR user_id = ?) AND at > ?) AS mine, (SELECT count(*) FROM shop_requests) AS all_")
+    .bind(ip, user.id, now - 864e5).first();
+  if (r.mine >= SHOP_PER_DAY) return json({ error: "ส่งโฆษณาได้วันละ 2 ครั้ง รอพรุ่งนี้นะ" }, 429, allow);
+  if (r.all_ >= SHOP_QUEUE_MAX) return json({ error: "คิวเต็มแล้ว ลองใหม่ภายหลังนะ" }, 503, allow);
+  await env.DB.prepare("INSERT INTO shop_requests (id, data, image, image_mime, user_id, user_name, ip, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+    .bind(crypto.randomUUID(), JSON.stringify(data), toB64(bytes), mime, user.id, user.name, ip, now).run();
+  return json({ ok: true, name: data.name }, 200, allow);
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin");
@@ -334,6 +368,29 @@ export default {
         }
         if (request.method === "DELETE" && id) {
           await env.DB.prepare("DELETE FROM applications WHERE id = ?").bind(id).run();
+          return json(null, 204, allow);
+        }
+      }
+
+      if (request.method === "POST" && pathname === "/shop") {
+        if (!ORIGINS.has(origin)) return json({ error: "origin" }, 403, allow);
+        if (await overLimit(env, request)) return json({ error: "ช้าลงหน่อยนะ" }, 429, allow);
+        return await shop(request, env, allow);
+      }
+      // หลังบ้าน: โฆษณาร้านที่รอตรวจ
+      if (pathname === "/shop-requests" || pathname.startsWith("/shop-requests/")) {
+        if (!(await isAdmin(request, env))) return json({ error: "ต้องเป็นแอดมิน" }, 401, allow);
+        const id = pathname.slice("/shop-requests/".length);
+        if (request.method === "GET" && !id) {
+          const { results } = await env.DB.prepare("SELECT id, data, image_mime, user_id, user_name, at FROM shop_requests ORDER BY at").all();
+          return json({ shops: results.map((r) => ({ ...r, data: JSON.parse(r.data) })) }, 200, allow);
+        }
+        if (request.method === "GET" && id) {
+          const row = await env.DB.prepare("SELECT image, image_mime FROM shop_requests WHERE id = ?").bind(id).first();
+          return row ? json({ mime: row.image_mime, data: row.image }, 200, allow) : json({ error: "not found" }, 404, allow);
+        }
+        if (request.method === "DELETE" && id) {
+          await env.DB.prepare("DELETE FROM shop_requests WHERE id = ?").bind(id).run();
           return json(null, 204, allow);
         }
       }

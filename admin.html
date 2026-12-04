@@ -61,6 +61,13 @@
       <p class="status" id="apps-now"></p>
       <p class="error" id="apps-error" role="alert"></p>
       <div class="apps" id="apps"></div>
+      <h2 style="margin-top:28px">📢 โฆษณาร้านที่ส่งเข้ามา</h2>
+      <p class="hint">คนกด "ลงโฆษณาร้านของคุณ" ในหน้าร้านค้า กด ✅ อนุมัติ = ร้านขึ้นหน้าร้านค้าภายใน ~1 นาที</p>
+      <p class="status" id="shops-now"></p>
+      <p class="error" id="shops-error" role="alert"></p>
+      <div class="apps" id="shop-q"></div>
+      <h2 style="margin-top:28px">🛒 ร้านที่อยู่บนเว็บตอนนี้</h2>
+      <div class="apps" id="shop-live"></div>
     </section>
 
     <section class="gui panel form" data-panel="fanart" role="tabpanel" hidden>
@@ -131,12 +138,13 @@
   };
   tabs.forEach(t => t.onclick = () => showTab(t.dataset.tab));
   showTab(localStorage.getItem("admin-tab"));
-  const pendingCount = { up: 0, ap: 0 };
+  const pendingCount = { up: 0, ap: 0, sh: 0 };
   const setPending = (n, kind = "up") => {
     pendingCount[kind] = n;
     if (kind === "up") $("pending-now").textContent = n ? `รอตรวจ ${n} รูป` : "ไม่มีรูปรอตรวจ 🎉";
-    else $("apps-now").textContent = n ? `รอตรวจ ${n} ช่อง` : "ไม่มีช่องรอตรวจ 🎉";
-    const all = pendingCount.up + pendingCount.ap;
+    else if (kind === "ap") $("apps-now").textContent = n ? `รอตรวจ ${n} ช่อง` : "ไม่มีช่องรอตรวจ 🎉";
+    else $("shops-now").textContent = n ? `รอตรวจ ${n} ร้าน` : "ไม่มีร้านรอตรวจ 🎉";
+    const all = pendingCount.up + pendingCount.ap + pendingCount.sh;
     $("pending-badge").textContent = all; $("pending-badge").hidden = !all;
   };
   const setLinked = ok => {
@@ -320,7 +328,7 @@
 
   const connect = async () => {
     $("gh-error").textContent = "";
-    showPending(); showApps(); // คิวรอตรวจอยู่ที่ API ไม่ต้องรอ GitHub
+    showPending(); showApps(); showShops(); // คิวรอตรวจอยู่ที่ API ไม่ต้องรอ GitHub
     try {
       showFanAdmin((await readFanList()).list); $("gh-token").value = ""; $("gh-token").placeholder = "✅ เชื่อมต่อแล้ว";
       setLinked(true);
@@ -340,13 +348,13 @@
   const EXT = { "image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/webp": "webp" };
   const SITE_URL = "https://phuakphi.site"; // รูปโปรไฟล์ช่องต้องเป็นลิงก์ https เต็ม
   const GALLERY_NAMES = { "fanart.json": "แฟนอาร์ตโจ้", "fanart-earth.json": "แฟนอาร์ตเอิร์ธ" };
-  const addToList = async (file, entry) => {
+  // แก้รายการ JSON ใน repo: change(list) คืนรายการใหม่ (ไฟล์ยังไม่มี = เริ่มจาก [])
+  const editList = async (file, message, change) => {
     for (let tries = 0; ; tries++) { // บอทอาจเขียนไฟล์พร้อมกัน (409) = อ่านใหม่แล้วลองอีกรอบ
       const f = await gh("GET", file);
-      const list = JSON.parse(fromB64(f.content));
+      const list = f ? JSON.parse(fromB64(f.content)) : [];
       try {
-        return await gh("PUT", file, { message: "เพิ่มแฟนอาร์ตจากเว็บ โดย " + entry.artist, sha: f.sha,
-          content: toB64(JSON.stringify([entry, ...list], null, 2) + "\n") });
+        return await gh("PUT", file, { message, sha: f?.sha, content: toB64(JSON.stringify(change(list), null, 2) + "\n") });
       } catch (err) { if (tries >= 2 || !/พร้อมกัน/.test(err.message)) throw err; }
     }
   };
@@ -376,7 +384,8 @@
             try {
               const src = `fanart/web-${u.id}.${EXT[u.mime] ?? "webp"}`;
               if (!(await gh("GET", src))) await gh("PUT", src, { message: "แฟนอาร์ตจากเว็บ โดย " + name, content: data });
-              await addToList(gallery.value, { id: "web-" + u.id, src, artist: name, added: new Date().toISOString() });
+              const entry = { id: "web-" + u.id, src, artist: name, added: new Date().toISOString() };
+              await editList(gallery.value, "เพิ่มแฟนอาร์ตจากเว็บ โดย " + name, list => [entry, ...list]);
               await api("DELETE", "/uploads/" + u.id);
               done("อนุมัติแล้ว รูปจะขึ้นเว็บภายใน ~1 นาที");
             } catch (err) { $("pending-error").textContent = "อนุมัติไม่สำเร็จ: " + err.message; btns.forEach(b => b.disabled = false); }
@@ -448,6 +457,72 @@
         return card;
       }));
     } catch (err) { $("apps-error").textContent = err.message; }
+  };
+
+  // ---- โฆษณาร้าน: คิวอยู่ที่ API อนุมัติ = เอารูปขึ้น shops/ + เพิ่มใน shops.json (หน้าร้านค้าอ่านไฟล์นี้) ----
+  const shopCard = (d, img, extra) => el("article", { className: "gui app-card" },
+    el("div", { className: "row" }, img, el("strong", { textContent: d.name })),
+    el("p", { textContent: d.desc, style: "white-space:pre-line" }),
+    el("p", {}, "🔗 ", ...d.links.flatMap((l, i) => [i ? " · " : "", el("a", { href: l.url, target: "_blank", rel: "noopener", textContent: l.label + " ↗" })])),
+    extra);
+  const showLiveShops = async () => {
+    const f = await gh("GET", "shops.json");
+    const list = f ? JSON.parse(fromB64(f.content)) : [];
+    $("shop-live").replaceChildren(...(list.length ? list.map(s => {
+      const del = el("button", { className: "mc red", type: "button", textContent: "🗑️ เอาร้านนี้ออกจากเว็บ", onclick: async () => {
+        if (!confirm(`เอาร้าน ${s.name} ออกจากเว็บ? (กู้คืนไม่ได้)`)) return;
+        del.disabled = true;
+        try {
+          await editList("shops.json", "หลังบ้าน: เอาร้าน " + s.name + " ออก", list => list.filter(x => x.id !== s.id));
+          const file = await gh("GET", s.src).catch(() => null);
+          if (file) await gh("DELETE", s.src, { message: "หลังบ้าน: ลบรูปร้าน", sha: file.sha });
+          card.remove(); toast("เอาร้านออกแล้ว เว็บอัปเดตภายใน ~1 นาที");
+        } catch (err) { $("shops-error").textContent = "ลบไม่สำเร็จ: " + err.message; del.disabled = false; }
+      } });
+      const card = shopCard(s, el("img", { src: SITE_URL + "/" + s.src, alt: "" }),
+        el("div", {}, el("small", { textContent: "อนุมัติเมื่อ " + new Date(s.added).toLocaleString("th-TH") }), el("br"), del));
+      return card;
+    }) : [el("p", { className: "status", textContent: "ยังไม่มีร้านบนเว็บ" })]));
+  };
+  const showShops = async () => {
+    $("shops-error").textContent = "";
+    try {
+      const { shops } = await api("GET", "/shop-requests");
+      setPending(shops.length, "sh");
+      $("shop-q").replaceChildren(...shops.map(a => {
+        const img = el("img", { alt: "" });
+        let pic = null;
+        api("GET", "/shop-requests/" + a.id).then(r => { pic = r; img.src = `data:${r.mime};base64,${r.data}`; })
+          .catch(err => { $("shops-error").textContent = "โหลดรูปไม่ได้: " + err.message; });
+        const done = msg => { card.remove(); toast(msg); setPending($("shop-q").children.length, "sh"); };
+        const btns = [
+          el("button", { className: "mc green", type: "button", textContent: "✅ อนุมัติ", onclick: async () => {
+            if (!pic) return;
+            btns.forEach(b => b.disabled = true);
+            try {
+              const src = `shops/${a.id.slice(0, 8)}.${EXT[pic.mime] ?? "webp"}`;
+              if (!(await gh("GET", src))) await gh("PUT", src, { message: "รูปร้าน " + a.data.name, content: pic.data });
+              const entry = { id: a.id, src, ...a.data, added: new Date().toISOString() }; // ไม่ใส่ชื่อ Discord คนส่ง (shops.json ทุกคนเปิดอ่านได้)
+              await editList("shops.json", "หลังบ้าน: เพิ่มร้าน " + a.data.name, list => [entry, ...list.filter(x => x.id !== a.id)]);
+              await api("DELETE", "/shop-requests/" + a.id);
+              done("อนุมัติร้าน " + a.data.name + " แล้ว ✔ ขึ้นเว็บภายใน ~1 นาที");
+              showLiveShops().catch(() => {});
+            } catch (err) { $("shops-error").textContent = "อนุมัติไม่สำเร็จ: " + err.message; btns.forEach(b => b.disabled = false); }
+          } }),
+          el("button", { className: "mc red", type: "button", textContent: "❌ ไม่ผ่าน", onclick: async () => {
+            if (!confirm(`ไม่อนุมัติร้าน ${a.data.name}? คำขอจะถูกลบ (กู้คืนไม่ได้)`)) return;
+            btns.forEach(b => b.disabled = true);
+            try { await api("DELETE", "/shop-requests/" + a.id); done("ลบคำขอแล้ว"); }
+            catch (err) { $("shops-error").textContent = "ลบไม่สำเร็จ: " + err.message; btns.forEach(b => b.disabled = false); }
+          } }),
+        ];
+        const card = shopCard(a.data, img, el("div", {},
+          el("small", { textContent: "ส่งเมื่อ " + new Date(a.at).toLocaleString("th-TH") + " · โดย Discord: " + a.user_name }),
+          el("div", { className: "row", style: "margin-top:8px" }, ...btns)));
+        return card;
+      }));
+      await showLiveShops();
+    } catch (err) { $("shops-error").textContent = err.message; }
   };
 
   // ---- เพลงประกอบเว็บ: อัปโหลดไฟล์เข้า music/ แล้วเขียน music.json (หน้าเว็บเล่นไฟล์นี้แทนคลิป YouTube) ----

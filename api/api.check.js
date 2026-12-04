@@ -143,6 +143,26 @@ const id = () => crypto.randomUUID();
     assert.match(mineAp.data.ytAvatar, /=s240-/);
     assert.equal((await (await fetch(API + "/applications/" + mineAp.id, { headers: auth(admin.token) })).json()).mime, "image/png");
     assert.equal((await fetch(API + "/applications/" + mineAp.id, { method: "DELETE", headers: auth(admin.token) })).status, 204);
+    // ลงโฆษณาร้าน: ต้องล็อกอิน, ต้องมีรูปจริง + ลิงก์ https, วันละ 2 ครั้ง, แอดมินเห็นในคิว
+    const sh = (fields, token = fan.token) => {
+      const fd = new FormData();
+      for (const [k, v] of Object.entries(fields)) fd.append(k, v);
+      return fetch(API + "/shop", { method: "POST", body: fd, headers: { Origin: O.Origin, ...(token ? auth(token) : {}) } });
+    };
+    const shopOk = { name: "ร้านทดสอบ", desc: "ขายของน่ารัก", links: "Facebook | https://facebook.com/x\nแย่ | javascript:alert(1)", image: new Blob([png]) };
+    assert.equal((await sh(shopOk, null)).status, 401);
+    assert.equal((await sh({ ...shopOk, links: "javascript:alert(1)" })).status, 400);
+    assert.equal((await sh({ ...shopOk, image: new Blob(["<svg/>"]) })).status, 415);
+    assert.equal((await sh({ ...shopOk, image: "" })).status, 400);
+    codes = [];
+    for (let i = 0; i < 3; i++) codes.push((await sh(shopOk)).status);
+    assert.deepEqual(codes, [200, 200, 429]);
+    assert.equal((await fetch(API + "/shop-requests", { headers: auth(fan.token) })).status, 401);
+    const shops = (await (await fetch(API + "/shop-requests", { headers: auth(admin.token) })).json()).shops;
+    assert.deepEqual(shops[0].data, { name: "ร้านทดสอบ", desc: "ขายของน่ารัก", links: [{ label: "Facebook", url: "https://facebook.com/x" }] });
+    assert.equal((await (await fetch(API + "/shop-requests/" + shops[0].id, { headers: auth(admin.token) })).json()).mime, "image/png");
+    for (const s of shops) assert.equal((await fetch(API + "/shop-requests/" + s.id, { method: "DELETE", headers: auth(admin.token) })).status, 204);
+    assert.equal((await fetch(API + "/admin/gh/shops/x.html", { method: "PUT", body: "{}", headers: auth(admin.token) })).status, 403);
     // ออกจากระบบแล้ว session ใช้ไม่ได้
     assert.equal((await fetch(API + "/auth/logout", { method: "POST", headers: auth(fan.token) })).status, 204);
     assert.equal((await fetch(API + "/auth/me", { headers: auth(fan.token) })).status, 401);
