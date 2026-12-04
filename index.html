@@ -53,7 +53,6 @@
         <a class="mc" href="#shops">ร้านค้า<small>โปรโมทร้าน</small></a>
         <button class="mc red" type="button" id="quit-btn">ออกจากเว็บ<small>ปิดหน้านี้</small></button>
       </div>
-      <div class="menu-links" id="menu-links"></div>
     </div>
     <!-- แฟนอาร์ตประจำวัน: ทุกคนเห็นรูปเดียวกันทั้งวัน เปลี่ยนตอนเที่ยงคืน (เวลาไทย) -->
     <div class="daily" id="daily" hidden>
@@ -281,15 +280,12 @@
       el("small", { textContent: c.tagline }), el("span", { textContent: "▶ เข้าช่องนี้" }));
     $("catalog-grid").append(slot);
     $("pick").append(pick);
-    // ปุ่มลิงก์บนหน้าแรก: Discord / TikTok / โดเนท ของแต่ละช่อง
-    // Discord ของทุกช่องรวมอยู่ในหน้า #discords (ปุ่มเดียวบนหน้าแรก) ลิงก์อื่นยังเป็นปุ่มแยกเหมือนเดิม
-    for (const l of c.links) {
-      if (/discord/i.test(l.url)) {
-        $("discord-btn").hidden = false;
-        $("discord-pick").append(el("a", { href: l.url, target: "_blank", rel: "noopener", className: "channel" },
-          avatar(c.avatar, ""), el("strong", { textContent: c.name }), el("small", { textContent: l.label }), el("span", { textContent: "💬 เข้าเซิร์ฟเวอร์" })));
-      } else $("menu-links").append(el("a", { className: "mc", href: l.url, target: "_blank", rel: "noopener" },
-        l.label, el("small", { textContent: c.name }))); // หน้าแรกไม่ใส่อีโมจิ อ่านง่ายกว่า
+    // Discord ของทุกช่องรวมอยู่ในหน้า #discords (ปุ่มเดียวบนหน้าแรก)
+    // ลิงก์อื่นของช่อง (TikTok ฯลฯ) อยู่แค่หน้าช่องนั้น ไม่ขึ้นเมนูหน้าแรก (ช่องที่สมัครเข้ามาจะได้ไม่มาแทรกเมนู)
+    for (const l of c.links.filter(l => /discord/i.test(l.url))) {
+      $("discord-btn").hidden = false;
+      $("discord-pick").append(el("a", { href: l.url, target: "_blank", rel: "noopener", className: "channel" },
+        avatar(c.avatar, ""), el("strong", { textContent: c.name }), el("small", { textContent: l.label }), el("span", { textContent: "💬 เข้าเซิร์ฟเวอร์" })));
     }
 
     const sec = el("section", { className: "channel", id: slug, hidden: true },
