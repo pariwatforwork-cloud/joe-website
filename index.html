@@ -605,13 +605,13 @@
         const top = all.filter(f => likes.counts[f.src] > 0)
           .sort((a, b) => likes.counts[b.src] - likes.counts[a.src]).slice(0, 5);
         if (!top.length) return;
-        $("daily-title").textContent = "🏆 แฟนอาร์ตยอดนิยม";
+        $("daily-title").textContent = "แฟนอาร์ตยอดนิยม";
         $("daily").classList.add("has-podium");
+        // ป้ายชื่อบรรทัดเดียว (ชื่อเต็ม + แกลเลอรีอยู่ใน title) เลขอันดับอยู่บนเสาบล็อกแล้ว ไม่ต้องมีเหรียญซ้ำ
         $("daily-frame").replaceChildren(el("div", { className: "podium" }, ...top.map((f, i) =>
-          el("div", { className: "podium-card rank" + (i + 1) },
-            el("b", { className: i < 3 ? "medal" : "medal rank-num", textContent: ["🥇", "🥈", "🥉"][i] ?? String(i + 1), title: "อันดับ " + (i + 1) }),
+          el("div", { className: "podium-card rank" + (i + 1), title: "อันดับ " + (i + 1) + " · " + by(f) },
             tile(f),
-            el("p", { className: "podium-by" }, by(f), " ", heart(f))))));
+            el("p", { className: "podium-by" }, el("span", { className: "podium-name", textContent: f.artist || "ไม่ทราบชื่อ" }), heart(f))))));
         $("daily-by").replaceChildren();
       });
     });
