@@ -406,7 +406,11 @@
     musicBusy(false);
   };
   $("gh-form").onsubmit = e => { e.preventDefault(); if ($("gh-token").value.trim()) { localStorage.setItem(TOKEN_KEY, $("gh-token").value.trim()); connect(); } };
-  $("gh-list").onchange = () => localStorage.getItem(TOKEN_KEY) && connect();
+  $("gh-list").onchange = async () => { // ใช้ได้ทั้งแอดมิน Discord และคนที่ใช้ GitHub token
+    if (!adminUser && !localStorage.getItem(TOKEN_KEY)) return;
+    $("fan-admin").replaceChildren();
+    try { showFanAdmin((await readFanList()).list); } catch (err) { $("gh-error").textContent = err.message; }
+  };
   $("gh-forget").onclick = async () => {
     if (adminUser) { // ออกจากระบบ Discord
       await fetch(API + "/auth/logout", { method: "POST", headers: { Authorization: "Bearer " + sessionToken() } }).catch(() => {});
