@@ -583,6 +583,10 @@ body.day .horizon::after { background:#4c8a2f; }
   box-shadow:inset 0 0 0 3px #5a5a5a, inset 6px 6px 0 #ffffff14, 6px 6px 0 #0008; padding:12px; }
 .shop-card img { width:100%; aspect-ratio:16/10; object-fit:cover; border:3px solid #111; background:#222; }
 .shop-card h2 { margin:12px 0 4px; font:700 1.25rem "Kanit",system-ui,sans-serif; color:#ffd84a; text-shadow:2px 2px 0 #000; }
+/* โปรไฟล์ Discord คนโพสร้าน */
+.shop-owner { display:flex; align-items:center; gap:6px; margin:0 0 8px; font:400 .9rem "Kanit",system-ui,sans-serif; color:#bbb; min-width:0; }
+.shop-owner img { width:24px; height:24px; aspect-ratio:auto; border:2px solid #111; border-radius:50%; flex:none; }
+.shop-owner b { color:#fff; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .shop-card p { margin:0 0 12px; flex:1; font-family:"Kanit",system-ui,sans-serif; white-space:pre-line; word-break:break-word; color:#e8e8e8; }
 .shop-links { display:flex; flex-wrap:wrap; gap:8px; }
 /* หลายรูป: ปัด/กดเลื่อนทีละรูป + ป้ายเลขรูป */

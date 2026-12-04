@@ -160,7 +160,8 @@ const id = () => crypto.randomUUID();
     assert.deepEqual(codes, [200, 200, 429]);
     assert.equal((await fetch(API + "/shop-requests", { headers: auth(fan.token) })).status, 401);
     let shops = (await (await fetch(API + "/shop-requests", { headers: auth(admin.token) })).json()).shops;
-    assert.deepEqual(shops[0].data, { name: "ร้านทดสอบ", desc: "ขายของน่ารัก", links: [{ label: "Facebook", url: "https://facebook.com/x" }] });
+    assert.deepEqual(shops[0].data, { name: "ร้านทดสอบ", desc: "ขายของน่ารัก", links: [{ label: "Facebook", url: "https://facebook.com/x" }],
+      owner: { name: "fan", avatar: "https://cdn.discordapp.com/avatars/222222222222222222/abc.png?size=64" } });
     assert.equal(shops[0].shop_id, shops[0].id);
     assert.deepEqual((await (await fetch(API + "/shop-requests/" + shops[0].id, { headers: auth(admin.token) })).json()).images.map((i) => i.mime), ["image/png"]);
     // ร้านของฉัน + แก้คำขอที่รอตรวจ (ไม่นับโควตา, ไม่ส่งรูป = ใช้รูปเดิม, ส่งรูปใหม่ = แทนทั้งหมด สูงสุด 5)
@@ -168,6 +169,7 @@ const id = () => crypto.randomUUID();
     assert.equal(mine.pending.length, 2);
     assert.deepEqual(mine.pending.map((p) => p.images), [1, 1]);
     assert.ok(mine.owned.includes(shops[0].id));
+    assert.equal(mine.pending[0].data.owner.name, "fan"); // โปรไฟล์คนโพสติดไปกับร้าน
     assert.equal((await fetch(API + "/my-shops")).status, 401);
     const editOk = await sh({ ...shopOk, name: "ร้านแก้แล้ว", image: "", edit: shops[0].id });
     assert.equal(editOk.status, 200, await editOk.clone().text());

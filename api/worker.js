@@ -303,6 +303,7 @@ async function shop(request, env, allow) {
     name: f("name", 60), desc: f("desc", 400),
     links: lines(form?.get("links"), 5).map(([label, url]) => ({ label: label.slice(0, 30) || "ไปที่ร้าน", url: url.slice(0, 300) }))
       .filter((l) => /^https:\/\/\S+$/i.test(l.url)),
+    owner: { name: user.name, avatar: user.avatar }, // โปรไฟล์ Discord คนโพส โชว์บนการ์ดร้าน
   };
   if (!data.name || !data.desc || !data.links.length) return json({ error: "ใส่ชื่อร้าน รายละเอียด และลิงก์ร้าน (เช่น facebook.com/ร้าน) อย่างน้อย 1 อัน" }, 400, allow);
   const files = form.getAll("image").filter((x) => typeof x !== "string" && x.size);
