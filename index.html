@@ -42,10 +42,10 @@
     <div class="menu">
       <a class="mc green big" href="#channels">▶ เข้าชมเว็บไซต์</a>
       <div class="menu-links">
-        <a class="mc" href="#fanarts">🎨 แฟนอาร์ต<small>ดูแกลเลอรี</small></a>
-        <a class="mc" href="#channels">📺 ช่องยูทูป<small>ดูช่อง</small></a>
-        <a class="mc" href="#discords" id="discord-btn" hidden>💬 Discord<small>ดูเซิร์ฟเวอร์</small></a>
-        <button class="mc" type="button" id="apply-btn">➕ เพิ่มช่องยูทูป<small>สมัครเอาช่องมาลงเว็บ</small></button>
+        <a class="mc" href="#fanarts">แฟนอาร์ต<small>ดูแกลเลอรี</small></a>
+        <a class="mc" href="#channels">ช่องยูทูป<small>ดูช่อง</small></a>
+        <a class="mc" href="#discords" id="discord-btn" hidden>Discord<small>ดูเซิร์ฟเวอร์</small></a>
+        <button class="mc" type="button" id="apply-btn">เพิ่มช่องยูทูป<small>สมัครเอาช่องมาลงเว็บ</small></button>
       </div>
       <div class="menu-links" id="menu-links"></div>
     </div>
@@ -74,6 +74,7 @@
     <div class="head">
       <h1>🎨 แฟนอาร์ตโจ้</h1>
       <div class="row" style="margin-left:auto">
+        <button class="btn sort-btn" type="button" data-sort="gallery" aria-pressed="false">♥ หัวใจมากที่สุด</button>
         <button class="btn" type="button" data-upload="fanart.json">⬆️ อัปโหลดแฟนอาร์ต</button>
         <a class="btn" id="fanart-send" target="_blank" rel="noopener" hidden>📤 ส่งแฟนอาร์ตที่ Discord</a>
       </div>
@@ -85,6 +86,7 @@
     <div class="head">
       <h1>🎨 แฟนอาร์ตเอิร์ธ</h1>
       <div class="row" style="margin-left:auto">
+        <button class="btn sort-btn" type="button" data-sort="gallery-earth" aria-pressed="false">♥ หัวใจมากที่สุด</button>
         <button class="btn" type="button" data-upload="fanart-earth.json">⬆️ อัปโหลดแฟนอาร์ต</button>
         <a class="btn" id="fanart-earth-send" target="_blank" rel="noopener" hidden>📤 ส่งแฟนอาร์ตที่ Discord</a>
       </div>
@@ -231,7 +233,6 @@
     $("catalog-grid").append(slot);
     $("pick").append(pick);
     // ปุ่มลิงก์บนหน้าแรก: Discord / TikTok / โดเนท ของแต่ละช่อง
-    const icon = l => /discord/i.test(l.url) ? "💬" : /tiktok/i.test(l.url) ? "🎵" : /donate|โดเนท/i.test(l.url + l.label) ? "💰" : "🔗";
     // Discord ของทุกช่องรวมอยู่ในหน้า #discords (ปุ่มเดียวบนหน้าแรก) ลิงก์อื่นยังเป็นปุ่มแยกเหมือนเดิม
     for (const l of c.links) {
       if (/discord/i.test(l.url)) {
@@ -239,7 +240,7 @@
         $("discord-pick").append(el("a", { href: l.url, target: "_blank", rel: "noopener", className: "channel" },
           avatar(c.avatar, ""), el("strong", { textContent: c.name }), el("small", { textContent: l.label }), el("span", { textContent: "💬 เข้าเซิร์ฟเวอร์" })));
       } else $("menu-links").append(el("a", { className: "mc", href: l.url, target: "_blank", rel: "noopener" },
-        `${icon(l)} ${l.label}`, el("small", { textContent: c.name })));
+        l.label, el("small", { textContent: c.name }))); // หน้าแรกไม่ใส่อีโมจิ อ่านง่ายกว่า
     }
 
     const sec = el("section", { className: "channel", id: slug, hidden: true },
@@ -490,11 +491,16 @@
     // รูปที่ขึ้นเว็บไม่เกิน 3 วัน = ติดป้าย "ใหม่!" (รูปที่ใส่เองในหลังบ้านไม่มีวันที่ = ไม่ติด)
     const NEW_MS = 3 * 24 * 60 * 60 * 1000;
     const isNew = f => Date.now() - (Date.parse(f.added) || 0) < NEW_MS;
+    const shown = {}; // แกลเลอรี → รายการล่าสุด (ไว้เรียงใหม่ตอนกดปุ่ม "หัวใจมากที่สุด")
+    const byHearts = (a, b) => (likes.counts[b.src] ?? 0) - (likes.counts[a.src] ?? 0);
     const showFanart = (list, gallery = "gallery", empty = "fanart-empty") => {
+      shown[gallery] = { list, empty };
       $(empty).hidden = list.length > 0;
-      // รูปใหม่ขึ้นก่อน (ใหม่สุดก่อน) ที่เหลือหัวใจเยอะสุดขึ้นก่อน (เท่ากัน = ลำดับเดิม) เรียงตอนโหลดหน้าเท่านั้น กดแล้วรูปไม่กระโดดหนี
-      list = [...list].sort((a, b) => (isNew(b) - isNew(a))
-        || (isNew(a) ? Date.parse(b.added) - Date.parse(a.added) : (likes.counts[b.src] ?? 0) - (likes.counts[a.src] ?? 0)));
+      // ปกติ: รูปใหม่ขึ้นก่อน (ใหม่สุดก่อน) ที่เหลือหัวใจเยอะสุดขึ้นก่อน / กด "หัวใจมากที่สุด": เรียงตามหัวใจล้วน
+      // (เท่ากัน = ลำดับเดิม) เรียงตอนโหลดหน้า/กดปุ่มเท่านั้น กดหัวใจแล้วรูปไม่กระโดดหนี
+      const hearts = document.querySelector(`[data-sort="${gallery}"]`)?.getAttribute("aria-pressed") === "true";
+      list = [...list].sort(hearts ? byHearts : (a, b) => (isNew(b) - isNew(a))
+        || (isNew(a) ? Date.parse(b.added) - Date.parse(a.added) : byHearts(a, b)));
       $(gallery).replaceChildren(...list.map(f => {
         const cap = f.artist ? "วาดโดย " + f.artist : "";
         return el("figure", {},
@@ -503,6 +509,12 @@
             ...(isNew(f) ? [el("b", { className: "new-badge", textContent: "ใหม่!" })] : [])),
           el("figcaption", {}, el("span", { textContent: cap }), heart(f)));
       }));
+    };
+    // ปุ่ม "♥ หัวใจมากที่สุด": กดสลับเปิด/ปิด แล้วเรียงแกลเลอรีนั้นใหม่
+    for (const b of document.querySelectorAll("[data-sort]")) b.onclick = () => {
+      b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true"));
+      const s = shown[b.dataset.sort];
+      if (s) showFanart(s.list, b.dataset.sort, s.empty);
     };
     // แคตตาล็อก/หน้าเลือกแกลเลอรีแฟนอาร์ต เหมือนของช่องยูทูป
     const avatarOf = rx => site.channels.find(c => rx.test(c.handle))?.avatar ?? "";
