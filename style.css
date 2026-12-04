@@ -155,6 +155,8 @@ footer {
   text-shadow:2px 2px 0 #3f3f15; transform:rotate(-16deg); animation:splash .45s ease-in-out infinite alternate;
 }
 @keyframes splash { to { transform:rotate(-16deg) scale(1.1); } }
+#welcome-title { animation:title-bob 2.4s ease-in-out infinite; }
+@keyframes title-bob { 25% { transform:translateY(-6px) rotate(-1.5deg); } 50% { transform:translateY(0); } 75% { transform:translateY(-6px) rotate(1.5deg); } }
 .welcome > p { color:var(--muted); font-size:1.2rem; margin:24px 0 36px; text-shadow:2px 2px 0 #0008; }
 .pick { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:28px; }
 .pick a { color:var(--text); text-decoration:none; padding:36px 24px 28px; display:flex; flex-direction:column; align-items:center; gap:14px; transition:transform .18s cubic-bezier(.3,1.4,.6,1); }
@@ -186,7 +188,7 @@ main > section:not([hidden]) { animation:place .3s cubic-bezier(.2,.8,.3,1) both
 /* เศษบล็อกที่กระเด็นตอนคลิก */
 .bit { position:fixed; width:8px; height:8px; pointer-events:none; z-index:9; border:1px solid #0006; }
 @media (prefers-reduced-motion: reduce) {
-  main > section:not([hidden]), .splash, body.day::after { animation:none; }
+  main > section:not([hidden]), .splash, #welcome-title, body.day::after { animation:none; }
 }
 
 /* ปุ่มที่เป็น <button> ให้หน้าตาเหมือนลิงก์ปุ่ม */
