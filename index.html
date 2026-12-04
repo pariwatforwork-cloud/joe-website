@@ -534,6 +534,16 @@
       $("fan-grid").append(g.links[0]);
       $("fan-pick").append(g.links[1]);
     }
+    // รูปโปรไฟล์ช่อง: บอท Frost อ่านจาก YouTube แล้วเขียน avatars.json = { "ส่วนหลัง @": "ลิงก์รูป" } (เช็กทุก 6 ชม.)
+    // ช่องเปลี่ยนรูปเมื่อไร = แทนรูปเดิมทุกที่บนหน้า (ปกแกลเลอรีแฟนอาร์ต เมนู หน้าช่อง) รับเฉพาะลิงก์รูปของ YouTube
+    fetch("avatars.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : {}).catch(() => ({})).then(av => {
+      for (const c of site.channels) {
+        const url = av?.[c.handle.replace(/^@/, "")];
+        if (typeof url !== "string" || !/^https:\/\/yt3\.(googleusercontent|ggpht)\.com\//.test(url) || url === c.avatar) continue;
+        for (const img of document.querySelectorAll("img")) if (img.getAttribute("src") === c.avatar) img.src = url;
+        c.avatar = url;
+      }
+    });
     // แกลเลอรีที่มีรูปใหม่: ติดป้าย "ใหม่!" ที่ปุ่มเลือกแกลเลอรี + บอกจำนวนรูปใหม่
     const markGallery = (g, list) => {
       const n = list.filter(isNew).length;
