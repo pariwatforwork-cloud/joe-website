@@ -14,4 +14,4 @@ database_id = "80f4b1cf-9066-49a5-af20-a5d485f5e3cc"
 # ความลับตั้งด้วยคำสั่ง (ไม่เก็บในไฟล์นี้): npx wrangler secret put DISCORD_CLIENT_SECRET / GITHUB_TOKEN
 [vars]
 DISCORD_CLIENT_ID = "1575357813893365841"
-ADMIN_IDS = ""
+ADMIN_IDS = "385956823007494174"
