@@ -30,7 +30,7 @@ window.cleanSite = raw => {
     // แฟนอาร์ต: รูปต้องอยู่ในโฟลเดอร์ fanart/ ของเว็บ หรือเป็นลิงก์ https
     fanartLink: /^https:\/\//i.test(str(raw?.fanartLink)) ? str(raw.fanartLink) : "",
     fanart: arr(raw?.fanart ?? d.fanart)
-      .map(f => ({ src: str(f?.src), artist: str(f?.artist, 60) }))
+      .map(f => ({ src: str(f?.src), artist: str(f?.artist, 60), added: str(f?.added, 40) })) // added = วันที่บอทเอาขึ้น (ใช้ทำป้าย "ใหม่")
       .filter(f => RX.fanart.test(f.src)).slice(0, 2000),
     channels: (Array.isArray(raw?.channels) ? raw.channels : d.channels)
       .map(c => ({
