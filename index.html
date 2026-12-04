@@ -539,12 +539,15 @@
         t.append(el("b", { className: "new-badge", textContent: "ใหม่!" }));
         return t;
       };
-      const still = pick.length < 7; // รูปน้อยเลื่อนวนแล้วมีช่องโหว่ = วางนิ่งตรงกลางแทน
-      const copy = still ? [] : pick.map(f => stripTile(f, true));
-      copy.forEach(b => b.setAttribute("aria-hidden", "true")); // รอบที่ 2 มีไว้ให้ภาพต่อเนื่องเท่านั้น
+      // เลื่อนวนเสมอ: รูปน้อยก็วนรูปเดิมซ้ำจนครึ่งแถบยาวเกินจอ (12 รูป ≈ 2000px) แถบจึงไม่มีช่องโหว่
+      // แล้วใส่ครึ่งนั้นซ้ำอีกรอบ ให้ translateX(-50%) วนกลับจุดเดิมพอดี ตั้งค่าลดการเคลื่อนไหว = วางนิ่งตรงกลาง
+      const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const half = still ? pick : Array.from({ length: Math.ceil(12 / pick.length) * pick.length || 0 }, (_, i) => pick[i % pick.length]);
+      const tiles = [...half, ...(still ? [] : half)].map((f, i) => stripTile(f, i >= pick.length));
+      tiles.slice(pick.length).forEach(b => b.setAttribute("aria-hidden", "true")); // รูปซ้ำมีไว้ให้ภาพต่อเนื่องเท่านั้น
       $("strip-track").classList.toggle("still", still);
-      $("strip-track").replaceChildren(...pick.map(f => stripTile(f)), ...copy);
-      $("strip-track").style.animationDuration = pick.length * 3 + "s";
+      $("strip-track").replaceChildren(...tiles);
+      $("strip-track").style.animationDuration = half.length * 3 + "s";
       $("strip").hidden = !pick.length;
       // แฟนอาร์ตประจำวัน: เอาวันที่ (เวลาไทย) มาแปลงเป็นเลขแล้วเลือกรูป คนทั้งเว็บจึงเห็นรูปเดียวกัน
       const all = [...joe.map(f => ({ ...f, who: "โจ้" })), ...earth.map(f => ({ ...f, who: "เอิร์ธ" }))];
