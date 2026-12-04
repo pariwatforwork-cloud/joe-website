@@ -9,9 +9,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <!-- Pixelify Sans = ตัวอังกฤษแบบพิกเซล, Kanit = ภาษาไทย (ฟอนต์พิกเซลไม่มีตัวไทย) -->
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Kanit:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261204n">
-<script src="data.js?v=20261204n"></script>
-<script src="site.js?v=20261204n"></script>
+<link rel="stylesheet" href="style.css?v=20261204o">
+<script src="data.js?v=20261204o"></script>
+<script src="site.js?v=20261204o"></script>
 </head>
 <body>
 
@@ -42,6 +42,7 @@
       <div class="menu-links">
         <a class="mc" href="#fanarts">🎨 แฟนอาร์ต<small>ดูแกลเลอรี</small></a>
         <a class="mc" href="#channels">📺 ช่องยูทูป<small>ดูช่อง</small></a>
+        <a class="mc" href="#discords" id="discord-btn" hidden>💬 Discord<small>ดูเซิร์ฟเวอร์</small></a>
       </div>
       <div class="menu-links" id="menu-links"></div>
     </div>
@@ -61,6 +62,10 @@
   <section class="welcome" id="fanarts" hidden>
     <h1 class="pick-title">เลือกแกลเลอรีแฟนอาร์ต</h1>
     <div class="pick" id="fan-pick"></div>
+  </section>
+  <section class="welcome" id="discords" hidden>
+    <h1 class="pick-title">เลือกเซิร์ฟเวอร์ Discord</h1>
+    <div class="pick" id="discord-pick"></div>
   </section>
   <section class="channel" id="fanart" hidden>
     <div class="head">
@@ -188,8 +193,15 @@
     $("pick").append(pick);
     // ปุ่มลิงก์บนหน้าแรก: Discord / TikTok / โดเนท ของแต่ละช่อง
     const icon = l => /discord/i.test(l.url) ? "💬" : /tiktok/i.test(l.url) ? "🎵" : /donate|โดเนท/i.test(l.url + l.label) ? "💰" : "🔗";
-    for (const l of c.links) $("menu-links").append(el("a", { className: "mc", href: l.url, target: "_blank", rel: "noopener" },
-      `${icon(l)} ${l.label}`, el("small", { textContent: c.name })));
+    // Discord ของทุกช่องรวมอยู่ในหน้า #discords (ปุ่มเดียวบนหน้าแรก) ลิงก์อื่นยังเป็นปุ่มแยกเหมือนเดิม
+    for (const l of c.links) {
+      if (/discord/i.test(l.url)) {
+        $("discord-btn").hidden = false;
+        $("discord-pick").append(el("a", { href: l.url, target: "_blank", rel: "noopener", className: "channel" },
+          avatar(c.avatar, ""), el("strong", { textContent: c.name }), el("small", { textContent: l.label }), el("span", { textContent: "💬 เข้าเซิร์ฟเวอร์" })));
+      } else $("menu-links").append(el("a", { className: "mc", href: l.url, target: "_blank", rel: "noopener" },
+        `${icon(l)} ${l.label}`, el("small", { textContent: c.name })));
+    }
 
     const sec = el("section", { className: "channel", id: slug, hidden: true },
       el("div", { className: "head" },
@@ -232,10 +244,11 @@
     // หน้าแรกให้ลิงก์สะอาด phuakphi.site/ ไม่ใช่ phuakphi.site/#
     if (!slug && location.href.endsWith("#")) history.replaceState(null, "", location.pathname + location.search);
     const found = !!slug && !!document.querySelector(`main > .channel[id="${CSS.escape(slug)}"]`);
-    const picking = slug === "channels" || slug === "fanarts";
+    const picking = ["channels", "fanarts", "discords"].includes(slug);
     $("welcome").hidden = found || picking;
     $("channels").hidden = slug !== "channels";
     $("fanarts").hidden = slug !== "fanarts";
+    $("discords").hidden = slug !== "discords";
     $("nav").hidden = !found && !picking;
     for (const s of document.querySelectorAll("main > .channel")) s.hidden = s.id !== slug;
     for (const a of document.querySelectorAll("nav a")) a.toggleAttribute("aria-current", a.hash === "#" + slug);
