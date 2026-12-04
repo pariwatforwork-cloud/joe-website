@@ -9,9 +9,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <!-- Pixelify Sans = ตัวอังกฤษแบบพิกเซล, Kanit = ภาษาไทย (ฟอนต์พิกเซลไม่มีตัวไทย) -->
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Kanit:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261204c">
-<script src="data.js?v=20261204c"></script>
-<script src="site.js?v=20261204c"></script>
+<link rel="stylesheet" href="style.css?v=20261204d">
+<script src="data.js?v=20261204d"></script>
+<script src="site.js?v=20261204d"></script>
 </head>
 <body>
 
@@ -442,13 +442,19 @@
       $("daily-frame").replaceChildren(tile(daily));
       $("daily-by").replaceChildren(by(daily), " ", heart(daily));
       $("daily").hidden = false;
-      // มีคนกดหัวใจแล้ว = หน้าแรกโชว์รูปที่หัวใจเยอะสุดแทนรูปประจำวัน (เท่ากัน = รูปใหม่กว่าชนะ)
+      // มีคนกดหัวใจแล้ว = หน้าแรกโชว์แท่นรางวัล 3 อันดับหัวใจเยอะสุดแทนรูปประจำวัน (เท่ากัน = รูปใหม่กว่าชนะ)
       likesLoaded.then(() => {
-        const top = all.reduce((best, f) => (likes.counts[f.src] ?? 0) > (likes.counts[best.src] ?? 0) ? f : best, all[0]);
-        if (!(likes.counts[top.src] > 0)) return;
+        const top = all.filter(f => likes.counts[f.src] > 0)
+          .sort((a, b) => likes.counts[b.src] - likes.counts[a.src]).slice(0, 3);
+        if (!top.length) return;
         $("daily-title").textContent = "🏆 แฟนอาร์ตยอดนิยม";
-        $("daily-frame").replaceChildren(tile(top));
-        $("daily-by").replaceChildren(by(top), " ", heart(top));
+        $("daily").classList.add("has-podium");
+        $("daily-frame").replaceChildren(el("div", { className: "podium" }, ...top.map((f, i) =>
+          el("div", { className: "podium-card rank" + (i + 1) },
+            el("b", { className: "medal", textContent: ["🥇", "🥈", "🥉"][i], title: "อันดับ " + (i + 1) }),
+            tile(f),
+            el("p", { className: "podium-by" }, by(f), " ", heart(f))))));
+        $("daily-by").replaceChildren();
       });
     });
     $("viewer").onclick = e => { if (e.target === $("viewer")) $("viewer").close(); }; // กดนอกรูป = ปิด

@@ -317,6 +317,26 @@ body.day .welcome > p { color:#1d3557; text-shadow:none; }
 .daily-title { margin:0 0 14px; font-size:1.5rem; color:#ffd84a; text-shadow:3px 3px 0 #6b4a00; }
 .daily .frame { width:min(320px, 80vw); margin:0 auto; box-shadow:6px 6px 0 #0008, 0 0 32px 6px #ffd84a55; }
 .daily-by { margin:14px 0 0; font-weight:700; text-shadow:2px 2px 0 #000; word-break:break-word; }
+.daily-by:empty { display:none; }
+/* แท่นรางวัล 3 อันดับ: ที่ 1 ตรงกลางใหญ่สุด ที่ 2 ซ้าย ที่ 3 ขวา (มือถือ: ที่ 1 อยู่บน) */
+.daily.has-podium { max-width:820px; }
+.podium { display:flex; justify-content:center; align-items:flex-end; gap:18px; }
+.podium-card { position:relative; flex:0 1 200px; min-width:0; }
+.podium-card.rank1 { order:2; flex-basis:280px; }
+.podium-card.rank2 { order:1; }
+.podium-card.rank3 { order:3; }
+.daily .podium .frame { width:100%; }
+.podium .rank1 .frame { box-shadow:6px 6px 0 #0008, 0 0 36px 8px #ffd84a77; }
+.podium .rank2 .frame { box-shadow:6px 6px 0 #0008, 0 0 26px 4px #d8e2eecc; }
+.podium .rank3 .frame { box-shadow:6px 6px 0 #0008, 0 0 26px 4px #d9884acc; }
+.medal { position:absolute; top:-18px; left:-12px; z-index:1; font-size:2.4rem; line-height:1; filter:drop-shadow(2px 2px 0 #000); }
+.rank1 .medal { font-size:3rem; top:-24px; }
+.podium-by { margin:10px 0 0; font-weight:700; font-size:.9rem; text-shadow:2px 2px 0 #000; word-break:break-word; }
+@media (max-width:600px) {
+  .podium { flex-wrap:wrap; gap:22px 14px; }
+  .podium-card.rank1 { order:0; flex-basis:100%; max-width:280px; }
+  .podium-card.rank2, .podium-card.rank3 { flex-basis:calc(50% - 7px); }
+}
 @media (prefers-reduced-motion: reduce) { .strip { overflow-x:auto; } .strip-track { animation:none; } }
 @media (max-width:600px) { .strip .frame { width:110px; } }
 .empty { background:#0006; border:3px dashed #fff8; padding:24px; text-align:center; font-size:1.1rem; }
