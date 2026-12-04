@@ -193,6 +193,7 @@ const id = () => crypto.randomUUID();
       assert.equal((await fetch(API + "/shop-requests/" + q[0].id, { method: "DELETE", headers: auth(admin.token) })).status, 204);
     }
     assert.equal((await fetch(API + "/admin/gh/shops/x.html", { method: "PUT", body: "{}", headers: auth(admin.token) })).status, 403);
+    assert.equal((await fetch(API + "/admin/gh/sponsors/x.html", { method: "PUT", body: "{}", headers: auth(admin.token) })).status, 403);
     // ออกจากระบบแล้ว session ใช้ไม่ได้
     assert.equal((await fetch(API + "/auth/logout", { method: "POST", headers: auth(fan.token) })).status, 204);
     assert.equal((await fetch(API + "/auth/me", { headers: auth(fan.token) })).status, 401);

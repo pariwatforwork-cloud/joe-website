@@ -46,6 +46,7 @@
       <button type="button" role="tab" data-tab="pending"><span>📥</span>รอตรวจ<b class="badge" id="pending-badge" hidden></b></button>
       <button type="button" role="tab" data-tab="fanart"><span>🖼️</span>แฟนอาร์ต</button>
       <button type="button" role="tab" data-tab="music"><span>🎵</span>เพลง</button>
+      <button type="button" role="tab" data-tab="sponsors"><span>🤝</span>สปอนเซอร์</button>
       <button type="button" role="tab" data-tab="settings"><span>⚙️</span>ตั้งค่าเว็บ</button>
       <button type="button" role="tab" data-tab="channels"><span>📺</span>ช่องยูทูป</button>
     </div>
@@ -91,6 +92,20 @@
         <button class="mc green" type="button" id="music-upload">⬆️ อัปโหลดเพลง</button>
         <button class="mc red" type="button" id="music-remove" hidden>🗑️ เลิกใช้ไฟล์เพลง (กลับไปใช้ YouTube)</button>
       </div>
+    </section>
+
+    <section class="gui panel form" data-panel="sponsors" role="tabpanel" hidden>
+      <h2>🤝 สปอนเซอร์ (โลโก้หน้าแรก)</h2>
+      <p class="hint">โลโก้จะเลื่อนวนอยู่หน้าแรกของเว็บ อัปเดตภายใน ~1 นาที<br><small>แนะนำรูปพื้นหลังใส (png/webp) เว็บย่อรูปให้เอง (gif ขยับจะกลายเป็นภาพนิ่ง)</small></p>
+      <label>โลโก้ * <small>png, jpg, gif, webp</small>
+        <input type="file" id="sp-file" accept="image/png,image/jpeg,image/gif,image/webp"></label>
+      <img id="sp-preview" class="ap-preview sp-logo" alt="ตัวอย่างโลโก้" hidden>
+      <label>ชื่อสปอนเซอร์ * <input id="sp-name" maxlength="60"></label>
+      <label>ลิงก์ <small>ไม่ใส่ก็ได้ ต้องขึ้นต้น https://</small> <input id="sp-url" maxlength="300" placeholder="https://..."></label>
+      <p class="error" id="sp-error" role="alert"></p>
+      <div class="row"><button class="mc green" type="button" id="sp-add">➕ เพิ่มสปอนเซอร์</button></div>
+      <h2 style="margin-top:28px">สปอนเซอร์บนเว็บตอนนี้</h2>
+      <div class="apps" id="sp-list"><p class="status">เชื่อมต่อ GitHub ด้านบนก่อน</p></div>
     </section>
 
     <section class="gui panel form" data-panel="settings" role="tabpanel" hidden>
@@ -334,6 +349,7 @@
       setLinked(true);
       verifyRefresh.forEach(f => f());
       await showMusicNow();
+      showSponsors().catch(err => { $("sp-error").textContent = err.message; });
     } catch (err) { $("gh-error").textContent = err.message; setLinked(false); }
   };
 
@@ -590,6 +606,82 @@
       await showMusicNow();
     } catch (err) { $("music-error").textContent = "ไม่สำเร็จ: " + err.message; }
     musicBusy(false);
+  };
+  // ---- สปอนเซอร์: โลโก้อยู่ใน sponsors/ รายการอยู่ใน sponsors.json (หน้าแรกอ่านไฟล์นี้) ----
+  const SP_URL = /^https:\/\/\S+$/i;
+  const readSponsors = async () => { const f = await gh("GET", "sponsors.json"); return f ? JSON.parse(fromB64(f.content)) : []; };
+  // ย่อโลโก้เหลือด้านยาวสุด 400px (webp เก็บพื้นหลังใสได้) ไฟล์เล็ก หน้าแรกโหลดไว
+  const shrinkLogo = async file => {
+    const img = await createImageBitmap(file).catch(() => { throw new Error("เปิดรูปนี้ไม่ได้ ลองไฟล์อื่นนะ"); });
+    const k = Math.min(1, 400 / Math.max(img.width, img.height));
+    const c = Object.assign(document.createElement("canvas"), { width: Math.round(img.width * k), height: Math.round(img.height * k) });
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    let blob = await new Promise(r => c.toBlob(r, "image/webp", .9));
+    if (blob?.type !== "image/webp") blob = await new Promise(r => c.toBlob(r, "image/png"));
+    return blob;
+  };
+  const showSponsors = async () => {
+    const list = await readSponsors();
+    $("sp-list").replaceChildren(...(list.length ? list.map((x, i) => {
+      const name = el("input", { value: x.name ?? "", maxLength: 60, ariaLabel: "ชื่อสปอนเซอร์" });
+      const url = el("input", { value: x.url ?? "", maxLength: 300, placeholder: "https://...", ariaLabel: "ลิงก์" });
+      const btns = [];
+      const run = async (fn, msg) => {
+        $("sp-error").textContent = ""; btns.forEach(b => b.disabled = true);
+        try { await fn(); toast(msg); await showSponsors(); }
+        catch (err) { $("sp-error").textContent = "ไม่สำเร็จ: " + err.message; btns.forEach(b => b.disabled = false); }
+      };
+      btns.push(
+        el("button", { className: "mc green", type: "button", textContent: "💾 บันทึก", onclick: () => {
+          const n = name.value.trim(), u = url.value.trim();
+          if (!n) return $("sp-error").textContent = "ใส่ชื่อสปอนเซอร์ก่อน";
+          if (u && !SP_URL.test(u)) return $("sp-error").textContent = "ลิงก์ต้องขึ้นต้น https://";
+          run(() => editList("sponsors.json", "หลังบ้าน: แก้สปอนเซอร์ " + n, l => l.map(y => y.id === x.id ? { ...y, name: n, url: u } : y)), "บันทึกแล้ว ✔");
+        } }),
+        el("button", { className: "mc", type: "button", textContent: "⬆️ เลื่อนขึ้น", disabled: !i, onclick: () =>
+          run(() => editList("sponsors.json", "หลังบ้าน: เรียงสปอนเซอร์", l => {
+            const j = l.findIndex(y => y.id === x.id);
+            if (j > 0) [l[j - 1], l[j]] = [l[j], l[j - 1]];
+            return l;
+          }), "เลื่อนแล้ว") }),
+        el("button", { className: "mc red", type: "button", textContent: "🗑️ ลบ", onclick: () => {
+          if (!confirm(`ลบสปอนเซอร์ ${x.name}? (โลโก้จะถูกลบด้วย)`)) return;
+          run(async () => {
+            await editList("sponsors.json", "หลังบ้าน: ลบสปอนเซอร์ " + x.name, l => l.filter(y => y.id !== x.id));
+            const f = await gh("GET", x.src).catch(() => null);
+            if (f) await gh("DELETE", x.src, { message: "หลังบ้าน: ลบโลโก้สปอนเซอร์", sha: f.sha });
+          }, "ลบแล้ว เว็บอัปเดตภายใน ~1 นาที");
+        } }));
+      return el("article", { className: "gui app-card" },
+        el("div", { className: "row" }, el("img", { src: SITE_URL + "/" + x.src, alt: "", className: "sp-logo" }), el("strong", { textContent: x.name })),
+        el("label", {}, "ชื่อ ", name), el("label", {}, "ลิงก์ ", url),
+        el("div", { className: "row", style: "margin-top:8px" }, ...btns));
+    }) : [el("p", { className: "status", textContent: "ยังไม่มีสปอนเซอร์ เพิ่มด้านบนได้เลย" })]));
+  };
+  $("sp-file").onchange = () => {
+    const f = $("sp-file").files[0];
+    URL.revokeObjectURL($("sp-preview").src);
+    Object.assign($("sp-preview"), f ? { src: URL.createObjectURL(f), hidden: false } : { hidden: true });
+  };
+  $("sp-add").onclick = async () => {
+    $("sp-error").textContent = "";
+    const f = $("sp-file").files[0], name = $("sp-name").value.trim(), url = $("sp-url").value.trim();
+    if (!adminUser && !localStorage.getItem(TOKEN_KEY)) return $("sp-error").textContent = "เชื่อมต่อ GitHub ที่แถบด้านบนก่อน";
+    if (!f) return $("sp-error").textContent = "เลือกรูปโลโก้ก่อน";
+    if (!name) return $("sp-error").textContent = "ใส่ชื่อสปอนเซอร์ก่อน";
+    if (url && !SP_URL.test(url)) return $("sp-error").textContent = "ลิงก์ต้องขึ้นต้น https://";
+    $("sp-add").disabled = true; $("sp-add").textContent = "กำลังอัปโหลด...";
+    try {
+      const blob = await shrinkLogo(f);
+      const id = crypto.randomUUID();
+      const src = `sponsors/${id.slice(0, 8)}.${EXT[blob.type] ?? "webp"}`;
+      await gh("PUT", src, { message: "หลังบ้าน: โลโก้สปอนเซอร์ " + name, content: await fileB64(blob) });
+      await editList("sponsors.json", "หลังบ้าน: เพิ่มสปอนเซอร์ " + name, l => [...l, { id, src, name, url }]);
+      $("sp-file").value = ""; $("sp-file").onchange(); $("sp-name").value = ""; $("sp-url").value = "";
+      toast("เพิ่มสปอนเซอร์แล้ว ขึ้นหน้าแรกภายใน ~1 นาที");
+      await showSponsors();
+    } catch (err) { $("sp-error").textContent = "เพิ่มไม่สำเร็จ: " + err.message; }
+    $("sp-add").disabled = false; $("sp-add").textContent = "➕ เพิ่มสปอนเซอร์";
   };
   $("gh-form").onsubmit = e => { e.preventDefault(); if ($("gh-token").value.trim()) { localStorage.setItem(TOKEN_KEY, $("gh-token").value.trim()); connect(); } };
   $("gh-list").onchange = async () => { // ใช้ได้ทั้งแอดมิน Discord และคนที่ใช้ GitHub token

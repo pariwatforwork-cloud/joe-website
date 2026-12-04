@@ -142,7 +142,7 @@ async function authCallback(request, env, url) {
 
 // แอดมินที่ล็อกอินด้วย Discord ไม่มี GitHub token ในมือ: API เขียน repo ให้แทน เฉพาะไฟล์แฟนอาร์ต/เพลงเท่านั้น
 // เฉพาะไฟล์รูปใน fanart/ และไฟล์เสียงใน music/ (กันใครได้ session แอดมินไปแล้วอัปไฟล์ .html/.js มาหลอกคนบนโดเมนเรา)
-const GH_PATH = /^(avatars\/[\w.\-]+\.(png|jpe?g|gif|webp)|shops\/[\w.\-]+\.(png|jpe?g|gif|webp)|shops\.json|data\.js|fanart\.json|fanart-earth\.json|music\.json|verified\.json|fanart\/[\w.\-]+\.(png|jpe?g|gif|webp)|music\/[\w.\-]+\.(mp3|m4a|ogg|wav))$/i;
+const GH_PATH = /^(sponsors\/[\w.\-]+\.(png|jpe?g|gif|webp)|sponsors\.json|avatars\/[\w.\-]+\.(png|jpe?g|gif|webp)|shops\/[\w.\-]+\.(png|jpe?g|gif|webp)|shops\.json|data\.js|fanart\.json|fanart-earth\.json|music\.json|verified\.json|fanart\/[\w.\-]+\.(png|jpe?g|gif|webp)|music\/[\w.\-]+\.(mp3|m4a|ogg|wav))$/i;
 // data.js เป็นสคริปต์ที่ทุกหน้ารัน: ห้ามเชื่อเนื้อไฟล์จากหลังบ้านตรง ๆ แยกเอาเฉพาะข้อมูล JSON แล้วเขียนไฟล์ใหม่เอง
 // (ใครได้ session แอดมินไปก็แทรกโค้ดใส่เว็บไม่ได้) คืน body ใหม่สำหรับ GitHub หรือ null ถ้าผิดรูปแบบ
 function cleanDataJs(raw) {

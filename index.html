@@ -60,6 +60,11 @@
       <div id="daily-frame"></div>
       <p class="daily-by" id="daily-by"></p>
     </div>
+    <!-- สปอนเซอร์: โลโก้จาก sponsors.json (หลังบ้านอัปเอง) เลื่อนวนไปเรื่อย ๆ ชี้ = หยุด + โลโก้เด้งขึ้น -->
+    <div class="logos" id="logos" hidden>
+      <h2 class="daily-title">สปอนเซอร์</h2>
+      <div class="logo-strip"><div class="logo-track" id="logo-track"></div></div>
+    </div>
     <!-- ร้านผู้สนับสนุน: สุ่มร้านจาก shops.json มาโชว์หน้าแรก (ไม่มีร้าน = ซ่อน) กด = ไปลิงก์แรกของร้าน -->
     <div class="sponsors" id="sponsors" hidden>
       <h2 class="daily-title">ร้านค้าผู้สนับสนุน</h2>
@@ -761,6 +766,27 @@
       box.onclick = () => box.scrollTo({ left: box.scrollLeft + box.clientWidth >= box.scrollWidth - 4 ? 0 : box.scrollLeft + box.clientWidth, behavior: "smooth" });
       return el("div", { className: "shop-pics-wrap" }, box, n);
     }
+    // ---- สปอนเซอร์: โลโก้จาก sponsors.json ----
+    fetch("sponsors.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : []).catch(() => []).then(list => {
+      const logos = (Array.isArray(list) ? list : []).filter(x => /^sponsors\/[\w.\-]+\.(png|jpe?g|gif|webp)$/i.test(x?.src ?? "")).slice(0, 50);
+      if (!logos.length) return;
+      const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      // ครึ่งละอย่างน้อย 8 โลโก้ (โลโก้น้อย = วนซ้ำ) ให้เลื่อนต่อกันไม่มีช่องว่าง
+      const half = still ? logos : Array.from({ length: Math.ceil(8 / logos.length) * logos.length }, (_, i) => logos[i % logos.length]);
+      const tiles = [...half, ...(still ? [] : half)].map((x, i) => {
+        const url = /^https:\/\/\S+$/i.test(x.url ?? "") ? x.url : "";
+        const name = String(x.name ?? "").slice(0, 60);
+        const t = el(url ? "a" : "div", { className: "logo-tile", title: name, ...(url && { href: url, target: "_blank", rel: "noopener nofollow" }) },
+          el("img", { src: x.src, alt: name, loading: "lazy" }), el("span", { textContent: name }));
+        t.style.animationDelay = (i % 6) * -0.4 + "s"; // เด้งไม่พร้อมกัน
+        if (i >= logos.length) { t.setAttribute("aria-hidden", "true"); t.tabIndex = -1; }
+        return t;
+      });
+      $("logo-track").classList.toggle("still", still);
+      $("logo-track").replaceChildren(...tiles);
+      $("logo-track").style.animationDuration = half.length * 4 + "s";
+      $("logos").hidden = false;
+    });
     const shMsg = (t, ok) => { $("sh-msg").textContent = t; $("sh-msg").classList.toggle("ok", !!ok); };
     // ร้านของฉัน: แก้ไขได้ทั้งร้านที่รอตรวจ (เขียนทับเลย) และร้านที่ขึ้นเว็บแล้ว (ฉบับแก้รอแอดมินตรวจ)
     let liveShops = [], shEdit = null;
