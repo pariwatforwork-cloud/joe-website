@@ -223,6 +223,9 @@ main > section:not([hidden]) { animation:place .3s cubic-bezier(.2,.8,.3,1) both
 .music-box.is-file { width:auto; max-width:min(320px, calc(100vw - 32px)); padding:8px 14px; }
 .music-title { display:block; color:#fff; font-weight:700; text-shadow:2px 2px 0 #3f3f3f; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .music-box iframe { display:block; width:100%; aspect-ratio:16/9; border:3px solid #111; }
+.vol { display:flex; align-items:center; gap:8px; margin-top:6px; }
+.vol .mc { font-size:1.1rem; padding:2px 10px; }
+.vol-level { color:#7dd3fc; letter-spacing:-1px; text-shadow:2px 2px 0 #3f3f3f; font-size:.9rem; }
 .theme-toggle { position:fixed; right:16px; bottom:16px; z-index:5; font-size:1.4rem; padding:6px 12px; }
 /* กลางวัน: ฟ้าใส พระอาทิตย์ เมฆลอย */
 body.day { background:linear-gradient(#5b9bff, #9fcbff 60%, #d4ecff) fixed; }

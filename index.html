@@ -11,9 +11,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <!-- Pixelify Sans = ตัวอังกฤษแบบพิกเซล, Kanit = ภาษาไทย (ฟอนต์พิกเซลไม่มีตัวไทย) -->
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Kanit:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261205b">
-<script src="data.js?v=20261205b"></script>
-<script src="site.js?v=20261205b"></script>
+<link rel="stylesheet" href="style.css?v=20261205c">
+<script src="data.js?v=20261205c"></script>
+<script src="site.js?v=20261205c"></script>
 </head>
 <body>
 
@@ -367,9 +367,24 @@
       $("music").onclick = () => {
         const on = $("music-box").hidden;
         if (file) {
+          // ระดับเสียง 0-10 จำไว้ในเบราว์เซอร์ (ค่าเริ่ม 5 = ครึ่งเดียว ไม่ดังตกใจ)
+          let vol = 5;
+          try { vol = Math.max(0, Math.min(10, Number(localStorage.getItem("musicVol") ?? 5))); } catch {}
           song ??= el("audio", { src: file.src, loop: true });
+          const level = el("span", { className: "vol-level", ariaLive: "polite" });
+          const setVol = v => {
+            vol = Math.max(0, Math.min(10, v)); song.volume = (vol / 10) ** 2; // กำลังสองให้หูรู้สึกเพิ่มทีละเท่า ๆ กัน
+            level.textContent = "■".repeat(vol) + "□".repeat(10 - vol);
+            level.ariaLabel = "ระดับเสียง " + vol + " จาก 10";
+            try { localStorage.setItem("musicVol", vol); } catch {}
+          };
+          setVol(vol);
           if (on) song.play().catch(() => {}); else song.pause();
-          $("music-box").replaceChildren(el("span", { className: "music-title", textContent: "🎵 " + file.title }));
+          $("music-box").replaceChildren(el("span", { className: "music-title", textContent: "🎵 " + file.title }),
+            el("div", { className: "vol" },
+              el("button", { className: "mc", type: "button", textContent: "🔉", ariaLabel: "ลดเสียง", onclick: () => setVol(vol - 1) }),
+              level,
+              el("button", { className: "mc", type: "button", textContent: "🔊", ariaLabel: "เพิ่มเสียง", onclick: () => setVol(vol + 1) })));
         } else {
           // ปิด = เอาเครื่องเล่น YouTube ออกเลย เพลงหยุดแน่นอน, เปิดใหม่ = เริ่มเพลงใหม่ วนซ้ำไปเรื่อย ๆ
           $("music-box").replaceChildren(...(on ? [el("iframe", {
