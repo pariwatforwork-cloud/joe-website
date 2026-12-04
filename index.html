@@ -77,7 +77,10 @@
   <!-- ร้านค้า: โฆษณาร้านที่แอดมินอนุมัติแล้ว (shops.json) + ปุ่มส่งโฆษณาร้านเข้าคิว -->
   <section class="welcome" id="shops" hidden>
     <h1 class="pick-title">ร้านค้า</h1>
-    <button class="mc green" type="button" id="shop-btn">ลงโฆษณาร้านของคุณ</button>
+    <div class="shop-actions">
+      <button class="mc green" type="button" id="shop-btn">📢 ลงโฆษณาร้านของคุณ</button>
+      <button class="mc" type="button" id="shop-edit-btn">✏️ แก้ไขร้านของฉัน</button>
+    </div>
     <p class="empty" id="shops-empty" hidden>ยังไม่มีร้าน มาเป็นร้านแรกได้เลย!</p>
     <div class="shops" id="shop-list"></div>
   </section>
@@ -698,6 +701,7 @@
     };
     loadMe().then(() => {
       paintMe();
+      loadMine();
       if (loginResult?.error) toast(loginResult.error === "cancel" ? "ยกเลิกการล็อกอิน" : "ล็อกอินไม่สำเร็จ ลองใหม่อีกครั้งนะ");
       else if (loginResult && account) toast(`ล็อกอินแล้ว สวัสดี ${account.name} 👋`);
       const pending = sessionStorage.getItem("openUpload");
@@ -720,7 +724,8 @@
         el("p", { textContent: s.desc ?? "" }),
         el("div", { className: "shop-links" }, ...(Array.isArray(s.links) ? s.links : []).filter(l => /^https:\/\//i.test(l?.url ?? ""))
           .map(l => el("a", { className: "mc green", href: l.url, target: "_blank", rel: "noopener nofollow", textContent: l.label || "ไปที่ร้าน" }))));
-      $("shop-list").replaceChildren(...shops.map(shopCard));
+      $("shop-list").replaceChildren(...shops.map(s => { const c = shopCard(s); c.dataset.id = s.id; return c; }));
+      account ? loadMine() : markMine(); // ล็อกอินอยู่ = หาร้านของตัวเองมาติดปุ่มแก้ไขที่การ์ด
     });
     // หลายรูป: เลื่อนดูได้ (มือถือปัด / คอมกดที่รูป = รูปถัดไป)
     function shopPics(srcs, name) {
@@ -826,26 +831,47 @@
         $("sh-name").focus();
       }
     };
+    let myShops = []; // ร้านของคนที่ล็อกอิน: [{ id, d, p, live }]
     const loadMine = async () => {
       $("sh-mine").hidden = true;
-      if (!account) return;
+      myShops = [];
+      if (!account) return markMine();
       const r = await fetch(API + "/my-shops", { headers: { Authorization: "Bearer " + sessionToken() } }).catch(() => null);
-      if (!r?.ok) return;
+      if (!r?.ok) return markMine();
       const { pending, owned } = await r.json();
-      const rows = owned.map(id => {
+      myShops = owned.map(id => {
         const p = pending.find(x => x.shop_id === id), live = liveShops.find(s => s.id === id);
-        if (!p && !live) return null; // ไม่ผ่าน / ถูกเอาออกแล้ว
-        const d = p?.data ?? live;
-        const status = p && live ? "ขึ้นเว็บแล้ว · ฉบับแก้รอตรวจ" : p ? "รอแอดมินตรวจ" : "ขึ้นเว็บแล้ว ✔";
-        return el("div", { className: "row" }, el("span", {}, el("b", { textContent: d.name }), el("small", { textContent: " · " + status })),
-          el("button", { className: "mc", type: "button", textContent: "✏️ แก้ไข", onclick: () => { shMsg(""); setEdit(id, d, p, live); } }));
+        return p || live ? { id, d: p?.data ?? live, p, live } : null; // ไม่มีทั้งคู่ = ไม่ผ่าน / ถูกเอาออกแล้ว
       }).filter(Boolean);
+      const rows = myShops.map(m => {
+        const status = m.p && m.live ? "ขึ้นเว็บแล้ว · ฉบับแก้รอตรวจ" : m.p ? "รอแอดมินตรวจ" : "ขึ้นเว็บแล้ว ✔";
+        return el("div", { className: "row" }, el("span", {}, el("b", { textContent: m.d.name }), el("small", { textContent: " · " + status })),
+          el("button", { className: "mc", type: "button", textContent: "✏️ แก้ไข", onclick: () => editShop(m.id) }));
+      });
       $("sh-mine").replaceChildren(el("strong", { textContent: "ร้านของฉัน" }), ...rows);
       $("sh-mine").hidden = !rows.length;
+      markMine();
     };
+    const editShop = id => { const m = myShops.find(x => x.id === id); if (m) { shMsg(""); setEdit(m.id, m.d, m.p, m.live); } };
+    // การ์ดร้านของตัวเองในหน้าร้านค้า: มีปุ่ม "แก้ไขร้านนี้" ติดอยู่ที่การ์ด
+    function markMine() {
+      for (const card of document.querySelectorAll("#shop-list .shop-card")) {
+        card.querySelector(".shop-edit")?.remove();
+        if (myShops.some(m => m.id === card.dataset.id)) card.append(el("button", { className: "mc shop-edit", type: "button", textContent: "✏️ แก้ไขร้านนี้",
+          onclick: async () => { openShop(); await loadMine(); editShop(card.dataset.id); } }));
+      }
+    }
     $("sh-cancel").onclick = () => { shMsg(""); setEdit(null); };
-    const openShop = () => { shMsg(""); paintMe(); $("shop").showModal(); loadMine(); };
-    $("shop-btn").onclick = openShop;
+    const openShop = () => { shMsg(""); paintMe(); if (!$("shop").open) $("shop").showModal(); return loadMine(); };
+    $("shop-btn").onclick = () => { if (shEdit) setEdit(null); openShop(); }; // ค้างหน้าแก้ไขอยู่ = กลับเป็นฟอร์มลงร้านใหม่
+    // ปุ่มแก้ไขร้านของฉัน: มีร้านเดียว = เข้าหน้าแก้ไขเลย / หลายร้าน = ให้เลือกจาก "ร้านของฉัน" / ยังไม่ล็อกอิน = หน้าล็อกอิน
+    $("shop-edit-btn").onclick = async () => {
+      await openShop();
+      if (!account) return;
+      if (myShops.length === 1) editShop(myShops[0].id);
+      else if (myShops.length) { $("sh-mine").scrollIntoView({ block: "center" }); shMsg("เลือกร้านที่จะแก้จาก \"ร้านของฉัน\" ด้านบนได้เลย", true); }
+      else shMsg("บัญชีนี้ยังไม่มีร้าน ลงโฆษณาร้านแรกได้เลยด้านล่าง 👇", true);
+    };
     for (const b of document.querySelectorAll("[data-close-shop]")) b.onclick = () => $("shop").close();
     $("shop").onclick = e => { if (e.target === $("shop")) $("shop").close(); };
     $("sh-image").onchange = () => {
