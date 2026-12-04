@@ -11,9 +11,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <!-- Pixelify Sans = ตัวอังกฤษแบบพิกเซล, Kanit = ภาษาไทย (ฟอนต์พิกเซลไม่มีตัวไทย) -->
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Kanit:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261204x">
-<script src="data.js?v=20261204x"></script>
-<script src="site.js?v=20261204x"></script>
+<link rel="stylesheet" href="style.css?v=20261204y">
+<script src="data.js?v=20261204y"></script>
+<script src="site.js?v=20261204y"></script>
 </head>
 <body>
 
@@ -45,6 +45,7 @@
         <a class="mc" href="#fanarts">🎨 แฟนอาร์ต<small>ดูแกลเลอรี</small></a>
         <a class="mc" href="#channels">📺 ช่องยูทูป<small>ดูช่อง</small></a>
         <a class="mc" href="#discords" id="discord-btn" hidden>💬 Discord<small>ดูเซิร์ฟเวอร์</small></a>
+        <button class="mc" type="button" id="apply-btn">📝 สมัครลงช่อง<small>เอาช่องยูทูปมาลงเว็บ</small></button>
       </div>
       <div class="menu-links" id="menu-links"></div>
     </div>
@@ -116,6 +117,39 @@
       <div class="row">
         <button class="mc green" type="submit" id="up-send">📤 ส่งรูป</button>
         <button class="mc" type="button" data-close-upload>✖ ปิด</button>
+      </div>
+    </form>
+  </dialog>
+  <!-- สมัครเอาช่องยูทูปมาลงเว็บ: เข้าคิวรอแอดมินอนุมัติ -->
+  <dialog class="viewer upload" id="apply">
+    <div class="form" id="ap-login" hidden>
+      <h2>📝 สมัครเอาช่องมาลงเว็บ</h2>
+      <p class="up-note">ล็อกอินด้วย Discord ก่อนนะ แอดมินจะได้รู้ว่าใครสมัคร (เว็บเห็นแค่ชื่อกับรูปโปรไฟล์ Discord)</p>
+      <div class="row">
+        <button class="mc discord" type="button" id="ap-login-btn">🎮 ล็อกอินด้วย Discord</button>
+        <button class="mc" type="button" data-close-apply>✖ ปิด</button>
+      </div>
+    </div>
+    <form class="form" id="apply-form">
+      <h2>📝 สมัครเอาช่องมาลงเว็บ</h2>
+      <p class="up-who" id="ap-who"></p>
+      <label>ลิงก์ช่องยูทูป * <small>เช่น https://www.youtube.com/@ชื่อช่อง</small>
+        <input id="ap-handle" required maxlength="200" placeholder="https://www.youtube.com/@..." autocomplete="url"></label>
+      <label>ชื่อช่องที่จะโชว์ <small>เว้นว่าง = ใช้ชื่อจาก YouTube</small><input id="ap-name" maxlength="60"></label>
+      <label>คำอธิบายสั้น ๆ <input id="ap-tagline" maxlength="300" placeholder="แนะนำช่องหน่อย"></label>
+      <label>รูปโปรไฟล์ <small>เว้นว่าง = ใช้รูปช่องจาก YouTube</small>
+        <input type="file" id="ap-avatar" accept="image/png,image/jpeg,image/gif,image/webp"></label>
+      <img id="ap-preview" class="ap-preview" alt="ตัวอย่างรูปโปรไฟล์" hidden>
+      <label>ลิงก์โซเชียล <small>บรรทัดละ 1 อัน: ชื่อ | ลิงก์ (ต้องขึ้นต้น https://)</small>
+        <textarea id="ap-links" rows="3" placeholder="Discord | https://discord.gg/...&#10;TikTok | https://tiktok.com/@..."></textarea></label>
+      <label>เพลย์ลิสต์ <small>บรรทัดละ 1 อัน: ชื่อ | ลิงก์เพลย์ลิสต์</small>
+        <textarea id="ap-playlists" rows="3" placeholder="Minecraft | https://www.youtube.com/playlist?list=..."></textarea></label>
+      <label class="check"><input type="checkbox" id="ap-ok" required> ฉันเป็นเจ้าของช่อง หรือเจ้าของช่องอนุญาตแล้ว</label>
+      <p class="up-note">ช่องจะขึ้นเว็บหลังแอดมินตรวจแล้ว 💌</p>
+      <p class="error" id="ap-msg" role="status"></p>
+      <div class="row">
+        <button class="mc green" type="submit" id="ap-send">📤 ส่งใบสมัคร</button>
+        <button class="mc" type="button" data-close-apply>✖ ปิด</button>
       </div>
     </form>
   </dialog>
@@ -538,6 +572,15 @@
       }
       throw new Error("รูปใหญ่เกินไป");
     };
+    const shrinkAvatar = async file => {
+      const img = await createImageBitmap(file).catch(() => { throw new Error("เปิดรูปนี้ไม่ได้ ลองไฟล์อื่นนะ"); });
+      const k = Math.min(1, 240 / Math.min(img.width, img.height)), s = Math.round(Math.min(img.width, img.height) * k);
+      const c = Object.assign(document.createElement("canvas"), { width: s, height: s }); // ครอบเป็นจัตุรัสตรงกลาง
+      c.getContext("2d").drawImage(img, (img.width - s / k) / 2, (img.height - s / k) / 2, s / k, s / k, 0, 0, s, s);
+      let blob = await new Promise(r => c.toBlob(r, "image/webp", .85));
+      if (blob?.type !== "image/webp") blob = await new Promise(r => c.toBlob(r, "image/jpeg", .85));
+      return blob;
+    };
     const upMsg = (t, ok) => { $("up-msg").textContent = t; $("up-msg").classList.toggle("ok", !!ok); };
     // ---- ล็อกอิน Discord ----
     let account = null;
@@ -546,6 +589,8 @@
       $("login-btn").hidden = !!account; $("me").hidden = !account;
       if (account) { $("me-avatar").src = account.avatar; $("me-name").textContent = account.name; }
       $("up-login").hidden = !!account; $("upload-form").hidden = !account;
+      $("ap-login").hidden = !!account; $("apply-form").hidden = !account;
+      $("ap-who").replaceChildren(...(account ? ["สมัครในชื่อบัญชี ", el("img", { src: account.avatar, alt: "" }), " ", el("b", { textContent: account.name })] : []));
       $("up-who").replaceChildren(...(account ? ["ส่งในชื่อบัญชี ", el("img", { src: account.avatar, alt: "" }), " ", el("b", { textContent: account.name })] : []));
       if (account && !$("up-artist").value) $("up-artist").value = account.name; // ส่วนใหญ่คนวาดคือเจ้าของบัญชี แก้ได้
     };
@@ -554,8 +599,9 @@
       fetch(API + "/auth/me", { headers: { Authorization: "Bearer " + sessionToken() } })
         .then(r => { if (r.status === 401) localStorage.removeItem("ppSession"); return r.ok ? r.json() : null; })
         .then(u => { account = u; }).catch(() => {});
-    $("login-btn").onclick = $("up-login-btn").onclick = () => {
+    $("login-btn").onclick = $("up-login-btn").onclick = $("ap-login-btn").onclick = () => {
       if ($("upload").open) sessionStorage.setItem("openUpload", $("up-gallery").value); // ล็อกอินเสร็จแล้วเปิดหน้าต่างส่งรูปต่อให้เลย
+      if ($("apply").open) sessionStorage.setItem("openApply", "1");
       goLogin();
     };
     $("logout-btn").onclick = async () => {
@@ -569,7 +615,39 @@
       const pending = sessionStorage.getItem("openUpload");
       sessionStorage.removeItem("openUpload");
       if (pending && account) openUpload(pending);
+      if (sessionStorage.getItem("openApply") && account) openApply();
+      sessionStorage.removeItem("openApply");
     });
+
+    // ---- สมัครลงช่อง ----
+    const apMsg = (t, ok) => { $("ap-msg").textContent = t; $("ap-msg").classList.toggle("ok", !!ok); };
+    const openApply = () => { apMsg(""); paintMe(); $("apply").showModal(); };
+    $("apply-btn").onclick = openApply;
+    for (const b of document.querySelectorAll("[data-close-apply]")) b.onclick = () => $("apply").close();
+    $("ap-avatar").onchange = () => {
+      const f = $("ap-avatar").files[0];
+      URL.revokeObjectURL($("ap-preview").src);
+      Object.assign($("ap-preview"), f ? { src: URL.createObjectURL(f), hidden: false } : { hidden: true });
+    };
+    $("apply-form").onsubmit = async e => {
+      e.preventDefault();
+      $("ap-send").disabled = true; apMsg("กำลังส่ง... (เช็กช่องใน YouTube)");
+      try {
+        const fd = new FormData();
+        for (const k of ["handle", "name", "tagline", "links", "playlists"]) fd.append(k, $("ap-" + k).value.trim());
+        if ($("ap-avatar").files[0]) fd.append("avatar", await shrinkAvatar($("ap-avatar").files[0]));
+        const r = await fetch(API + "/apply", { method: "POST", body: fd, headers: { Authorization: "Bearer " + sessionToken() } });
+        const d = await r.json().catch(() => ({}));
+        if (r.status === 401) { localStorage.removeItem("ppSession"); account = null; paintMe(); }
+        if (!r.ok) throw new Error(d.error || "ส่งไม่สำเร็จ (" + r.status + ")");
+        $("apply-form").reset(); $("ap-avatar").onchange();
+        apMsg(`ส่งใบสมัครช่อง "${d.name}" แล้ว! 🎉 รอแอดมินตรวจนะ`, true);
+      } catch (err) {
+        apMsg(err.message === "Failed to fetch" ? "ต่อเน็ตไม่ได้ ลองใหม่อีกครั้ง" : err.message);
+      }
+      $("ap-send").disabled = false;
+    };
+    $("apply").onclick = e => { if (e.target === $("apply")) $("apply").close(); };
 
     for (const b of document.querySelectorAll("[data-upload]")) b.onclick = () => openUpload(b.dataset.upload);
     for (const b of document.querySelectorAll("[data-close-upload]")) b.onclick = () => $("upload").close();

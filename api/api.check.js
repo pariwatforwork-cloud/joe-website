@@ -54,6 +54,8 @@ const id = () => crypto.randomUUID();
         } else if (req.url === "/users/@me") {
           const u = USERS[(req.headers.authorization ?? "").replace("Bearer at-", "")];
           res.writeHead(u ? 200 : 401).end(JSON.stringify(u ?? {}));
+        } else if (req.url === "/@testchan") { // หน้าช่อง YouTube ปลอม
+          res.writeHead(200).end(`<meta property="og:title" content="Test Chan"><meta property="og:image" content="https://yt3.googleusercontent.com/abc=s900-c-k">"externalId":"UCaaaaaaaaaaaaaaaaaaaaaa"`);
         } else res.writeHead(404).end();
       });
     }).listen(8791);
@@ -118,6 +120,29 @@ const id = () => crypto.randomUUID();
     assert.equal((await fetch(API + "/uploads", { headers: auth(fan.token) })).status, 401);
     const q = await (await fetch(API + "/uploads", { headers: auth(admin.token) })).json();
     assert.ok(q.uploads.some((u) => u.user_id === "222222222222222222" && u.user_name === "fan"));
+    // สมัครลงช่อง: ต้องล็อกอิน, ช่องต้องมีจริง, ลิงก์ต้อง https, แอดมินเห็นในคิว
+    const ap = (fields, token = fan.token) => {
+      const fd = new FormData();
+      for (const [k, v] of Object.entries(fields)) fd.append(k, v);
+      return fetch(API + "/apply", { method: "POST", body: fd, headers: { Origin: O.Origin, ...(token ? auth(token) : {}) } });
+    };
+    assert.equal((await ap({ handle: "@testchan" }, null)).status, 401);
+    assert.equal((await ap({ handle: "@nope404" })).status, 404);
+    assert.equal((await ap({ handle: "bad handle!" })).status, 400);
+    assert.equal((await ap({ handle: "@testchan", avatar: new Blob(["<svg/>"]) })).status, 415);
+    const okAp = await ap({ handle: "https://www.youtube.com/@testchan/videos", name: "", tagline: "สวัสดี",
+      links: "TikTok | https://tiktok.com/@x\nแย่ | javascript:alert(1)",
+      playlists: "เกม | https://www.youtube.com/playlist?list=PLabcdefghij&si=zz\nมั่ว | ???", avatar: new Blob([png]) });
+    assert.equal(okAp.status, 200, await okAp.clone().text());
+    assert.equal((await fetch(API + "/applications", { headers: auth(fan.token) })).status, 401);
+    const apps = (await (await fetch(API + "/applications", { headers: auth(admin.token) })).json()).applications;
+    const mineAp = apps.find((a) => a.data.handle === "@testchan");
+    assert.deepEqual([mineAp.data.id, mineAp.data.name, mineAp.user_name, mineAp.avatar_mime], ["UCaaaaaaaaaaaaaaaaaaaaaa", "Test Chan", "fan", "image/png"]);
+    assert.deepEqual(mineAp.data.links, [{ label: "TikTok", url: "https://tiktok.com/@x" }]);
+    assert.deepEqual(mineAp.data.playlists, [{ title: "เกม", id: "PLabcdefghij" }]);
+    assert.match(mineAp.data.ytAvatar, /=s240-/);
+    assert.equal((await (await fetch(API + "/applications/" + mineAp.id, { headers: auth(admin.token) })).json()).mime, "image/png");
+    assert.equal((await fetch(API + "/applications/" + mineAp.id, { method: "DELETE", headers: auth(admin.token) })).status, 204);
     // ออกจากระบบแล้ว session ใช้ไม่ได้
     assert.equal((await fetch(API + "/auth/logout", { method: "POST", headers: auth(fan.token) })).status, 204);
     assert.equal((await fetch(API + "/auth/me", { headers: auth(fan.token) })).status, 401);

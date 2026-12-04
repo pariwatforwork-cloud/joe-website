@@ -140,7 +140,7 @@ async function authCallback(request, env, url) {
 
 // แอดมินที่ล็อกอินด้วย Discord ไม่มี GitHub token ในมือ: API เขียน repo ให้แทน เฉพาะไฟล์แฟนอาร์ต/เพลงเท่านั้น
 // เฉพาะไฟล์รูปใน fanart/ และไฟล์เสียงใน music/ (กันใครได้ session แอดมินไปแล้วอัปไฟล์ .html/.js มาหลอกคนบนโดเมนเรา)
-const GH_PATH = /^(data\.js|fanart\.json|fanart-earth\.json|music\.json|verified\.json|fanart\/[\w.\-]+\.(png|jpe?g|gif|webp)|music\/[\w.\-]+\.(mp3|m4a|ogg|wav))$/i;
+const GH_PATH = /^(avatars\/[\w.\-]+\.(png|jpe?g|gif|webp)|data\.js|fanart\.json|fanart-earth\.json|music\.json|verified\.json|fanart\/[\w.\-]+\.(png|jpe?g|gif|webp)|music\/[\w.\-]+\.(mp3|m4a|ogg|wav))$/i;
 // data.js เป็นสคริปต์ที่ทุกหน้ารัน: ห้ามเชื่อเนื้อไฟล์จากหลังบ้านตรง ๆ แยกเอาเฉพาะข้อมูล JSON แล้วเขียนไฟล์ใหม่เอง
 // (ใครได้ session แอดมินไปก็แทรกโค้ดใส่เว็บไม่ได้) คืน body ใหม่สำหรับ GitHub หรือ null ถ้าผิดรูปแบบ
 function cleanDataJs(raw) {
@@ -219,6 +219,65 @@ async function upload(request, env, allow) {
   return json({ ok: true, id }, 200, allow);
 }
 
+// ---- สมัครเอาช่องยูทูปมาลงเว็บ: เข้าคิวรอแอดมินอนุมัติ (ต้องล็อกอิน Discord) ----
+const APPLY_PER_DAY = 3; // ต่อบัญชี/IP
+const APPLY_QUEUE_MAX = 50;
+const AVATAR_MAX = 400 * 1024;
+const lines = (s, max) => String(s ?? "").split("\n").map((l) => l.trim()).filter(Boolean).slice(0, max)
+  .map((l) => { const i = l.indexOf("|"); return i < 0 ? ["", l] : [l.slice(0, i).trim(), l.slice(i + 1).trim()]; });
+// ดึง Channel ID / ชื่อ / รูปจากหน้าช่องจริง = ยืนยันว่าช่องมีอยู่จริง และคนสมัครไม่ต้องหา UC... เอง
+async function lookupChannel(handle, env) {
+  const r = await fetch(`${env.YOUTUBE ?? "https://www.youtube.com"}/${handle}`, { headers: { "Accept-Language": "th,en" } }).catch(() => null);
+  if (!r?.ok) return null;
+  const html = await r.text();
+  const id = html.match(/"externalId":"(UC[\w-]{22})"/)?.[1];
+  const meta = (p) => html.match(new RegExp(`<meta property="og:${p}" content="([^"]*)"`))?.[1] ?? "";
+  const avatar = meta("image").replace(/=s\d+-/, "=s240-");
+  return id && { id, name: meta("title"), avatar: /^https:\/\/yt3\.(googleusercontent|ggpht)\.com\//.test(avatar) ? avatar : "" };
+}
+
+async function apply(request, env, allow) {
+  const user = await sessionUser(request, env);
+  if (!user) return json({ error: "ล็อกอินด้วย Discord ก่อนนะ", login: true }, 401, allow);
+  if (Number(request.headers.get("Content-Length") ?? 0) > AVATAR_MAX + 64 * 1024) return json({ error: "รูปใหญ่เกินไป" }, 413, allow);
+  const form = await request.formData().catch(() => null);
+  const f = (k, max) => String(form?.get(k) ?? "").trim().slice(0, max);
+  const handle = "@" + (f("handle", 200).match(/@([\w.\-]{3,30})/)?.[1] ?? f("handle", 200).replace(/^@/, ""));
+  if (!/^@[\w.\-]{3,30}$/.test(handle)) return json({ error: "ใส่ลิงก์ช่องแบบ youtube.com/@ชื่อช่อง หรือ @ชื่อช่อง" }, 400, allow);
+
+  const ip = await ipHash(env, request);
+  const now = Date.now();
+  const r = await env.DB.prepare("SELECT (SELECT count(*) FROM applications WHERE (ip = ? OR user_id = ?) AND at > ?) AS mine, (SELECT count(*) FROM applications) AS all_")
+    .bind(ip, user.id, now - 864e5).first();
+  if (r.mine >= APPLY_PER_DAY) return json({ error: "สมัครได้วันละ 3 ครั้ง รอพรุ่งนี้นะ" }, 429, allow);
+  if (r.all_ >= APPLY_QUEUE_MAX) return json({ error: "คิวเต็มแล้ว ลองใหม่ภายหลังนะ" }, 503, allow);
+
+  const yt = await lookupChannel(handle, env);
+  if (!yt) return json({ error: "หาช่อง " + handle + " ใน YouTube ไม่เจอ เช็กลิงก์อีกทีนะ" }, 404, allow);
+
+  let avatar = "", mime = "";
+  const file = form.get("avatar");
+  if (file && typeof file !== "string" && file.size) {
+    if (file.size > AVATAR_MAX) return json({ error: "รูปใหญ่เกินไป" }, 413, allow);
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    mime = sniff(bytes);
+    if (!mime) return json({ error: "รูปต้องเป็น png, jpg, gif, webp" }, 415, allow);
+    avatar = toB64(bytes);
+  }
+  const data = {
+    handle, id: yt.id, ytName: yt.name, ytAvatar: yt.avatar,
+    name: f("name", 60) || yt.name.slice(0, 60),
+    tagline: f("tagline", 300),
+    links: lines(form.get("links"), 10).map(([label, url]) => ({ label: label.slice(0, 40) || "ลิงก์", url: url.slice(0, 300) }))
+      .filter((l) => /^https:\/\/\S+$/i.test(l.url)),
+    playlists: lines(form.get("playlists"), 30).map(([title, url]) => ({ title: title.slice(0, 80) || "เพลย์ลิสต์", id: (url.match(/[?&]list=([\w-]{10,64})/) ?? url.match(/^([\w-]{10,64})$/))?.[1] ?? "" }))
+      .filter((p) => p.id),
+  };
+  await env.DB.prepare("INSERT INTO applications (id, data, avatar, avatar_mime, user_id, user_name, ip, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+    .bind(crypto.randomUUID(), JSON.stringify(data), avatar, mime, user.id, user.name, ip, now).run();
+  return json({ ok: true, name: data.name }, 200, allow);
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin");
@@ -256,6 +315,29 @@ export default {
       }
 
       // หลังบ้าน: ดูคิว / ดูรูป / ลบออกจากคิว (อนุมัติ = หลังบ้านเอารูปขึ้น GitHub เองแล้วค่อยลบจากคิว)
+      if (request.method === "POST" && pathname === "/apply") {
+        if (!ORIGINS.has(origin)) return json({ error: "origin" }, 403, allow);
+        if (await overLimit(env, request)) return json({ error: "ช้าลงหน่อยนะ" }, 429, allow);
+        return await apply(request, env, allow);
+      }
+      // หลังบ้าน: คำขอลงช่อง (อนุมัติ = หลังบ้านเพิ่มช่องลง data.js เองแล้วค่อยลบออกจากคิว)
+      if (pathname === "/applications" || pathname.startsWith("/applications/")) {
+        if (!(await isAdmin(request, env))) return json({ error: "ต้องเป็นแอดมิน" }, 401, allow);
+        const id = pathname.slice("/applications/".length);
+        if (request.method === "GET" && !id) {
+          const { results } = await env.DB.prepare("SELECT id, data, avatar_mime, user_id, user_name, at FROM applications ORDER BY at").all();
+          return json({ applications: results.map((r) => ({ ...r, data: JSON.parse(r.data) })) }, 200, allow);
+        }
+        if (request.method === "GET" && id) {
+          const row = await env.DB.prepare("SELECT avatar, avatar_mime FROM applications WHERE id = ?").bind(id).first();
+          return row ? json({ mime: row.avatar_mime, data: row.avatar }, 200, allow) : json({ error: "not found" }, 404, allow);
+        }
+        if (request.method === "DELETE" && id) {
+          await env.DB.prepare("DELETE FROM applications WHERE id = ?").bind(id).run();
+          return json(null, 204, allow);
+        }
+      }
+
       if (pathname === "/uploads" || pathname.startsWith("/uploads/")) {
         if (!(await isAdmin(request, env))) return json({ error: "ต้องเป็นแอดมิน" }, 401, allow);
         const id = pathname.slice("/uploads/".length);

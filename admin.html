@@ -10,9 +10,9 @@
 <meta name="robots" content="noindex">
 <title>หลังบ้าน</title>
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Kanit:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261204x">
-<script src="data.js?v=20261204x"></script>
-<script src="site.js?v=20261204x"></script>
+<link rel="stylesheet" href="style.css?v=20261204y">
+<script src="data.js?v=20261204y"></script>
+<script src="site.js?v=20261204y"></script>
 </head>
 <body>
 <nav><a href="index.html" target="_blank" rel="noopener">👀 ดูหน้าเว็บ</a></nav>
@@ -56,6 +56,11 @@
       <p class="status" id="pending-now">เชื่อมต่อ GitHub ด้านบนก่อนเพื่อดูรูปที่รอตรวจ</p>
       <p class="error" id="pending-error" role="alert"></p>
       <div class="gallery" id="pending"></div>
+      <h2 style="margin-top:28px">📺 ช่องยูทูปที่สมัครเข้ามา</h2>
+      <p class="hint">คนกดปุ่ม 📝 สมัครลงช่อง ที่หน้าแรก กด ✅ อนุมัติ = เพิ่มช่องลงเว็บและบันทึกให้ทันที (แก้รายละเอียดต่อได้ในแท็บ 📺 ช่องยูทูป)</p>
+      <p class="status" id="apps-now"></p>
+      <p class="error" id="apps-error" role="alert"></p>
+      <div class="apps" id="apps"></div>
     </section>
 
     <section class="gui panel form" data-panel="fanart" role="tabpanel" hidden>
@@ -126,9 +131,13 @@
   };
   tabs.forEach(t => t.onclick = () => showTab(t.dataset.tab));
   showTab(localStorage.getItem("admin-tab"));
-  const setPending = n => {
-    $("pending-now").textContent = n ? `รอตรวจ ${n} รูป` : "ไม่มีรูปรอตรวจ 🎉";
-    $("pending-badge").textContent = n; $("pending-badge").hidden = !n;
+  const pendingCount = { up: 0, ap: 0 };
+  const setPending = (n, kind = "up") => {
+    pendingCount[kind] = n;
+    if (kind === "up") $("pending-now").textContent = n ? `รอตรวจ ${n} รูป` : "ไม่มีรูปรอตรวจ 🎉";
+    else $("apps-now").textContent = n ? `รอตรวจ ${n} ช่อง` : "ไม่มีช่องรอตรวจ 🎉";
+    const all = pendingCount.up + pendingCount.ap;
+    $("pending-badge").textContent = all; $("pending-badge").hidden = !all;
   };
   const setLinked = ok => {
     $("gh-status").textContent = adminUser ? `🟢 เข้าด้วย Discord: ${adminUser.name}` : ok ? "🟢 เชื่อม GitHub แล้ว" : "🔴 ยังไม่เชื่อม GitHub";
@@ -311,7 +320,7 @@
 
   const connect = async () => {
     $("gh-error").textContent = "";
-    showPending(); // คิวรอตรวจอยู่ที่ API ไม่ต้องรอ GitHub
+    showPending(); showApps(); // คิวรอตรวจอยู่ที่ API ไม่ต้องรอ GitHub
     try {
       showFanAdmin((await readFanList()).list); $("gh-token").value = ""; $("gh-token").placeholder = "✅ เชื่อมต่อแล้ว";
       setLinked(true);
@@ -329,6 +338,7 @@
     return r.status === 204 ? null : r.json();
   };
   const EXT = { "image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/webp": "webp" };
+  const SITE_URL = "https://phuakphi.site"; // รูปโปรไฟล์ช่องต้องเป็นลิงก์ https เต็ม
   const GALLERY_NAMES = { "fanart.json": "แฟนอาร์ตโจ้", "fanart-earth.json": "แฟนอาร์ตเอิร์ธ" };
   const addToList = async (file, entry) => {
     for (let tries = 0; ; tries++) { // บอทอาจเขียนไฟล์พร้อมกัน (409) = อ่านใหม่แล้วลองอีกรอบ
@@ -382,6 +392,62 @@
         return fig;
       }));
     } catch (err) { $("pending-error").textContent = err.message; }
+  };
+
+  // ---- ใบสมัครเอาช่องมาลงเว็บ ----
+  const showApps = async () => {
+    $("apps-error").textContent = "";
+    try {
+      const { applications } = await api("GET", "/applications");
+      setPending(applications.length, "ap");
+      $("apps").replaceChildren(...applications.map(a => {
+        const d = a.data;
+        const img = el("img", { alt: "", src: d.ytAvatar || "" });
+        let custom = null; // รูปที่คนสมัครอัปมาเอง (ถ้ามี) ใช้แทนรูปจาก YouTube
+        if (a.avatar_mime) api("GET", "/applications/" + a.id).then(r => { custom = r; img.src = `data:${r.mime};base64,${r.data}`; })
+          .catch(err => { $("apps-error").textContent = "โหลดรูปไม่ได้: " + err.message; });
+        const card = el("article", { className: "gui app-card" },
+          el("div", { className: "row" }, img, el("div", {},
+            el("strong", { textContent: d.name }), el("br"),
+            el("a", { href: "https://www.youtube.com/" + d.handle, target: "_blank", rel: "noopener", textContent: d.handle + " ↗" }),
+            el("small", { textContent: " · YouTube: " + d.ytName }))),
+          d.tagline ? el("p", { textContent: d.tagline }) : "",
+          d.links.length ? el("p", {}, "🔗 ", ...d.links.flatMap((l, i) => [i ? " · " : "", el("a", { href: l.url, target: "_blank", rel: "noopener", textContent: l.label })])) : "",
+          d.playlists.length ? el("p", { textContent: "🎬 เพลย์ลิสต์: " + d.playlists.map(p => p.title).join(", ") }) : "",
+          el("small", { textContent: "สมัครเมื่อ " + new Date(a.at).toLocaleString("th-TH") + " · โดย Discord: " + a.user_name }));
+        const done = msg => { card.remove(); toast(msg); setPending($("apps").children.length, "ap"); };
+        const btns = [
+          el("button", { className: "mc green", type: "button", textContent: "✅ อนุมัติ", onclick: async () => {
+            if ([...$("channels").children].some(b => b.querySelector('[name="handle"]')?.value.trim() === d.handle))
+              return $("apps-error").textContent = d.handle + " มีอยู่บนเว็บแล้ว (กด ❌ เพื่อลบใบสมัครนี้)";
+            btns.forEach(b => b.disabled = true);
+            try {
+              let avatar = d.ytAvatar;
+              if (custom) { // เอารูปขึ้นโฟลเดอร์ avatars/ ของเว็บ
+                const path = `avatars/${d.handle.slice(1).replace(/[^\w-]/g, "")}-${a.id.slice(0, 8)}.${EXT[custom.mime] ?? "webp"}`;
+                if (!(await gh("GET", path))) await gh("PUT", path, { message: "รูปโปรไฟล์ช่อง " + d.handle, content: custom.data });
+                avatar = SITE_URL + "/" + path;
+              }
+              channelForm({ name: d.name, handle: d.handle, id: d.id, avatar, tagline: d.tagline, links: d.links, playlists: d.playlists });
+              if (!(await saveSite("หลังบ้าน: เพิ่มช่อง " + d.handle + " (สมัครผ่านเว็บ)"))) {
+                $("channels").lastElementChild.remove(); // บันทึกไม่ผ่าน = เอาฟอร์มที่เพิ่งเพิ่มออก
+                throw new Error([...$("save-error").childNodes].map(n => n.textContent).join(" ") || "บันทึกไม่สำเร็จ");
+              }
+              await api("DELETE", "/applications/" + a.id);
+              done("เพิ่มช่อง " + d.name + " แล้ว ✔ ขึ้นเว็บภายใน ~1 นาที");
+            } catch (err) { $("apps-error").textContent = "อนุมัติไม่สำเร็จ: " + err.message; btns.forEach(b => b.disabled = false); }
+          } }),
+          el("button", { className: "mc red", type: "button", textContent: "❌ ไม่ผ่าน", onclick: async () => {
+            if (!confirm(`ไม่อนุมัติช่อง ${d.name}? ใบสมัครจะถูกลบ (กู้คืนไม่ได้)`)) return;
+            btns.forEach(b => b.disabled = true);
+            try { await api("DELETE", "/applications/" + a.id); done("ลบใบสมัครแล้ว"); }
+            catch (err) { $("apps-error").textContent = "ลบไม่สำเร็จ: " + err.message; btns.forEach(b => b.disabled = false); }
+          } }),
+        ];
+        card.append(el("div", { className: "row", style: "margin-top:8px" }, ...btns));
+        return card;
+      }));
+    } catch (err) { $("apps-error").textContent = err.message; }
   };
 
   // ---- เพลงประกอบเว็บ: อัปโหลดไฟล์เข้า music/ แล้วเขียน music.json (หน้าเว็บเล่นไฟล์นี้แทนคลิป YouTube) ----
@@ -456,11 +522,11 @@
     }).catch(() => {});
 
   // บันทึก: สร้าง data.js ใหม่จากฟอร์มแล้วเขียนทับใน repo
-  $("save").onclick = async () => {
+  const saveSite = async (message = "หลังบ้าน: บันทึกตั้งค่าเว็บ/ช่องยูทูป") => {
     const newPass = $("newPass").value;
     if (newPass && newPass.length < 6 || !newPass && !pass) {
       $("save-error").textContent = "• ตั้งรหัสหลังบ้านอย่างน้อย 6 ตัวก่อน (ช่อง 🔑 ในแท็บ ⚙️ ตั้งค่าเว็บ)";
-      return;
+      return false;
     }
     const data = {
       announcement: $("announcement").value.trim(),
@@ -473,7 +539,7 @@
     };
     const errs = problems(data);
     $("save-error").replaceChildren(...errs.map(t => el("div", { textContent: "• " + t })));
-    if (errs.length) return;
+    if (errs.length) return false;
 
     if (newPass) { pass = await hashPass(newPass); $("newPass").value = ""; }
     const text = "// ข้อมูลทั้งหมดของเว็บ: แก้ที่หน้า admin.html แล้วกด 💾 บันทึก\n"
@@ -482,15 +548,18 @@
       + "window.ADMIN_PASS = " + JSON.stringify(pass) + ";\n";
     // บันทึกลง data.js บน GitHub ตรง ๆ (แอดมิน Discord ผ่าน API, คนที่ใช้ token ผ่าน GitHub)
     $("save").disabled = true; $("save").textContent = "กำลังบันทึก...";
+    let ok = false;
     try {
       const cur = await gh("GET", "data.js"); // ต้องใช้ sha ล่าสุด กันทับงานที่แอดมินอีกคนเพิ่งบันทึก
-      await gh("PUT", "data.js", { message: "หลังบ้าน: บันทึกตั้งค่าเว็บ/ช่องยูทูป", sha: cur.sha, content: toB64(text) });
-      toast("บันทึกแล้ว ✔ เว็บอัปเดตภายใน ~1 นาที");
+      await gh("PUT", "data.js", { message, sha: cur.sha, content: toB64(text) });
+      toast("บันทึกแล้ว ✔ เว็บอัปเดตภายใน ~1 นาที"); ok = true;
     } catch (err) {
       $("save-error").textContent = "• บันทึกไม่สำเร็จ: " + err.message + (/409|sha/i.test(err.message) ? " (มีคนบันทึกพร้อมกัน รีเฟรชหน้าแล้วลองใหม่)" : "");
     }
     $("save").disabled = false; $("save").textContent = "💾 บันทึก";
+    return ok;
   };
+  $("save").onclick = () => saveSite();
 </script>
 </body>
 </html>
