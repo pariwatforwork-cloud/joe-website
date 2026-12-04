@@ -387,7 +387,7 @@ body.day .welcome > p { color:#1d3557; text-shadow:none; }
 .upload .error:empty { display:none; }
 
 /* ===== หลังบ้าน: หน้าต่าง GUI สีเทาอ่อนแบบในเกม อ่านสบายตา + แถบแท็บแบบ hotbar ===== */
-.admin { max-width:1100px; display:grid; gap:16px; }
+.admin { max-width:1100px; display:grid; gap:16px; align-content:start; } /* ไม่ให้กล่องยืดเต็มความสูงจอ */
 .admin #editor:not([hidden]) { display:grid; gap:16px; }
 .gui {
   background:var(--gui); color:var(--gui-text); padding:18px 20px;
