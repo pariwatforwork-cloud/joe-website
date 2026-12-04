@@ -143,11 +143,6 @@ footer {
   display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:10px 14px;
   margin-top:6px; padding-top:10px; border-top:2px dashed #4a3a66; font-size:.85rem; color:#bfb3d6;
 }
-.admin-link {
-  color:#fff; text-decoration:none; padding:3px 10px; background:var(--stone); border:2px solid #111;
-  box-shadow:inset -2px -3px 0 var(--stone-dark), inset 2px 2px 0 #a0a0a0; opacity:.85;
-}
-.admin-link:hover, .admin-link:focus-visible { opacity:1; background:#8a8a8a; }
 
 /* หน้ายินดีต้อนรับ: ชื่อเว็บแบบโลโก้หินนูน + ข้อความเหลืองเด้ง ๆ */
 .welcome { text-align:center; padding-top:40px; }

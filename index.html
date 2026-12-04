@@ -32,6 +32,8 @@
   <!-- ล็อกอิน Discord: ใช้ตอนส่งแฟนอาร์ต -->
   <button class="mc discord" type="button" id="login-btn">🎮 ล็อกอิน Discord</button>
   <span class="me" id="me" hidden><img id="me-avatar" alt=""><b id="me-name"></b>
+    <!-- ปุ่มหลังบ้าน: โผล่เฉพาะแอดมินที่ล็อกอิน Discord (account.admin) คนทั่วไปไม่เห็น -->
+    <a class="mc" id="admin-btn" href="admin.html" rel="nofollow" hidden>หลังบ้าน</a>
     <button class="mc" type="button" id="logout-btn" title="ออกจากระบบ">ออก</button></span>
 </nav>
 <main id="main">
@@ -164,7 +166,6 @@
     <div class="foot-row">
       <span>© <span id="year"></span> Phuakphi Project</span>
       <span class="foot-views" id="views" hidden></span>
-      <a class="admin-link" href="admin.html" rel="nofollow">🔧 หลังบ้าน</a>
     </div>
   </div>
 </footer>
@@ -644,6 +645,7 @@
     const paintMe = () => {
       $("login-btn").hidden = !!account; $("me").hidden = !account;
       if (account) { $("me-avatar").src = account.avatar; $("me-name").textContent = account.name; }
+      $("admin-btn").hidden = !account?.admin;
       $("up-login").hidden = !!account; $("upload-form").hidden = !account;
       $("ap-login").hidden = !!account; $("apply-form").hidden = !account;
       $("ap-who").replaceChildren(...(account ? ["สมัครในชื่อบัญชี ", el("img", { src: account.avatar, alt: "" }), " ", el("b", { textContent: account.name })] : []));
