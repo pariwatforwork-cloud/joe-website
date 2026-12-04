@@ -177,6 +177,10 @@ const id = () => crypto.randomUUID();
     assert.equal((await sh5(6)).status, 400);
     assert.equal((await sh5(3)).status, 200);
     assert.equal((await (await fetch(API + "/shop-requests/" + shops[0].id, { headers: auth(admin.token) })).json()).images.length, 3);
+    // เจ้าของโหลดรูปคำขอตัวเองได้ (หน้าแก้ไข) คนอื่นไม่ได้
+    assert.equal((await (await fetch(API + "/my-shops/" + shops[0].id, { headers: auth(fan.token) })).json()).images.length, 3);
+    assert.equal((await fetch(API + "/my-shops/" + shops[0].id, { headers: auth(admin.token) })).status, 404);
+    assert.equal((await fetch(API + "/my-shops/" + shops[0].id)).status, 401);
     assert.equal((await sh({ ...shopOk, edit: id() })).status, 403); // ร้านคนอื่น / ไม่มีอยู่จริง
     assert.equal((await sh({ ...shopOk, edit: shops[0].id }, admin.token)).status, 403);
     shops = (await (await fetch(API + "/shop-requests", { headers: auth(admin.token) })).json()).shops;

@@ -191,9 +191,11 @@
       <label>ชื่อร้าน * <input id="sh-name" required maxlength="60"></label>
       <label>รายละเอียด * <small>ขายอะไร ราคาเท่าไร ติดต่อยังไง</small>
         <textarea id="sh-desc" rows="3" required maxlength="400"></textarea></label>
-      <label>รูปร้าน / รูปโปรโมท * <small id="sh-image-note">png, jpg, gif, webp ได้สูงสุด 5 รูป (รูปแรก = รูปปก)</small>
-        <input type="file" id="sh-image" accept="image/png,image/jpeg,image/gif,image/webp" multiple required></label>
-      <div class="sh-previews" id="sh-previews"></div>
+      <div class="sh-pics-field">รูปร้าน / รูปโปรโมท * <small id="sh-image-note">png, jpg, gif, webp ได้สูงสุด 5 รูป · รูปแรก = รูปปก · กด ✖ เพื่อเอารูปออก</small>
+        <div class="sh-previews" id="sh-previews"></div>
+        <label class="mc" id="sh-add-pic">➕ เพิ่มรูป (<span id="sh-pic-count">0</span>/5)
+          <input type="file" id="sh-image" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden></label>
+      </div>
       <label>ลิงก์ร้าน * <small>บรรทัดละ 1 อัน: วางลิงก์ได้เลย หรือ ชื่อ | ลิงก์ สูงสุด 5 อัน</small>
         <textarea id="sh-links" rows="3" required placeholder="Facebook | https://facebook.com/...&#10;Discord | https://discord.gg/..."></textarea></label>
       <label class="check"><input type="checkbox" id="sh-ok" required> เป็นร้านของฉัน (หรือเจ้าของอนุญาตแล้ว) และไม่ขายของผิดกฎหมาย</label>
@@ -797,17 +799,44 @@
     const shMsg = (t, ok) => { $("sh-msg").textContent = t; $("sh-msg").classList.toggle("ok", !!ok); };
     // ร้านของฉัน: แก้ไขได้ทั้งร้านที่รอตรวจ (เขียนทับเลย) และร้านที่ขึ้นเว็บแล้ว (ฉบับแก้รอแอดมินตรวจ)
     let liveShops = [], shEdit = null;
-    const setEdit = (id, d, imgs) => {
+    // รูปในฟอร์ม: กดเพิ่มทีละรูปหรือหลายรูปได้ (รวมไม่เกิน 5) กด ✖ เอาออก / แก้ไข = โหลดรูปเดิมมาให้ก่อน ส่งไปทั้งชุด
+    let shPics = []; // [{ blob, url }]
+    const paintPics = () => {
+      $("sh-previews").replaceChildren(...shPics.map((p, i) => el("figure", { className: "sh-pic" },
+        el("img", { src: p.url, className: "ap-preview", alt: "รูปที่ " + (i + 1) }),
+        i ? "" : el("span", { className: "sh-cover", textContent: "ปก" }),
+        el("button", { type: "button", className: "sh-del", textContent: "✖", title: "เอารูปนี้ออก", ariaLabel: "เอารูปที่ " + (i + 1) + " ออก",
+          onclick: () => { URL.revokeObjectURL(p.url); shPics.splice(i, 1); paintPics(); } }))));
+      $("sh-pic-count").textContent = shPics.length;
+      $("sh-add-pic").hidden = shPics.length >= 5;
+    };
+    const setPics = blobs => { shPics.forEach(p => URL.revokeObjectURL(p.url)); shPics = blobs.map(blob => ({ blob, url: URL.createObjectURL(blob) })); paintPics(); };
+    const PIC_NOTE = "png, jpg, gif, webp ได้สูงสุด 5 รูป · รูปแรก = รูปปก · กด ✖ เพื่อเอารูปออก";
+    // รูปเดิม: คำขอที่รอตรวจ = โหลดจาก API (เฉพาะของตัวเอง) / ร้านที่ขึ้นเว็บแล้ว = โหลดไฟล์จากเว็บ
+    const loadPics = async (p, live) => {
+      if (p?.images) {
+        const r = await fetch(API + "/my-shops/" + p.id, { headers: { Authorization: "Bearer " + sessionToken() } });
+        if (!r.ok) throw new Error();
+        return (await r.json()).images.map(x => new Blob([Uint8Array.from(atob(x.data), c => c.charCodeAt(0))], { type: x.mime })); // ไม่ใช้ fetch(data:) เพราะ CSP ไม่อนุญาต
+      }
+      const srcs = live ? (Array.isArray(live.images) ? live.images : [live.src]) : [];
+      return Promise.all(srcs.map(s => fetch(s).then(r => { if (!r.ok) throw new Error(); return r.blob(); })));
+    };
+    const setEdit = (id, d, p, live) => {
       shEdit = id;
       $("sh-title").textContent = id ? "✏️ แก้ไขร้าน " + d.name : "📢 ลงโฆษณาร้าน";
       $("sh-send").textContent = id ? "💾 บันทึก" : "📤 ส่งโฆษณา";
       $("sh-cancel").hidden = !id;
-      $("sh-image").required = !id;
-      $("sh-image-note").textContent = id ? `ไม่เลือกรูป = ใช้รูปเดิม${imgs ? " (" + imgs + " รูป)" : ""} · เลือกรูปใหม่ = แทนรูปเดิมทั้งหมด (สูงสุด 5 รูป)` : "png, jpg, gif, webp ได้สูงสุด 5 รูป (รูปแรก = รูปปก)";
       $("sh-name").value = d?.name ?? ""; $("sh-desc").value = d?.desc ?? "";
       $("sh-links").value = (d?.links ?? []).map(l => l.label + " | " + l.url).join("\n");
-      $("sh-image").value = ""; $("sh-image").onchange();
-      if (id) $("sh-name").focus();
+      setPics([]);
+      $("sh-image-note").textContent = id ? "กำลังโหลดรูปเดิม..." : PIC_NOTE;
+      if (id) {
+        loadPics(p, live).then(b => { if (shEdit === id) setPics(b); })
+          .catch(() => shMsg("โหลดรูปเดิมไม่ได้ ลองกดแก้ไขอีกครั้ง หรือเพิ่มรูปใหม่แทน"))
+          .finally(() => { if (shEdit === id) $("sh-image-note").textContent = PIC_NOTE; });
+        $("sh-name").focus();
+      }
     };
     const loadMine = async () => {
       $("sh-mine").hidden = true;
@@ -818,10 +847,10 @@
       const rows = owned.map(id => {
         const p = pending.find(x => x.shop_id === id), live = liveShops.find(s => s.id === id);
         if (!p && !live) return null; // ไม่ผ่าน / ถูกเอาออกแล้ว
-        const d = p?.data ?? live, imgs = p?.images || (live && (Array.isArray(live.images) ? live.images.length : 1));
+        const d = p?.data ?? live;
         const status = p && live ? "ขึ้นเว็บแล้ว · ฉบับแก้รอตรวจ" : p ? "รอแอดมินตรวจ" : "ขึ้นเว็บแล้ว ✔";
         return el("div", { className: "row" }, el("span", {}, el("b", { textContent: d.name }), el("small", { textContent: " · " + status })),
-          el("button", { className: "mc", type: "button", textContent: "✏️ แก้ไข", onclick: () => { shMsg(""); setEdit(id, d, imgs); } }));
+          el("button", { className: "mc", type: "button", textContent: "✏️ แก้ไข", onclick: () => { shMsg(""); setEdit(id, d, p, live); } }));
       }).filter(Boolean);
       $("sh-mine").replaceChildren(el("strong", { textContent: "ร้านของฉัน" }), ...rows);
       $("sh-mine").hidden = !rows.length;
@@ -832,20 +861,22 @@
     for (const b of document.querySelectorAll("[data-close-shop]")) b.onclick = () => $("shop").close();
     $("shop").onclick = e => { if (e.target === $("shop")) $("shop").close(); };
     $("sh-image").onchange = () => {
-      for (const img of $("sh-previews").children) URL.revokeObjectURL(img.src);
-      $("sh-previews").replaceChildren(...[...$("sh-image").files].slice(0, 5).map((f, i) =>
-        el("img", { src: URL.createObjectURL(f), className: "ap-preview", alt: "ตัวอย่างรูป " + (i + 1), title: i ? "" : "รูปปก" })));
+      const add = [...$("sh-image").files], room = 5 - shPics.length;
+      if (add.length > room) shMsg(`ใส่ได้อีก ${room} รูปเท่านั้น (สูงสุด 5 รูป)`);
+      shPics.push(...add.slice(0, room).map(blob => ({ blob, url: URL.createObjectURL(blob) })));
+      $("sh-image").value = ""; // เลือกรูปเดิมซ้ำได้
+      paintPics();
     };
     $("shop-form").onsubmit = async e => {
       e.preventDefault();
       $("sh-send").disabled = true; shMsg("กำลังส่ง...");
       try {
         const fd = new FormData();
-        const files = [...$("sh-image").files];
-        if (files.length > 5) throw new Error("ใส่รูปได้สูงสุด 5 รูปนะ");
+        if (!shPics.length) throw new Error("ใส่รูปร้านอย่างน้อย 1 รูปนะ");
         for (const k of ["name", "desc", "links"]) fd.append(k, $("sh-" + k).value.trim());
         if (shEdit) fd.append("edit", shEdit);
-        for (const f of files) fd.append("image", await shrink(f));
+        // รูปที่เลือกจากเครื่อง (File) = ย่อก่อนส่ง / รูปเดิมที่โหลดจากเว็บ = ย่อแล้ว ส่งไปเลย
+        for (const p of shPics) fd.append("image", p.blob instanceof File ? await shrink(p.blob) : p.blob);
         const r = await fetch(API + "/shop", { method: "POST", body: fd, headers: { Authorization: "Bearer " + sessionToken() } });
         const d = await r.json().catch(() => ({}));
         if (r.status === 401) { localStorage.removeItem("ppSession"); account = null; paintMe(); }

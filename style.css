@@ -590,6 +590,15 @@ body.day .horizon::after { background:#4c8a2f; }
 .sh-previews { display:flex; flex-wrap:wrap; gap:6px; }
 .sh-previews:empty { display:none; }
 .sh-previews .ap-preview { width:72px; height:72px; }
+/* รูปในฟอร์มลงร้าน: ปุ่ม ✖ มุมขวาบน + ป้าย "ปก" รูปแรก / ปุ่มเพิ่มรูป */
+.sh-pics-field { display:grid; gap:6px; font-weight:600; }
+.sh-pic { position:relative; margin:0; }
+.sh-pic .sh-del { position:absolute; top:-8px; right:-8px; width:26px; height:26px; padding:0; border:2px solid #111; background:#b33a3a; color:#fff;
+  font:700 .8rem system-ui, sans-serif; cursor:pointer; box-shadow:inset -2px -2px 0 #7a2020; }
+.sh-pic .sh-del:hover { background:#d44; }
+.sh-cover { position:absolute; left:3px; bottom:3px; padding:0 6px; background:#ffd84a; color:#111; border:2px solid #111; font:700 .75rem "Kanit",system-ui,sans-serif; }
+#sh-add-pic { display:inline-block; justify-self:start; cursor:pointer; font-weight:700; }
+#sh-add-pic[hidden] { display:none; }
 .sh-mine { display:grid; gap:6px; padding:8px; border:3px solid #111; background:#0001; text-align:left; font-family:"Kanit",system-ui,sans-serif; }
 .sh-mine .row { justify-content:space-between; align-items:center; gap:8px; }
 .sh-mine .mc { padding:4px 10px; font-size:.9rem; }

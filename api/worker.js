@@ -364,6 +364,15 @@ async function myShops(request, env, allow) {
   ]);
   return json({ pending: pending.results.map((r) => ({ ...r, data: JSON.parse(r.data) })), owned: owned.results.map((r) => r.shop_id) }, 200, allow);
 }
+// รูปของคำขอที่ยังรอตรวจ (เฉพาะของตัวเอง) ให้หน้าแก้ไขโชว์รูปเดิม แล้วเพิ่ม/ลบทีละรูปได้
+async function myShopImages(request, env, allow, id) {
+  const user = await sessionUser(request, env);
+  if (!user) return json({ error: "ล็อกอินด้วย Discord ก่อนนะ", login: true }, 401, allow);
+  const row = await env.DB.prepare("SELECT image, image_mime FROM shop_requests WHERE id = ? AND user_id = ?").bind(id, user.id).first();
+  if (!row) return json({ error: "not found" }, 404, allow);
+  const { results } = await env.DB.prepare("SELECT image, mime FROM shop_images WHERE req_id = ? ORDER BY idx").bind(id).all();
+  return json({ images: row.image ? [{ mime: row.image_mime, data: row.image }] : results.map((r) => ({ mime: r.mime, data: r.image })) }, 200, allow);
+}
 
 export default {
   async fetch(request, env) {
@@ -431,6 +440,7 @@ export default {
         return await shop(request, env, allow);
       }
       if (request.method === "GET" && pathname === "/my-shops") return await myShops(request, env, allow);
+      if (request.method === "GET" && pathname.startsWith("/my-shops/")) return await myShopImages(request, env, allow, pathname.slice("/my-shops/".length));
       // หลังบ้าน: โฆษณาร้านที่รอตรวจ
       if (pathname === "/shop-requests" || pathname.startsWith("/shop-requests/")) {
         if (!(await isAdmin(request, env))) return json({ error: "ต้องเป็นแอดมิน" }, 401, allow);
