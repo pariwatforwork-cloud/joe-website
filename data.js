@@ -267,6 +267,28 @@ window.DEFAULT_SITE = {
       ],
       "links": [],
       "schedule": []
+    },
+    {
+      "name": "Nostalgia_CH",
+      "tagline": "นอสแมวแดง",
+      "id": "UC7rV_hPo83WSAKxufRQpuRA",
+      "handle": "@nostalgia_ch",
+      "avatar": "https://phuakphi.site/avatars/nostalgia_ch-e24d2db3.webp",
+      "contact": "",
+      "about": "",
+      "featured": [],
+      "playlists": [],
+      "links": [
+        {
+          "label": "ลิงก์",
+          "url": "https://discord.com/invite/buzmTrRkew"
+        },
+        {
+          "label": "ลิงก์",
+          "url": "https://www.tiktok.com/@nostalgia_ch"
+        }
+      ],
+      "schedule": []
     }
   ]
 };
