@@ -9,9 +9,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <!-- Pixelify Sans = ตัวอังกฤษแบบพิกเซล, Kanit = ภาษาไทย (ฟอนต์พิกเซลไม่มีตัวไทย) -->
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Kanit:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261204e">
-<script src="data.js?v=20261204e"></script>
-<script src="site.js?v=20261204e"></script>
+<link rel="stylesheet" href="style.css?v=20261204f">
+<script src="data.js?v=20261204f"></script>
+<script src="site.js?v=20261204f"></script>
 </head>
 <body>
 
@@ -385,6 +385,8 @@
       paintHeart(f.src);
       $("viewer").showModal();
     };
+    // กรอบน่ารักสุ่มตามชื่อไฟล์ รูปเดิมได้กรอบเดิมทุกครั้ง (ทุกที่ทั้งแกลเลอรี แถบเลื่อน แท่นรางวัล)
+    const frameCls = src => { let h = 0; for (const c of src) h = (h * 31 + c.charCodeAt(0)) | 0; return "frame f" + (Math.abs(h) % 8); };
     const showFanart = (list, gallery = "gallery", empty = "fanart-empty") => {
       $(empty).hidden = list.length > 0;
       // หัวใจเยอะสุดขึ้นก่อน (เท่ากัน = ลำดับเดิม คือรูปใหม่ก่อน) เรียงตอนโหลดหน้าเท่านั้น กดแล้วรูปไม่กระโดดหนี
@@ -392,7 +394,7 @@
       $(gallery).replaceChildren(...list.map(f => {
         const cap = f.artist ? "วาดโดย " + f.artist : "";
         return el("figure", {},
-          el("button", { type: "button", className: "frame", ariaLabel: "ดูรูปใหญ่ " + cap, onclick: () => openViewer(f) },
+          el("button", { type: "button", className: frameCls(f.src), ariaLabel: "ดูรูปใหญ่ " + cap, onclick: () => openViewer(f) },
             el("img", { src: f.src, alt: cap, loading: "lazy" })),
           el("figcaption", {}, el("span", { textContent: cap }), heart(f)));
       }));
@@ -428,7 +430,7 @@
       const when = f => Date.parse(f.added) || 0; // รูปที่ใส่เองในหลังบ้านไม่มีวันที่ = ไปท้ายแถว
       const pick = [...joe, ...earth].sort((a, b) => when(b) - when(a)).slice(0, 40);
       if (!pick.length) return;
-      const tile = (f, hidden) => el("button", { type: "button", className: "frame", tabIndex: hidden ? -1 : 0,
+      const tile = (f, hidden) => el("button", { type: "button", className: frameCls(f.src), tabIndex: hidden ? -1 : 0,
         ariaLabel: f.artist ? "ดูรูปใหญ่ วาดโดย " + f.artist : "ดูรูปใหญ่", onclick: () => openViewer(f) },
         el("img", { src: f.src, alt: "", loading: "lazy" }));
       const NEW_MS = 3 * 864e5; // ขึ้นเว็บไม่เกิน 3 วัน = ติดป้าย "ใหม่"

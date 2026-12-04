@@ -277,6 +277,26 @@ body.day .welcome > p { color:#1d3557; text-shadow:none; }
   transition:transform .15s cubic-bezier(.3,1.4,.6,1);
 }
 .frame:hover { transform:translateY(-4px) rotate(-1deg); }
+/* กรอบน่ารัก 8 แบบ (สุ่มตามรูปใน index.html: frameCls) + สติกเกอร์มุมซ้ายล่าง */
+.frame { position:relative; }
+.frame::after { position:absolute; left:-10px; bottom:-10px; font-size:1.8rem; line-height:1; transform:rotate(-12deg);
+  filter:drop-shadow(2px 2px 0 #000); pointer-events:none; }
+.frame.f0::after { content:"🌼"; }
+.frame.f1 { background:repeating-linear-gradient(45deg, #ff9ec7 0 8px, #fff 8px 16px); border-color:#b8326e; }
+.frame.f1::after { content:"🎀"; }
+.frame.f2 { background:radial-gradient(#fff 25%, transparent 28%) 0 0/12px 12px, #7fdcb6; border-color:#2e7d5b; }
+.frame.f2::after { content:"🍀"; }
+.frame.f3 { background:conic-gradient(#c9b3ff 25%, #efe6ff 0 50%, #c9b3ff 0 75%, #efe6ff 0) 0 0/12px 12px; border-color:#5b3fa0; }
+.frame.f3::after { content:"⭐"; }
+.frame.f4 { background:linear-gradient(135deg, #fff1a8, #f6b93b 40%, #ffe27a 60%, #e09a1a); border-color:#8a5a00; }
+.frame.f4::after { content:"👑"; }
+.frame.f5 { background:radial-gradient(#fff 32%, transparent 35%) 0 0/16px 16px, #8fd3ff; border-color:#2a6fa8; }
+.frame.f5::after { content:"☁️"; }
+.frame.f6 { background:radial-gradient(#ff5c82 28%, transparent 31%) 0 0/14px 14px, #ffe3ea; border-color:#c2185b; }
+.frame.f6::after { content:"🍓"; }
+.frame.f7 { background:repeating-linear-gradient(135deg, #c9f6ff 0 6px, #7fe0f0 6px 12px); border-color:#1b8aa0; }
+.frame.f7::after { content:"💎"; }
+.strip .frame::after { font-size:1.2rem; left:-6px; bottom:-6px; }
 .frame img { width:100%; height:100%; object-fit:cover; display:block; border:3px solid #111; background:#222; }
 /* แถบแฟนอาร์ตหน้าแรก: เลื่อนวนไปเรื่อย ๆ ชี้/โฟกัสแล้วหยุด */
 .strip { margin:36px -16px 0; padding:8px 0 14px; overflow:hidden;
