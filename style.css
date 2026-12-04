@@ -609,6 +609,11 @@ body.day .horizon::after { background:#4c8a2f; }
 .sponsor-row { display:flex; flex-wrap:wrap; justify-content:center; gap:18px; margin-bottom:20px; }
 .shop-card.mini { flex:0 1 220px; min-width:0; padding:8px; text-decoration:none; transition:transform .15s; }
 .shop-card.mini:hover { transform:translateY(-4px); }
+/* หน้าต่างข้อมูลร้าน (กดการ์ดร้านหน้าแรก) */
+.shop-info { width:min(92vw, 560px); }
+.shop-info .shop-card { text-align:left; margin-bottom:10px; }
+.shop-info .shop-card p { font-weight:400; max-height:40vh; overflow:auto; }
+.shop-info .shop-pics img { max-height:none; margin:0; }
 .shop-card.mini h2 { margin:8px 0 2px; font-size:1.05rem; text-align:center; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 @media (max-width:600px) { .shop-card.mini { flex-basis:calc(50% - 9px); } }
 

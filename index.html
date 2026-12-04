@@ -208,6 +208,8 @@
       </div>
     </form>
   </dialog>
+  <!-- ข้อมูลร้าน: กดการ์ดร้านค้าผู้สนับสนุนหน้าแรก -->
+  <dialog class="viewer shop-info" id="shop-info" aria-label="ข้อมูลร้าน"><div id="shop-info-body"></div><form method="dialog"><button class="mc">✖ ปิด</button></form></dialog>
   <dialog class="viewer" id="viewer"><img id="viewer-img" alt=""><p id="viewer-cap"></p><button type="button" class="heart" id="viewer-heart" title="กดหัวใจให้รูปนี้">♥ <span>0</span></button><form method="dialog"><button class="mc">✖ ปิด</button></form></dialog>
 </main>
 <!-- ขอบฟ้าแบบมายคราฟ: เนินเขาเหลี่ยม + ต้นไม้พิกเซล 2 ชั้น (ไกล/ใกล้) ก่อนพื้นหญ้าท้ายเว็บ -->
@@ -745,17 +747,21 @@
       const home = shops.map(s => [Math.random(), s]).sort((a, b) => a[0] - b[0]).slice(0, 4).map(([, s]) => s);
       $("sponsor-row").replaceChildren(...home.map(s => {
         const url = (Array.isArray(s.links) ? s.links : []).find(l => /^https:\/\//i.test(l?.url ?? ""))?.url;
-        return el("a", { className: "shop-card mini", href: url ?? "#shops", ...(url && { target: "_blank", rel: "noopener nofollow" }), title: s.desc ?? "" },
+        // กด = เปิดหน้าต่างข้อมูลร้าน (รูปทั้งหมด รายละเอียด ลิงก์) แทนการเด้งไปลิงก์ร้านเลย
+        return el("a", { className: "shop-card mini", href: "#shops", title: "ดูข้อมูลร้าน " + s.name,
+          onclick: e => { e.preventDefault(); $("shop-info-body").replaceChildren(shopCard(s)); $("shop-info").showModal(); } },
           el("img", { src: pics(s)[0], alt: "", loading: "lazy" }), el("h2", { textContent: s.name }));
       }));
       $("sponsors").hidden = !home.length;
-      $("shop-list").replaceChildren(...shops.map(s => el("article", { className: "shop-card" },
+      const shopCard = s => el("article", { className: "shop-card" },
         shopPics(pics(s), s.name),
         el("h2", { textContent: s.name }),
         el("p", { textContent: s.desc ?? "" }),
         el("div", { className: "shop-links" }, ...(Array.isArray(s.links) ? s.links : []).filter(l => /^https:\/\//i.test(l?.url ?? ""))
-          .map(l => el("a", { className: "mc green", href: l.url, target: "_blank", rel: "noopener nofollow", textContent: l.label || "ไปที่ร้าน" }))))));
+          .map(l => el("a", { className: "mc green", href: l.url, target: "_blank", rel: "noopener nofollow", textContent: l.label || "ไปที่ร้าน" }))));
+      $("shop-list").replaceChildren(...shops.map(shopCard));
     });
+    $("shop-info").onclick = e => { if (e.target === $("shop-info")) $("shop-info").close(); };
     // หลายรูป: เลื่อนดูได้ (มือถือปัด / คอมกดที่รูป = รูปถัดไป)
     function shopPics(srcs, name) {
       const box = el("div", { className: "shop-pics", title: srcs.length > 1 ? "กดดูรูปถัดไป" : "" },
