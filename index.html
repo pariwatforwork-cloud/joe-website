@@ -49,6 +49,7 @@
         <a class="mc" href="#discords" id="discord-btn" hidden>Discord<small>ดูเซิร์ฟเวอร์</small></a>
         <button class="mc" type="button" id="apply-btn">เพิ่มช่องยูทูป<small>สมัครเอาช่องมาลงเว็บ</small></button>
         <a class="mc" href="#shops">ร้านค้า<small>โปรโมทร้าน</small></a>
+        <button class="mc red" type="button" id="quit-btn">ออกจากเว็บ<small>ปิดหน้านี้</small></button>
       </div>
       <div class="menu-links" id="menu-links"></div>
     </div>
@@ -787,6 +788,16 @@
       $("logo-track").style.animationDuration = half.length * 4 + "s";
       $("logos").hidden = false;
     });
+    // ---- ปุ่มออกจากเว็บ: จอลาก่อนแบบมายคราฟ แล้วปิดแท็บ (เบราว์เซอร์ไม่ยอมให้ปิด = กลับเว็บที่มา หรือไป YouTube) ----
+    $("quit-btn").onclick = () => {
+      const bye = el("div", { className: "bye", role: "status" }, el("h2", { textContent: "บ๊ายบาย 👋" }), el("p", { textContent: "ไว้แวะมาใหม่นะ!" }));
+      document.body.append(bye);
+      setTimeout(() => {
+        window.close();
+        let ref = ""; try { ref = new URL(document.referrer).origin !== location.origin ? document.referrer : ""; } catch {}
+        setTimeout(() => location.assign(ref || "https://www.youtube.com/"), 200); // ยังไม่ปิด = แท็บนี้เปิดเองโดยคน
+      }, 1400);
+    };
     const shMsg = (t, ok) => { $("sh-msg").textContent = t; $("sh-msg").classList.toggle("ok", !!ok); };
     // ร้านของฉัน: แก้ไขได้ทั้งร้านที่รอตรวจ (เขียนทับเลย) และร้านที่ขึ้นเว็บแล้ว (ฉบับแก้รอแอดมินตรวจ)
     let liveShops = [], shEdit = null;

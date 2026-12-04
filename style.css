@@ -622,3 +622,11 @@ body.day .horizon::after { background:#4c8a2f; }
 @media (prefers-reduced-motion: reduce) { .logo-track, .logo-tile { animation:none; } }
 @media (max-width:600px) { .logo-tile { width:120px; } .logo-tile img { height:70px; } }
 .sp-logo { object-fit:contain !important; background:#ddd !important; }
+/* จอลาก่อน (ปุ่มออกจากเว็บ): มืดลงแบบโหลดโลกในมายคราฟ */
+.bye { position:fixed; inset:0; z-index:9999; display:grid; place-content:center; text-align:center; color:#fff;
+  background:#0a0a14 url(textures/dirt.svg) 0 0/64px; background-blend-mode:multiply; animation:bye-in .5s ease-out both; }
+.bye h2 { margin:0; font-size:clamp(2rem, 8vw, 4rem); color:#ffd84a; text-shadow:4px 4px 0 #000; animation:bye-pop .6s .2s cubic-bezier(.3,1.6,.5,1) both; }
+.bye p { margin:8px 0 0; font:700 1.2rem "Kanit",system-ui,sans-serif; text-shadow:2px 2px 0 #000; animation:bye-in .4s .5s both; }
+@keyframes bye-in { from { opacity:0; } }
+@keyframes bye-pop { from { transform:scale(.3); opacity:0; } }
+@media (prefers-reduced-motion: reduce) { .bye, .bye h2, .bye p { animation:none; } }
