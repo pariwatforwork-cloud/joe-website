@@ -11,9 +11,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <!-- Pixelify Sans = ตัวอังกฤษแบบพิกเซล, Kanit = ภาษาไทย (ฟอนต์พิกเซลไม่มีตัวไทย) -->
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Kanit:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261204t">
-<script src="data.js?v=20261204t"></script>
-<script src="site.js?v=20261204t"></script>
+<link rel="stylesheet" href="style.css?v=20261204v">
+<script src="data.js?v=20261204v"></script>
+<script src="site.js?v=20261204v"></script>
 </head>
 <body>
 
@@ -186,10 +186,13 @@
     const url = "https://www.youtube.com/" + c.handle;
     const slug = c.handle.slice(1);
     const rest = c.id.slice(2);
+    // ติ๊กถูกสีฟ้า = ช่องที่แอดมินยืนยันแล้ว (กดปุ่มในหลังบ้าน)
+    // ซ่อนไว้ก่อน แล้วโชว์เมื่อ verified.json บอกว่าช่องนี้ยืนยันแล้ว
+    const tick = () => { const t = el("span", { className: "verified", title: "ช่องที่ยืนยันแล้ว", ariaLabel: "ยืนยันแล้ว", textContent: "✔", hidden: true }); t.dataset.handle = c.handle; return t; };
     const slot = el("a", { href: "#" + slug, className: "slot", title: c.name },
-      el("img", { src: c.avatar, alt: "" }), el("span", { textContent: c.name }));
+      el("img", { src: c.avatar, alt: "" }), el("span", {}, c.name, tick()));
     const pick = el("a", { href: "#" + slug, className: "channel" },
-      avatar(c.avatar, ""), el("strong", { textContent: c.name }),
+      avatar(c.avatar, ""), el("strong", {}, c.name, tick()),
       el("small", { textContent: c.tagline }), el("span", { textContent: "▶ เข้าช่องนี้" }));
     $("catalog-grid").append(slot);
     $("pick").append(pick);
@@ -208,7 +211,7 @@
     const sec = el("section", { className: "channel", id: slug, hidden: true },
       el("div", { className: "head" },
         avatar(c.avatar, c.name),
-        el("div", {}, el("h1", { textContent: c.name }), el("p", { textContent: c.tagline })),
+        el("div", {}, el("h1", {}, c.name, tick()), el("p", { textContent: c.tagline })),
         el("div", { className: "row", style: "margin-left:auto" },
           el("button", { className: "mc", type: "button", textContent: "🔗 แชร์", onclick: () => share(c) }),
           el("a", { className: "btn", href: url + "?sub_confirmation=1", target: "_blank", rel: "noopener", textContent: "▶ Subscribe" }))),
@@ -599,6 +602,11 @@
     if (names) document.title = names;
     $("year").textContent = new Date().getFullYear();
     route();
+    // ติ๊กถูกสีฟ้า: รายชื่อ handle ใน verified.json (แอดมินกดปุ่มยืนยันในหลังบ้าน)
+    fetch("verified.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : []).catch(() => []).then(list => {
+      const on = new Set(Array.isArray(list) ? list : []);
+      for (const t of document.querySelectorAll(".verified[data-handle]")) t.hidden = !on.has(t.dataset.handle);
+    });
   }
   // กันขโมยรูปแบบง่าย ๆ: ปิดคลิกขวา/ลากรูปแฟนอาร์ต (คนตั้งใจจริงยังแคปจอได้ แต่กันการเซฟเล่น ๆ)
   for (const ev of ["contextmenu", "dragstart"])

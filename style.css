@@ -476,3 +476,9 @@ body.day .welcome > p { color:#1d3557; text-shadow:none; }
 @media (prefers-reduced-motion: reduce) { .slot { transition:none; } .slot:hover { transform:none; } }
 /* กันกดค้างเซฟรูปบนมือถือ (iOS) */
 .gallery img, .strip img, .frame img { -webkit-touch-callout:none; -webkit-user-drag:none; user-select:none; }
+/* ติ๊กถูกสีฟ้า (ช่องที่ยืนยันแล้ว) แบบ YouTube */
+.verified { display:inline-grid; place-items:center; width:1.05em; height:1.05em; margin-left:.3em; border-radius:50%;
+  background:#3ea6ff; color:#fff; font-size:.7em; line-height:1; vertical-align:.12em; text-shadow:none; flex:none; }
+.verify-btn[aria-pressed="true"] { background:#3ea6ff; color:#fff; }
+.verified[hidden] { display:none; }
+.pick .verified { padding:0; border:0; box-shadow:none; background:#3ea6ff; font-weight:400; }

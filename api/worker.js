@@ -140,7 +140,7 @@ async function authCallback(request, env, url) {
 
 // แอดมินที่ล็อกอินด้วย Discord ไม่มี GitHub token ในมือ: API เขียน repo ให้แทน เฉพาะไฟล์แฟนอาร์ต/เพลงเท่านั้น
 // เฉพาะไฟล์รูปใน fanart/ และไฟล์เสียงใน music/ (กันใครได้ session แอดมินไปแล้วอัปไฟล์ .html/.js มาหลอกคนบนโดเมนเรา)
-const GH_PATH = /^(fanart\.json|fanart-earth\.json|music\.json|fanart\/[\w.\-]+\.(png|jpe?g|gif|webp)|music\/[\w.\-]+\.(mp3|m4a|ogg|wav))$/i;
+const GH_PATH = /^(fanart\.json|fanart-earth\.json|music\.json|verified\.json|fanart\/[\w.\-]+\.(png|jpe?g|gif|webp)|music\/[\w.\-]+\.(mp3|m4a|ogg|wav))$/i;
 async function ghProxy(request, env, path, allow) {
   if (!GH_PATH.test(path) || !["GET", "PUT", "DELETE"].includes(request.method)) return json({ error: "ไม่อนุญาต" }, 403, allow);
   if (Number(request.headers.get("Content-Length") ?? 0) > 30e6) return json({ error: "ไฟล์ใหญ่เกินไป" }, 413, allow);

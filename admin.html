@@ -10,9 +10,9 @@
 <meta name="robots" content="noindex">
 <title>หลังบ้าน</title>
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Kanit:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261204t">
-<script src="data.js?v=20261204t"></script>
-<script src="site.js?v=20261204t"></script>
+<link rel="stylesheet" href="style.css?v=20261204v">
+<script src="data.js?v=20261204v"></script>
+<script src="site.js?v=20261204v"></script>
 </head>
 <body>
 <nav><a href="index.html" target="_blank" rel="noopener">👀 ดูหน้าเว็บ</a></nav>
@@ -150,10 +150,36 @@
     el("label", {}, label, hint ? el("small", { textContent: hint }) : "",
       el(multi ? "textarea" : "input", { name, value: value ?? "" }));
 
+  // ปุ่มยืนยันช่อง (ติ๊กถูกสีฟ้า): บันทึกลง verified.json บน GitHub ทันที ไม่ต้องดาวน์โหลด data.js
+  const verifyRefresh = []; // โหลดสถานะปุ่มยืนยันหลังเชื่อมต่อแล้ว (ก่อนนั้นยังอ่าน GitHub ไม่ได้)
+  const verifyBtn = h => {
+    const b = el("button", { className: "mc verify-btn", type: "button", ariaPressed: "false", textContent: "☐ ยืนยันช่อง" });
+    const paint = on => { b.ariaPressed = String(on); b.textContent = on ? "✔ ยืนยันแล้ว" : "☐ ยืนยันช่อง"; };
+    const read = async () => { const f = await gh("GET", "verified.json").catch(() => null); return { list: f ? JSON.parse(fromB64(f.content)) : [], sha: f?.sha }; };
+    const refresh = () => read().then(({ list }) => paint(list.includes(h))).catch(() => {});
+    verifyRefresh.push(refresh); refresh();
+    b.onclick = async () => {
+      b.disabled = true;
+      try {
+        const { list, sha } = await read(); // อ่านล่าสุดก่อนเสมอ เผื่อแอดมินอีกคนเพิ่งกด
+        const on = !list.includes(h);
+        const next = on ? [...list, h] : list.filter(x => x !== h);
+        await gh("PUT", "verified.json", { message: (on ? "หลังบ้าน: ยืนยันช่อง " : "หลังบ้าน: ยกเลิกยืนยันช่อง ") + h, sha,
+          content: toB64(JSON.stringify(next) + "
+") });
+        paint(on); toast(on ? "ยืนยันช่องแล้ว ✔ (เว็บอัปเดตภายใน ~1 นาที)" : "ยกเลิกยืนยันแล้ว");
+      } catch (err) { toast("ไม่สำเร็จ: " + err.message); }
+      b.disabled = false;
+    };
+    return b;
+  };
+
   const channelForm = (c = {}) => {
     const box = el("section", { className: "channel form" },
       el("div", { className: "row" },
         el("h2", { textContent: c.name || "ช่องใหม่", style: "margin:0" }),
+        // ปุ่มยืนยันช่อง: กด = สลับติ๊กถูกสีฟ้าบนหน้าเว็บ (มีผลหลังกดบันทึก)
+        c.handle ? verifyBtn(c.handle) : "",
         el("button", { className: "mc red", type: "button", textContent: "🗑️ ลบช่องนี้", style: "margin-left:auto",
           onclick: () => confirm("ลบช่องนี้ออกจากเว็บ? (ยังไม่หายจริงจนกว่าจะกดบันทึก)") && box.remove() })),
       field("ชื่อช่อง *", "name", c.name),
@@ -290,6 +316,7 @@
     try {
       showFanAdmin((await readFanList()).list); $("gh-token").value = ""; $("gh-token").placeholder = "✅ เชื่อมต่อแล้ว";
       setLinked(true);
+      verifyRefresh.forEach(f => f());
       await showMusicNow();
     } catch (err) { $("gh-error").textContent = err.message; setLinked(false); }
   };
