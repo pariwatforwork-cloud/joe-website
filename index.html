@@ -598,16 +598,16 @@
       $("daily-frame").replaceChildren(tile(daily));
       $("daily-by").replaceChildren(by(daily), " ", heart(daily));
       $("daily").hidden = false;
-      // มีคนกดหัวใจแล้ว = หน้าแรกโชว์แท่นรางวัล 3 อันดับหัวใจเยอะสุดแทนรูปประจำวัน (เท่ากัน = รูปใหม่กว่าชนะ)
+      // มีคนกดหัวใจแล้ว = หน้าแรกโชว์แท่นรางวัล 5 อันดับหัวใจเยอะสุดแทนรูปประจำวัน (เท่ากัน = รูปใหม่กว่าชนะ)
       likesLoaded.then(() => {
         const top = all.filter(f => likes.counts[f.src] > 0)
-          .sort((a, b) => likes.counts[b.src] - likes.counts[a.src]).slice(0, 3);
+          .sort((a, b) => likes.counts[b.src] - likes.counts[a.src]).slice(0, 5);
         if (!top.length) return;
         $("daily-title").textContent = "🏆 แฟนอาร์ตยอดนิยม";
         $("daily").classList.add("has-podium");
         $("daily-frame").replaceChildren(el("div", { className: "podium" }, ...top.map((f, i) =>
           el("div", { className: "podium-card rank" + (i + 1) },
-            el("b", { className: "medal", textContent: ["🥇", "🥈", "🥉"][i], title: "อันดับ " + (i + 1) }),
+            el("b", { className: i < 3 ? "medal" : "medal rank-num", textContent: ["🥇", "🥈", "🥉"][i] ?? String(i + 1), title: "อันดับ " + (i + 1) }),
             tile(f),
             el("p", { className: "podium-by" }, by(f), " ", heart(f))))));
         $("daily-by").replaceChildren();
