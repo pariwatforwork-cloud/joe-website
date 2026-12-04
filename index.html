@@ -16,6 +16,8 @@
 <script src="site.js?v=20261205e"></script>
 </head>
 <body>
+<!-- สปอนเซอร์: โลโก้จาก sponsors.json (หลังบ้านอัปเอง) ลอยไปมาเป็นพื้นหลังทั้งเว็บ -->
+<div class="logo-bg" id="logo-bg" aria-hidden="true"></div>
 
 <div class="announce" id="announce" hidden></div>
 <nav id="nav" hidden>
@@ -60,11 +62,6 @@
       <h2 class="daily-title" id="daily-title">แฟนอาร์ตประจำวัน</h2>
       <div id="daily-frame"></div>
       <p class="daily-by" id="daily-by"></p>
-    </div>
-    <!-- สปอนเซอร์: โลโก้จาก sponsors.json (หลังบ้านอัปเอง) เลื่อนวนไปเรื่อย ๆ ชี้ = หยุด + โลโก้เด้งขึ้น -->
-    <div class="logos" id="logos" hidden>
-      <h2 class="daily-title">สปอนเซอร์</h2>
-      <div class="logo-strip"><div class="logo-track" id="logo-track"></div></div>
     </div>
     <!-- ร้านผู้สนับสนุน: สุ่มร้านจาก shops.json มาโชว์หน้าแรก (ไม่มีร้าน = ซ่อน) กด = ไปลิงก์แรกของร้าน -->
     <div class="sponsors" id="sponsors" hidden>
@@ -771,22 +768,21 @@
     fetch("sponsors.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : []).catch(() => []).then(list => {
       const logos = (Array.isArray(list) ? list : []).filter(x => /^sponsors\/[\w.\-]+\.(png|jpe?g|gif|webp)$/i.test(x?.src ?? "")).slice(0, 50);
       if (!logos.length) return;
-      const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-      // ครึ่งละอย่างน้อย 8 โลโก้ (โลโก้น้อย = วนซ้ำ) ให้เลื่อนต่อกันไม่มีช่องว่าง
-      const half = still ? logos : Array.from({ length: Math.ceil(8 / logos.length) * logos.length }, (_, i) => logos[i % logos.length]);
-      const tiles = [...half, ...(still ? [] : half)].map((x, i) => {
-        const url = /^https:\/\/\S+$/i.test(x.url ?? "") ? x.url : "";
-        const name = String(x.name ?? "").slice(0, 60);
-        const t = el(url ? "a" : "div", { className: "logo-tile", title: name, ...(url && { href: url, target: "_blank", rel: "noopener nofollow" }) },
-          el("img", { src: x.src, alt: name, loading: "lazy" }), el("span", { textContent: name }));
-        t.style.animationDelay = (i % 6) * -0.4 + "s"; // เด้งไม่พร้อมกัน
-        if (i >= logos.length) { t.setAttribute("aria-hidden", "true"); t.tabIndex = -1; }
-        return t;
-      });
-      $("logo-track").classList.toggle("still", still);
-      $("logo-track").replaceChildren(...tiles);
-      $("logo-track").style.animationDuration = half.length * 4 + "s";
-      $("logos").hidden = false;
+      // โลโก้ลอยไปมาเป็นพื้นหลังทั้งเว็บ (กดไม่ได้ เป็นแค่ฉากหลัง) อย่างน้อย 10 ตัว โลโก้น้อย = วนซ้ำ
+      // วางเป็นตาราง 5 คอลัมน์ + สุ่มเลื่อนในช่อง จะได้กระจายทั่วจอ ไม่กองกัน
+      const n = Math.max(10, logos.length);
+      $("logo-bg").replaceChildren(...Array.from({ length: n }, (_, i) => {
+        const r = (a, b) => a + Math.random() * (b - a);
+        const img = el("img", { src: logos[i % logos.length].src, alt: "", loading: "lazy" });
+        const col = i % 5, row = Math.floor(i / 5), rows = Math.ceil(n / 5);
+        Object.assign(img.style, {
+          left: (col * 20 + r(2, 12)) + "%", top: ((row + r(.1, .7)) / rows * 100) + "%", width: r(60, 110) + "px",
+          animationDuration: r(14, 26) + "s", animationDelay: -r(0, 26) + "s",
+        });
+        img.style.setProperty("--dx", r(-80, 80) + "px"); img.style.setProperty("--dy", r(-60, 60) + "px");
+        img.style.setProperty("--rot", r(-20, 20) + "deg");
+        return img;
+      }));
     });
     // ---- ปุ่มออกจากเว็บ: จอลาก่อนแบบมายคราฟ แล้วปิดแท็บ (เบราว์เซอร์ไม่ยอมให้ปิด = กลับเว็บที่มา หรือไป YouTube) ----
     $("quit-btn").onclick = () => {
