@@ -9,9 +9,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <!-- Pixelify Sans = ตัวอังกฤษแบบพิกเซล, Kanit = ภาษาไทย (ฟอนต์พิกเซลไม่มีตัวไทย) -->
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Kanit:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261204m">
-<script src="data.js?v=20261204m"></script>
-<script src="site.js?v=20261204m"></script>
+<link rel="stylesheet" href="style.css?v=20261204n">
+<script src="data.js?v=20261204n"></script>
+<script src="site.js?v=20261204n"></script>
 </head>
 <body>
 
@@ -465,27 +465,29 @@
       likesLoaded.then(() => { showFanart(joe); showFanart(earth, "gallery-earth", "fanart-earth-empty"); }); // ได้ยอดหัวใจแล้วค่อยเรียงใหม่
       galleries[0].count.textContent = joe.length + " รูป";
       galleries[1].count.textContent = earth.length + " รูป";
-      // แถบหน้าแรก: แฟนอาร์ตใหม่ล่าสุด 40 รูปจากทั้งสองแกลเลอรี ใส่ซ้ำ 2 รอบให้เลื่อนวนได้ไม่สะดุด
-      const when = f => Date.parse(f.added) || 0; // รูปที่ใส่เองในหลังบ้านไม่มีวันที่ = ไปท้ายแถว
-      const pick = [...joe, ...earth].sort((a, b) => when(b) - when(a)).slice(0, 40);
-      if (!pick.length) return;
+      // แถบหน้าแรก: เฉพาะแฟนอาร์ตที่ขึ้นเว็บ "วันนี้" (เวลาไทย) ทุกรูปติดป้ายใหม่ ไม่มีรูปวันนี้ = ซ่อนแถบ ใส่ซ้ำ 2 รอบให้เลื่อนวนได้ไม่สะดุด
+      const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" });
+      const day = f => Date.parse(f.added) ? new Date(f.added).toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" }) : "";
+      const when = f => Date.parse(f.added) || 0;
+      const pick = [...joe, ...earth].filter(f => day(f) === today).sort((a, b) => when(b) - when(a)).slice(0, 40);
       const tile = (f, hidden) => el("button", { type: "button", className: frameCls(f.src), tabIndex: hidden ? -1 : 0,
         ariaLabel: f.artist ? "ดูรูปใหญ่ วาดโดย " + f.artist : "ดูรูปใหญ่", onclick: () => openViewer(f) },
         el("img", { src: f.src, alt: "", loading: "lazy" }));
-      const NEW_MS = 3 * 864e5; // ขึ้นเว็บไม่เกิน 3 วัน = ติดป้าย "ใหม่"
       const stripTile = (f, hidden) => {
         const t = tile(f, hidden);
-        if (Date.now() - when(f) < NEW_MS) t.append(el("b", { className: "new-badge", textContent: "ใหม่!" }));
+        t.append(el("b", { className: "new-badge", textContent: "ใหม่!" }));
         return t;
       };
-      const copy = pick.map(f => stripTile(f, true));
+      const still = pick.length < 7; // รูปน้อยเลื่อนวนแล้วมีช่องโหว่ = วางนิ่งตรงกลางแทน
+      const copy = still ? [] : pick.map(f => stripTile(f, true));
       copy.forEach(b => b.setAttribute("aria-hidden", "true")); // รอบที่ 2 มีไว้ให้ภาพต่อเนื่องเท่านั้น
+      $("strip-track").classList.toggle("still", still);
       $("strip-track").replaceChildren(...pick.map(f => stripTile(f)), ...copy);
       $("strip-track").style.animationDuration = pick.length * 3 + "s";
-      $("strip").hidden = false;
+      $("strip").hidden = !pick.length;
       // แฟนอาร์ตประจำวัน: เอาวันที่ (เวลาไทย) มาแปลงเป็นเลขแล้วเลือกรูป คนทั้งเว็บจึงเห็นรูปเดียวกัน
       const all = [...joe.map(f => ({ ...f, who: "โจ้" })), ...earth.map(f => ({ ...f, who: "เอิร์ธ" }))];
-      const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" });
+      if (!all.length) return;
       let h = 2166136261;
       for (const ch of today) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
       const by = f => (f.artist ? "วาดโดย " + f.artist : "ไม่ทราบชื่อคนวาด") + " · แฟนอาร์ต" + f.who;
