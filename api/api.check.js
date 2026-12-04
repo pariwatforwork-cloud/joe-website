@@ -39,5 +39,26 @@ const id = () => crypto.randomUUID();
   const pre = await fetch(API + "/like", { method: "OPTIONS", headers: { Origin: "http://localhost:8642", "Access-Control-Request-Method": "POST" } });
   assert.equal(pre.status, 204);
   assert.equal(pre.headers.get("access-control-allow-origin"), "http://localhost:8642");
+  // ส่งแฟนอาร์ต (รันกับเครื่องตัวเองเท่านั้น ไม่งั้นรูปทดสอบไปค้างในคิวจริง)
+  if (/127\.0\.0\.1|localhost/.test(API)) {
+    const png = Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000000" + "1f15c4890000000d49444154789c6360000002000154a24f5d0000000049454e44ae426082", "hex");
+    const up = (file, artist = "ทดสอบ", gallery = "fanart.json", origin = O.Origin) => {
+      const fd = new FormData();
+      if (file) fd.append("file", new Blob([file]), "a.png");
+      fd.append("artist", artist); fd.append("gallery", gallery);
+      return fetch(API + "/upload", { method: "POST", body: fd, headers: { Origin: origin } });
+    };
+    assert.equal((await up(png, "x", "fanart.json", "https://evil.example")).status, 403);
+    assert.equal((await up(Buffer.from("<svg/>"))).status, 415); // ไม่ใช่รูปจริง
+    assert.equal((await up(png, "")).status, 400); // ไม่ใส่ชื่อ
+    assert.equal((await up(png, "x", "hack.json")).status, 400); // แกลเลอรีมั่ว
+    assert.equal((await up(Buffer.alloc(1500 * 1024))).status, 413);
+    let codes = [];
+    for (let i = 0; i < 7; i++) codes.push((await up(png)).status);
+    assert.ok(codes.includes(200) && codes.at(-1) === 429, "ส่งเกินชั่วโมงละ 5 ต้องโดนบล็อก: " + codes);
+    // หลังบ้าน: ไม่มี token / token ปลอม = เข้าไม่ได้
+    assert.equal((await fetch(API + "/uploads")).status, 401);
+    assert.equal((await fetch(API + "/uploads", { headers: { Authorization: "Bearer nope" } })).status, 401);
+  }
   console.log("API OK", { src, views: v3 });
 })().catch((e) => { console.error(e); process.exit(1); });

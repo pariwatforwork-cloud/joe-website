@@ -9,9 +9,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <!-- Pixelify Sans = ตัวอังกฤษแบบพิกเซล, Kanit = ภาษาไทย (ฟอนต์พิกเซลไม่มีตัวไทย) -->
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Kanit:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261204f">
-<script src="data.js?v=20261204f"></script>
-<script src="site.js?v=20261204f"></script>
+<link rel="stylesheet" href="style.css?v=20261204g">
+<script src="data.js?v=20261204g"></script>
+<script src="site.js?v=20261204g"></script>
 </head>
 <body>
 
@@ -61,7 +61,10 @@
   <section class="channel" id="fanart" hidden>
     <div class="head">
       <h1>🎨 แฟนอาร์ตโจ้</h1>
-      <a class="btn" id="fanart-send" target="_blank" rel="noopener" hidden>📤 ส่งแฟนอาร์ตที่ Discord</a>
+      <div class="row" style="margin-left:auto">
+        <button class="btn" type="button" data-upload="fanart.json">⬆️ อัปโหลดแฟนอาร์ต</button>
+        <a class="btn" id="fanart-send" target="_blank" rel="noopener" hidden>📤 ส่งแฟนอาร์ตที่ Discord</a>
+      </div>
     </div>
     <p class="empty" id="fanart-empty" hidden>ยังไม่มีแฟนอาร์ต ส่งผลงานมาเป็นคนแรกได้เลย!</p>
     <div class="gallery" id="gallery"></div>
@@ -69,11 +72,33 @@
   <section class="channel" id="fanart-earth" hidden>
     <div class="head">
       <h1>🎨 แฟนอาร์ตเอิร์ธ</h1>
-      <a class="btn" id="fanart-earth-send" target="_blank" rel="noopener" hidden>📤 ส่งแฟนอาร์ตที่ Discord</a>
+      <div class="row" style="margin-left:auto">
+        <button class="btn" type="button" data-upload="fanart-earth.json">⬆️ อัปโหลดแฟนอาร์ต</button>
+        <a class="btn" id="fanart-earth-send" target="_blank" rel="noopener" hidden>📤 ส่งแฟนอาร์ตที่ Discord</a>
+      </div>
     </div>
     <p class="empty" id="fanart-earth-empty" hidden>ยังไม่มีแฟนอาร์ต ส่งผลงานมาเป็นคนแรกได้เลย!</p>
     <div class="gallery" id="gallery-earth"></div>
   </section>
+  <!-- ส่งแฟนอาร์ตผ่านเว็บ: เข้าคิวให้แอดมินตรวจในหลังบ้านก่อนขึ้นเว็บ -->
+  <dialog class="viewer upload" id="upload">
+    <form class="form" id="upload-form">
+      <h2>⬆️ อัปโหลดแฟนอาร์ต</h2>
+      <label>รูป <small>png, jpg, gif, webp</small>
+        <input type="file" id="up-file" accept="image/png,image/jpeg,image/gif,image/webp" required></label>
+      <img id="up-preview" alt="ตัวอย่างรูป" hidden>
+      <label>ชื่อคนวาด (username) <input id="up-artist" maxlength="60" required autocomplete="nickname"></label>
+      <label>ลงให้ใคร
+        <select id="up-gallery"><option value="fanart.json">แฟนอาร์ตโจ้</option><option value="fanart-earth.json">แฟนอาร์ตเอิร์ธ</option></select></label>
+      <label class="check"><input type="checkbox" id="up-ok" required> เป็นรูปที่ฉันวาดเอง หรือคนวาดอนุญาตให้ลงแล้ว</label>
+      <p class="up-note">รูปจะขึ้นเว็บหลังแอดมินตรวจแล้ว 💌</p>
+      <p class="error" id="up-msg" role="status"></p>
+      <div class="row">
+        <button class="mc green" type="submit" id="up-send">📤 ส่งรูป</button>
+        <button class="mc" type="button" id="up-close">✖ ปิด</button>
+      </div>
+    </form>
+  </dialog>
   <dialog class="viewer" id="viewer"><img id="viewer-img" alt=""><p id="viewer-cap"></p><button type="button" class="heart" id="viewer-heart" title="กดหัวใจให้รูปนี้">♥ <span>0</span></button><form method="dialog"><button class="mc">✖ ปิด</button></form></dialog>
 </main>
 <footer>
@@ -470,6 +495,49 @@
       });
     });
     $("viewer").onclick = e => { if (e.target === $("viewer")) $("viewer").close(); }; // กดนอกรูป = ปิด
+
+    // ---- อัปโหลดแฟนอาร์ตผ่านเว็บ ----
+    // ย่อรูปในเบราว์เซอร์ก่อนส่ง (ด้านยาวสุด 1600px) ไฟล์เล็ก ส่งไว และตัดข้อมูลแฝงในรูป (เช่น พิกัด GPS) ทิ้งไปด้วย
+    const shrink = async file => {
+      const img = await createImageBitmap(file).catch(() => { throw new Error("เปิดรูปนี้ไม่ได้ ลองไฟล์อื่นนะ"); });
+      for (const [side, q] of [[1600, .88], [1600, .75], [1200, .7], [900, .65]]) {
+        const k = Math.min(1, side / Math.max(img.width, img.height));
+        const c = Object.assign(document.createElement("canvas"), { width: Math.round(img.width * k), height: Math.round(img.height * k) });
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        let blob = await new Promise(r => c.toBlob(r, "image/webp", q));
+        if (blob?.type !== "image/webp") blob = await new Promise(r => c.toBlob(r, "image/jpeg", q)); // Safari เก่าทำ webp ไม่ได้
+        if (blob && blob.size <= 1300 * 1024) return blob;
+      }
+      throw new Error("รูปใหญ่เกินไป");
+    };
+    const upMsg = (t, ok) => { $("up-msg").textContent = t; $("up-msg").classList.toggle("ok", !!ok); };
+    for (const b of document.querySelectorAll("[data-upload]")) b.onclick = () => {
+      $("up-gallery").value = b.dataset.upload; upMsg(""); $("upload").showModal();
+    };
+    $("up-close").onclick = () => $("upload").close();
+    $("up-file").onchange = () => {
+      const f = $("up-file").files[0];
+      URL.revokeObjectURL($("up-preview").src);
+      Object.assign($("up-preview"), f ? { src: URL.createObjectURL(f), hidden: false } : { hidden: true });
+    };
+    $("upload-form").onsubmit = async e => {
+      e.preventDefault();
+      $("up-send").disabled = true; upMsg("กำลังส่ง...");
+      try {
+        const fd = new FormData();
+        fd.append("file", await shrink($("up-file").files[0]));
+        fd.append("artist", $("up-artist").value.trim());
+        fd.append("gallery", $("up-gallery").value);
+        const r = await fetch(API + "/upload", { method: "POST", body: fd });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(d.error || "ส่งไม่สำเร็จ (" + r.status + ")");
+        $("up-file").value = ""; $("up-ok").checked = false; $("up-file").onchange();
+        upMsg("ส่งแล้ว ขอบคุณมาก! 💖 รูปจะขึ้นเว็บหลังแอดมินตรวจ", true);
+      } catch (err) {
+        upMsg(err.message === "Failed to fetch" ? "ต่อเน็ตไม่ได้ ลองใหม่อีกครั้ง" : err.message);
+      }
+      $("up-send").disabled = false;
+    };
     const names = site.channels.map(c => c.name).join(" & ");
     $("foot").textContent = names;
     if (names) document.title = names;
