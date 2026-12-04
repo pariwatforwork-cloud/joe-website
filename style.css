@@ -612,16 +612,15 @@ body.day .horizon::after { background:#4c8a2f; }
 .shop-card.mini h2 { margin:8px 0 2px; font-size:1.05rem; text-align:center; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 @media (max-width:600px) { .shop-card.mini { flex-basis:calc(50% - 9px); } }
 
-/* สปอนเซอร์: โลโก้ลอยไปมาเป็นพื้นหลังทั้งเว็บ (อยู่หลังเนื้อหา กดไม่ได้) จาง ๆ ไม่แย่งสายตา */
+/* สปอนเซอร์: โลโก้ลอยอยู่ที่ว่างซ้าย/ขวาของเนื้อหา (ไม่บังปุ่ม) ชัด ๆ มีแสงขาวรอบ ๆ ให้เห็นบนฟ้ามืด */
 .logo-bg { position:fixed; inset:0; z-index:-1; overflow:hidden; pointer-events:none; }
-.logo-bg img { position:absolute; height:auto; opacity:.28; filter:drop-shadow(3px 3px 0 #0008);
+.logo-bg img { position:absolute; height:auto; opacity:.9; filter:drop-shadow(0 0 10px #ffffff66) drop-shadow(3px 3px 0 #0009);
   animation:logo-float 20s ease-in-out infinite alternate; }
 @keyframes logo-float {
   from { transform:translate(0, 0) rotate(calc(var(--rot) * -1)); }
   50% { transform:translate(calc(var(--dx) * .5), var(--dy)) rotate(0deg); }
   to { transform:translate(var(--dx), calc(var(--dy) * -.5)) rotate(var(--rot)); } }
 @media (prefers-reduced-motion: reduce) { .logo-bg img { animation:none; } }
-@media (max-width:600px) { .logo-bg img { opacity:.2; } }
 .sp-logo { object-fit:contain !important; background:#ddd !important; }
 /* จอลาก่อน (ปุ่มออกจากเว็บ): มืดลงแบบโหลดโลกในมายคราฟ */
 .bye { position:fixed; inset:0; z-index:9999; display:grid; place-content:center; text-align:center; color:#fff;

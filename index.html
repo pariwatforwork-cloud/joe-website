@@ -770,21 +770,44 @@
     fetch("sponsors.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : []).catch(() => []).then(list => {
       const logos = (Array.isArray(list) ? list : []).filter(x => /^sponsors\/[\w.\-]+\.(png|jpe?g|gif|webp)$/i.test(x?.src ?? "")).slice(0, 50);
       if (!logos.length) return;
-      // โลโก้ลอยไปมาเป็นพื้นหลังทั้งเว็บ (กดไม่ได้ เป็นแค่ฉากหลัง) อย่างน้อย 10 ตัว โลโก้น้อย = วนซ้ำ
-      // วางเป็นตาราง 5 คอลัมน์ + สุ่มเลื่อนในช่อง จะได้กระจายทั่วจอ ไม่กองกัน
-      const n = Math.max(10, logos.length);
-      $("logo-bg").replaceChildren(...Array.from({ length: n }, (_, i) => {
-        const r = (a, b) => a + Math.random() * (b - a);
-        const img = el("img", { src: logos[i % logos.length].src, alt: "", loading: "lazy" });
-        const col = i % 5, row = Math.floor(i / 5), rows = Math.ceil(n / 5);
-        Object.assign(img.style, {
-          left: (col * 20 + r(2, 12)) + "%", top: ((row + r(.1, .7)) / rows * 100) + "%", width: r(60, 110) + "px",
-          animationDuration: r(14, 26) + "s", animationDelay: -r(0, 26) + "s",
-        });
-        img.style.setProperty("--dx", r(-80, 80) + "px"); img.style.setProperty("--dy", r(-60, 60) + "px");
-        img.style.setProperty("--rot", r(-20, 20) + "deg");
-        return img;
-      }));
+      // โลโก้ลอยอยู่แค่ "ที่ว่างข้างจอ" ซ้าย/ขวาของเนื้อหา ไม่บังปุ่มหรือเนื้อหา (วัดใหม่ทุกครั้งที่เปลี่ยนหน้า/ย่อขยายจอ)
+      // จอแคบ (มือถือ) ไม่มีที่ว่างข้าง ๆ = ไม่โชว์
+      const layout = () => {
+        const vw = innerWidth, vh = innerHeight, rand = (a, b) => a + Math.random() * (b - a);
+        const sec = [...document.querySelectorAll("main > section")].find(s => !s.hidden && s.offsetParent !== null);
+        let L = vw, R = 0;
+        for (const e of sec ? sec.querySelectorAll("*") : []) {
+          if (e.closest(".strip-track")) continue; // แถบแฟนอาร์ตยาวเกินจอแต่ถูกตัดขอบ วัดที่กรอบ .strip แทน
+          const r = e.getBoundingClientRect();
+          if (r.width && r.height) { L = Math.min(L, r.left); R = Math.max(R, r.right); }
+        }
+        if (L >= R) { L = vw / 2 - 300; R = vw / 2 + 300; }
+        const nav = $("nav").hidden ? null : $("nav").getBoundingClientRect();
+        const top = Math.max(nav ? nav.bottom : 0, 90) + 16, bottom = vh - 16;
+        // ขวาเว้นคอลัมน์ปุ่มเพลง/ธีม (มุมขวาล่าง)
+        const sides = [[12, L - 20], [R + 20, vw - 110]].filter(([a, b]) => b - a >= 90);
+        const tiles = [];
+        let k = 0;
+        for (const [a, b] of sides) {
+          const size = Math.min(170, b - a - 16), slots = Math.max(0, Math.floor((bottom - top) / (size + 50)));
+          for (let i = 0; i < slots && tiles.length < Math.max(8, logos.length); i++) {
+            const img = el("img", { src: logos[k++ % logos.length].src, alt: "" });
+            const room = (b - a - size) / 2, slotH = (bottom - top) / slots;
+            Object.assign(img.style, { width: size + "px", left: a + room + "px", top: top + slotH * i + (slotH - size) / 2 + "px",
+              animationDuration: rand(10, 16) + "s", animationDelay: -rand(0, 16) + "s" });
+            img.style.setProperty("--dx", rand(-1, 1) * Math.min(14, room) + "px");
+            img.style.setProperty("--dy", rand(-1, 1) * Math.min(18, (slotH - size) / 2) + "px");
+            img.style.setProperty("--rot", rand(-4, 4) + "deg"); // หมุนน้อย ๆ มุมโลโก้จะได้ไม่ล้นเข้าเนื้อหา
+            tiles.push(img);
+          }
+        }
+        $("logo-bg").replaceChildren(...tiles);
+      };
+      let t;
+      const later = ms => { clearTimeout(t); t = setTimeout(layout, ms); };
+      addEventListener("resize", () => later(250));
+      addEventListener("hashchange", () => { later(300); setTimeout(layout, 1500); }); // เนื้อหาบางหน้าโหลดตามมา วัดซ้ำอีกรอบ
+      later(300); setTimeout(layout, 1500);
     });
     // ---- ปุ่มออกจากเว็บ: จอลาก่อนแบบมายคราฟ แล้วปิดแท็บ (เบราว์เซอร์ไม่ยอมให้ปิด = กลับเว็บที่มา หรือไป YouTube) ----
     $("quit-btn").onclick = () => {
