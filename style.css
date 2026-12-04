@@ -299,6 +299,9 @@ body.day .welcome > p { color:#1d3557; text-shadow:none; }
 .gallery figcaption { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:4px; }
 .viewer .heart { font-size:1.1rem; padding:6px 16px; margin:0 0 10px; }
 .foot-views { color:#ffd84a; }
+/* ตัวเลข: ฟอนต์พิกเซลทำให้ 5 กับ S, 0 กับ O ดูเหมือนกัน ใช้ Kanit ที่อ่านง่ายแทน */
+.heart, .foot-row, #fan-pick small { font-family:"Kanit",system-ui,sans-serif; font-variant-numeric:tabular-nums; }
+.foot-row { font-size:.95rem; }
 /* แฟนอาร์ตประจำวัน: กรอบใหญ่กลางจอ มีแสงทองรอบ ๆ */
 .daily { margin:40px auto 0; max-width:360px; text-align:center; }
 .daily-title { margin:0 0 14px; font-size:1.5rem; color:#ffd84a; text-shadow:3px 3px 0 #6b4a00; }
