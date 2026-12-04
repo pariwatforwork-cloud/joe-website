@@ -574,7 +574,7 @@ body.day .horizon::after { background:#4c8a2f; }
 
 /* ร้านค้า: การ์ดร้านแบบกล่อง GUI มายคราฟ รูปบน ชื่อ รายละเอียด ปุ่มลิงก์ */
 /* ปุ่มบนหน้าร้านค้า: ลงร้านใหม่ + แก้ไขร้านของฉัน วางคู่กัน (มือถือเรียงลงมา) */
-.shop-actions { display:flex; flex-wrap:wrap; justify-content:center; gap:14px; margin:0 auto 28px; }
+.shop-actions { display:flex; flex-wrap:wrap; justify-content:center; gap:8px 10px; margin:0 auto 28px; }
 .shop-actions .mc { font-size:1.05rem; padding:10px 20px; }
 #shop-edit-btn { background:#d69a1e; box-shadow:inset -3px -4px 0 #8a5f0d, inset 3px 3px 0 #ffd36b; }
 .shop-card .shop-edit { margin-top:10px; width:100%; background:#d69a1e; box-shadow:inset -3px -4px 0 #8a5f0d, inset 3px 3px 0 #ffd36b; font-family:"Kanit",system-ui,sans-serif; }
