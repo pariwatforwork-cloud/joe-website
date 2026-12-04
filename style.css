@@ -281,6 +281,12 @@ body.day .welcome > p { color:#1d3557; text-shadow:none; }
   .music-toggle, .theme-toggle { font-size:1.8rem; padding:8px 16px; }
   .music-toggle { bottom:92px; }
   .music-box { bottom:164px; }
+  .viewer.upload { width:min(92vw, 620px); font-size:1.15rem; padding:20px 24px; }
+  .viewer.upload h2 { font-size:1.6rem; }
+  .viewer.upload small { font-size:.9rem; }
+  .viewer.upload .form input, .viewer.upload .form textarea, .viewer.upload .mc { font-size:1.05rem; padding:10px 12px; }
+  .viewer.upload .form textarea { min-height:110px; }
+  .viewer.upload input[type=checkbox] { width:20px; height:20px; }
 }
 .pick-title { margin:0 0 28px; font-size:clamp(1.8rem, 5vw, 2.6rem); }
 
