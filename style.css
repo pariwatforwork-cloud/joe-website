@@ -523,3 +523,45 @@ span.verified { display:inline-block; width:.95em; height:.95em; margin-left:.3e
 .app-card { padding:12px; font-family:Kanit, sans-serif; }
 .app-card img { width:64px; height:64px; object-fit:cover; border:3px solid #111; flex:none; }
 .app-card p { margin:8px 0 0; overflow-wrap:anywhere; }
+
+/* ===== ธีมมายคราฟเพิ่มเติม (หน้าแรก) ===== */
+/* 1) เมฆเหลี่ยมกลางคืน: เป็นชั้นพื้นหลังของ body (ไม่ใช่ ::after จะได้ไม่บังเนื้อหา) จาง ๆ ไม่เลื่อน */
+body:not(.day) { background:url(textures/clouds-night.svg) 0 70px/768px 192px repeat-x, url(textures/stars.svg) 0 0/192px,
+  linear-gradient(#070b24, #142257 55%, #2b3f78) fixed; background-attachment:fixed; }
+
+/* 2) ขอบฟ้า: เนินเขาเหลี่ยม + ต้นไม้พิกเซล 2 ชั้น ก่อนพื้นหญ้าท้ายเว็บ (ชั้นไกลจางกว่า เลื่อนเยื้อง ให้ดูลึก) */
+.horizon { position:relative; height:96px; margin-top:24px; pointer-events:none; }
+.horizon::before, .horizon::after { content:""; position:absolute; left:0; right:0; bottom:0; }
+.horizon::before { top:0; background:#1c2c66; opacity:.9;
+  -webkit-mask:url(textures/hills.svg) 190px 100%/480px 120px repeat-x; mask:url(textures/hills.svg) 190px 100%/480px 120px repeat-x; }
+.horizon::after { top:24px; background:#0b1540;
+  -webkit-mask:url(textures/hills.svg) 0 100%/384px 96px repeat-x; mask:url(textures/hills.svg) 0 100%/384px 96px repeat-x; }
+body.day .horizon::before { background:#8cc276; }
+body.day .horizon::after { background:#4c8a2f; }
+
+/* 3) แท่นรางวัลบนบล็อก: ที่ 1 บล็อกทอง ที่ 2 เหล็ก ที่ 3 ทองแดง ที่ 4-5 หิน สูงไม่เท่ากัน มีเลขอันดับบนหน้าบล็อก */
+.podium-card { padding-bottom:var(--pillar, 32px); }
+.podium-card::after {
+  position:absolute; left:6%; right:6%; bottom:0; height:var(--pillar, 32px);
+  display:flex; align-items:center; justify-content:center; font:700 1.6rem/1 "Pixelify Sans", sans-serif; color:#fff;
+  text-shadow:-2px 0 #111, 2px 0 #111, 0 -2px #111, 0 2px #111, 3px 3px 0 #0008; /* ตัวขาวขอบดำ อ่านชัดทุกบล็อก */ border:3px solid #111; box-shadow:inset -4px -4px 0 #0003, inset 4px 4px 0 #fff3, 4px 4px 0 #0007;
+  background:url(textures/stone.svg) 0 0/32px; image-rendering:pixelated;
+}
+.podium-card.rank1 { --pillar:84px; } .podium-card.rank1::after { background-image:url(textures/gold.svg); font-size:2.2rem; }
+.podium-card.rank2 { --pillar:60px; } .podium-card.rank2::after { background-image:url(textures/iron.svg); }
+.podium-card.rank3 { --pillar:44px; } .podium-card.rank3::after { background-image:url(textures/copper.svg); }
+.podium-card.rank4, .podium-card.rank5 { --pillar:30px; }
+.podium-card.rank1::after { content:"1"; } .podium-card.rank2::after { content:"2"; } .podium-card.rank3::after { content:"3"; } .podium-card.rank4::after { content:"4"; } .podium-card.rank5::after { content:"5"; }
+.podium-by { position:relative; z-index:1; }
+@media (max-width:600px) {
+  .podium-card.rank1 { --pillar:48px; } .podium-card.rank2, .podium-card.rank3 { --pillar:34px; } .podium-card.rank4, .podium-card.rank5 { --pillar:24px; }
+  .podium-card::after { font-size:1.2rem; }
+}
+
+/* 4) แถบแฟนอาร์ตใหม่ = ฮอตบาร์: แถบเทาเข้มกรอบหิน */
+.strip { background:#1d1d1d99; border-block:4px solid #555;
+  box-shadow:inset 0 3px 0 #8b8b8b55, inset 0 -3px 0 #0008; padding:16px 0 18px; }
+
+/* 5) หัวข้อ "แฟนอาร์ตยอดนิยม" = ป๊อปอัปความสำเร็จ (Advancement) */
+.daily-title { display:inline-block; padding:8px 18px; background:#212121e6; border:3px solid #111;
+  box-shadow:inset 0 0 0 3px #555, inset 6px 6px 0 #ffffff12, 4px 4px 0 #0008; }
