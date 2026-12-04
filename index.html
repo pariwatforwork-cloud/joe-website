@@ -554,11 +554,11 @@
       likesLoaded.then(() => { showFanart(joe); showFanart(earth, "gallery-earth", "fanart-earth-empty"); }); // ได้ยอดหัวใจแล้วค่อยเรียงใหม่
       markGallery(galleries[0], joe);
       markGallery(galleries[1], earth);
-      // แถบหน้าแรก: เฉพาะแฟนอาร์ตที่ขึ้นเว็บ "วันนี้" (เวลาไทย) ทุกรูปติดป้ายใหม่ ไม่มีรูปวันนี้ = ซ่อนแถบ ใส่ซ้ำ 2 รอบให้เลื่อนวนได้ไม่สะดุด
-      const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" });
-      const day = f => Date.parse(f.added) ? new Date(f.added).toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" }) : "";
+      // แถบหน้าแรก: รวมแฟนอาร์ตใหม่ทั้งหมด (ขึ้นเว็บไม่เกิน 3 วัน ทุกแกลเลอรี เหมือนป้าย "ใหม่!") ใหม่สุดก่อน
+      // ไม่มีรูปใหม่ = ซ่อนแถบ ใส่ซ้ำ 2 รอบให้เลื่อนวนได้ไม่สะดุด
+      const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" }); // ใช้เลือกแฟนอาร์ตประจำวันด้านล่าง
       const when = f => Date.parse(f.added) || 0;
-      const pick = [...joe, ...earth].filter(f => day(f) === today).sort((a, b) => when(b) - when(a)).slice(0, 40);
+      const pick = [...joe, ...earth].filter(isNew).sort((a, b) => when(b) - when(a)).slice(0, 40);
       const tile = (f, hidden) => el("button", { type: "button", className: frameCls(f.src), tabIndex: hidden ? -1 : 0,
         ariaLabel: f.artist ? "ดูรูปใหญ่ วาดโดย " + f.artist : "ดูรูปใหญ่", onclick: () => openViewer(f) },
         el("img", { src: f.src, alt: "", loading: "lazy" }));
