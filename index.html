@@ -42,7 +42,7 @@
     <div class="strip" id="strip" hidden><div class="strip-track" id="strip-track"></div></div>
     <!-- แฟนอาร์ตประจำวัน: ทุกคนเห็นรูปเดียวกันทั้งวัน เปลี่ยนตอนเที่ยงคืน (เวลาไทย) -->
     <div class="daily" id="daily" hidden>
-      <h2 class="daily-title">แฟนอาร์ตประจำวัน</h2>
+      <h2 class="daily-title" id="daily-title">แฟนอาร์ตประจำวัน</h2>
       <div id="daily-frame"></div>
       <p class="daily-by" id="daily-by"></p>
     </div>
@@ -71,7 +71,7 @@
     <p class="empty" id="fanart-earth-empty" hidden>ยังไม่มีแฟนอาร์ต ส่งผลงานมาเป็นคนแรกได้เลย!</p>
     <div class="gallery" id="gallery-earth"></div>
   </section>
-  <dialog class="viewer" id="viewer"><img id="viewer-img" alt=""><p id="viewer-cap"></p><form method="dialog"><button class="mc">✖ ปิด</button></form></dialog>
+  <dialog class="viewer" id="viewer"><img id="viewer-img" alt=""><p id="viewer-cap"></p><button type="button" class="heart" id="viewer-heart" title="กดหัวใจให้รูปนี้">♥ <span>0</span></button><form method="dialog"><button class="mc">✖ ปิด</button></form></dialog>
 </main>
 <footer>
   <div class="foot-card">
@@ -79,6 +79,7 @@
     <span class="foot-sub" id="foot"></span>
     <div class="foot-row">
       <span>© <span id="year"></span> Phuakphi Project</span>
+      <span class="foot-views" id="views" hidden></span>
       <a class="admin-link" href="admin.html" rel="nofollow">🔧 หลังบ้าน</a>
     </div>
   </div>
@@ -310,9 +311,63 @@
     // ปุ่มส่งแฟนอาร์ตเอิร์ธ = ลิงก์ Discord ในช่อง EarthZz (ลิงก์โซเชียลในหลังบ้าน)
     const earthDiscord = site.channels.find(c => /earth/i.test(c.handle))?.links.find(l => /discord/i.test(l.url))?.url;
     if (earthDiscord) Object.assign($("fanart-earth-send"), { href: earthDiscord, hidden: false });
+    // ❤ หัวใจแฟนอาร์ต + ยอดเข้าชม: ตัวเลขเก็บที่ API กลาง (api/worker.js บน Cloudflare)
+    const API = location.hostname === "localhost" ? "http://127.0.0.1:8790" : "https://phuakphi-api.phuakphi.workers.dev";
+    const me = localStorage.ppId ||= crypto.randomUUID(); // รหัสสุ่มของเบราว์เซอร์นี้ กันกดหัวใจซ้ำ
+    const likes = { counts: {}, mine: new Set() };
+    const hearts = new Map(); // src -> ปุ่มหัวใจทุกปุ่มของรูปนั้น
+    const paintOne = (b, src) => {
+      b.classList.toggle("on", likes.mine.has(src));
+      b.setAttribute("aria-pressed", likes.mine.has(src));
+      b.lastChild.textContent = likes.counts[src] ?? 0;
+    };
+    const paintHeart = src => {
+      // ปุ่มของแกลเลอรีที่วาดใหม่แทนแล้ว (ไม่อยู่บนหน้า) ทิ้งไป
+      const live = (hearts.get(src) ?? []).filter(b => b.isConnected || b.id === "viewer-heart");
+      hearts.set(src, live);
+      for (const b of live) paintOne(b, src);
+    };
+    const toggleLike = async src => {
+      const on = !likes.mine.has(src), before = likes.counts[src] ?? 0;
+      on ? likes.mine.add(src) : likes.mine.delete(src); // เปลี่ยนบนจอทันที ไม่ต้องรอเน็ต
+      likes.counts[src] = Math.max(0, before + (on ? 1 : -1));
+      paintHeart(src);
+      try {
+        const r = await fetch(API + "/like", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ src, voter: me, on }) });
+        if (!r.ok) throw new Error(r.status);
+        likes.counts[src] = (await r.json()).n;
+      } catch {
+        on ? likes.mine.delete(src) : likes.mine.add(src); // ส่งไม่สำเร็จ = คืนค่าเดิม
+        likes.counts[src] = before;
+      }
+      paintHeart(src);
+    };
+    const heart = f => {
+      const b = el("button", { type: "button", className: "heart", title: "กดหัวใจให้รูปนี้",
+        onclick: e => { e.stopPropagation(); toggleLike(f.src); } }, "♥ ", el("span", { textContent: "0" }));
+      hearts.set(f.src, [...(hearts.get(f.src) ?? []), b]);
+      paintOne(b, f.src); // ยังไม่อยู่บนหน้า ห้ามผ่าน paintHeart (จะโดนทิ้ง)
+      return b;
+    };
+    const likesLoaded = fetch(`${API}/likes?voter=${me}`).then(r => r.ok ? r.json() : Promise.reject())
+      .then(d => { likes.counts = d.counts ?? {}; likes.mine = new Set(d.mine ?? []); for (const src of hearts.keys()) paintHeart(src); })
+      .catch(() => document.body.classList.add("no-likes")); // API ล่ม = ซ่อนหัวใจ เว็บส่วนอื่นใช้ได้ปกติ
+    // ยอดเข้าชม: นับ 1 ครั้งต่อเบราว์เซอร์ต่อวัน (ฝั่ง API กันซ้ำให้)
+    fetch(API + "/view", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ visitor: me }) })
+      .then(r => r.ok ? r.json() : Promise.reject()).then(v => {
+        $("views").textContent = `👁 เข้าชม ${v.total.toLocaleString()} ครั้ง · วันนี้ ${v.today.toLocaleString()}`;
+        $("views").hidden = false;
+      }).catch(() => {});
+
     const openViewer = f => {
       const cap = f.artist ? "วาดโดย " + f.artist : "";
-      $("viewer-img").src = f.src; $("viewer-img").alt = cap; $("viewer-cap").textContent = cap; $("viewer").showModal();
+      $("viewer-img").src = f.src; $("viewer-img").alt = cap; $("viewer-cap").textContent = cap;
+      const vh = $("viewer-heart");
+      for (const [src, list] of hearts) hearts.set(src, list.filter(b => b !== vh)); // ย้ายปุ่มหัวใจในหน้าต่างไปที่รูปนี้
+      vh.onclick = () => toggleLike(f.src);
+      hearts.set(f.src, [...(hearts.get(f.src) ?? []), vh]);
+      paintHeart(f.src);
+      $("viewer").showModal();
     };
     const showFanart = (list, gallery = "gallery", empty = "fanart-empty") => {
       $(empty).hidden = list.length > 0;
@@ -321,7 +376,7 @@
         return el("figure", {},
           el("button", { type: "button", className: "frame", ariaLabel: "ดูรูปใหญ่ " + cap, onclick: () => openViewer(f) },
             el("img", { src: f.src, alt: cap, loading: "lazy" })),
-          el("figcaption", { textContent: cap }));
+          el("figcaption", {}, el("span", { textContent: cap }), heart(f)));
       }));
     };
     // แคตตาล็อก/หน้าเลือกแกลเลอรีแฟนอาร์ต เหมือนของช่องยูทูป
@@ -366,10 +421,19 @@
       const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" });
       let h = 2166136261;
       for (const ch of today) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+      const by = f => (f.artist ? "วาดโดย " + f.artist : "ไม่ทราบชื่อคนวาด") + " · แฟนอาร์ต" + f.who;
       const daily = all[h % all.length];
       $("daily-frame").replaceChildren(tile(daily));
-      $("daily-by").textContent = (daily.artist ? "วาดโดย " + daily.artist : "ไม่ทราบชื่อคนวาด") + " · แฟนอาร์ต" + daily.who;
+      $("daily-by").replaceChildren(by(daily), " ", heart(daily));
       $("daily").hidden = false;
+      // มีคนกดหัวใจแล้ว = หน้าแรกโชว์รูปที่หัวใจเยอะสุดแทนรูปประจำวัน (เท่ากัน = รูปใหม่กว่าชนะ)
+      likesLoaded.then(() => {
+        const top = all.reduce((best, f) => (likes.counts[f.src] ?? 0) > (likes.counts[best.src] ?? 0) ? f : best, all[0]);
+        if (!(likes.counts[top.src] > 0)) return;
+        $("daily-title").textContent = "🏆 แฟนอาร์ตยอดนิยม";
+        $("daily-frame").replaceChildren(tile(top));
+        $("daily-by").replaceChildren(by(top), " ", heart(top));
+      });
     });
     $("viewer").onclick = e => { if (e.target === $("viewer")) $("viewer").close(); }; // กดนอกรูป = ปิด
     const names = site.channels.map(c => c.name).join(" & ");

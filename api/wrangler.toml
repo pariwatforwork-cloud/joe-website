@@ -1,0 +1,10 @@
+# API หัวใจ/ยอดเข้าชมของ phuakphi.site — deploy: cd api; npx wrangler deploy
+name = "phuakphi-api"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+preview_urls = false
+
+[[d1_databases]]
+binding = "DB"
+database_name = "phuakphi"
+database_id = "80f4b1cf-9066-49a5-af20-a5d485f5e3cc"
