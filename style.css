@@ -85,6 +85,9 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
 .head p { margin:4px 0 0; color:var(--muted); white-space:pre-line; }
 .btn, .mc.green, .pick span, .play { background:var(--grass); box-shadow:inset -3px -4px 0 var(--grass-dark), inset 3px 3px 0 #8fce5f; }
 .btn { margin-left:auto; }
+button.btn { font:inherit; font-weight:700; cursor:pointer; } /* ปุ่มจริงไม่สืบทอดฟอนต์ ทำให้เล็กกว่าปุ่มลิงก์ */
+.head .row:has([data-upload]) { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; } /* ปุ่มอัปโหลด + ปุ่ม Discord กว้างเท่ากัน */
+.head .row:has([data-upload]) .btn { margin:0; text-align:center; }
 
 h2 { font-size:1.3rem; margin:24px 0 10px; }
 /* ไอคอนบล็อกหญ้าเล็ก ๆ หน้าหัวข้อ */
