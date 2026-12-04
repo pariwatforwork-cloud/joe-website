@@ -1,6 +1,6 @@
 // ข้อมูลทั้งหมดของเว็บ: แก้ที่หน้า admin.html แล้วกด 💾 บันทึก
 window.DEFAULT_SITE = {
-  "announcement": "ไลฟ์เวลา 19:30 วันนี้",
+  "announcement": "",
   "welcomeTitle": "PhuakPhi Project",
   "welcomeText": "รวมคลิปไลฟ์ และ คอมมูนิตี้ของพวกเรา",
   "music": "wpixBxVLFj8",
