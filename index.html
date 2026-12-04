@@ -487,15 +487,20 @@
     };
     // กรอบน่ารักสุ่มตามชื่อไฟล์ รูปเดิมได้กรอบเดิมทุกครั้ง (ทุกที่ทั้งแกลเลอรี แถบเลื่อน แท่นรางวัล)
     const frameCls = src => { let h = 0; for (const c of src) h = (h * 31 + c.charCodeAt(0)) | 0; return "frame f" + (Math.abs(h) % 8); };
+    // รูปที่ขึ้นเว็บไม่เกิน 3 วัน = ติดป้าย "ใหม่!" (รูปที่ใส่เองในหลังบ้านไม่มีวันที่ = ไม่ติด)
+    const NEW_MS = 3 * 24 * 60 * 60 * 1000;
+    const isNew = f => Date.now() - (Date.parse(f.added) || 0) < NEW_MS;
     const showFanart = (list, gallery = "gallery", empty = "fanart-empty") => {
       $(empty).hidden = list.length > 0;
-      // หัวใจเยอะสุดขึ้นก่อน (เท่ากัน = ลำดับเดิม คือรูปใหม่ก่อน) เรียงตอนโหลดหน้าเท่านั้น กดแล้วรูปไม่กระโดดหนี
-      list = [...list].sort((a, b) => (likes.counts[b.src] ?? 0) - (likes.counts[a.src] ?? 0));
+      // รูปใหม่ขึ้นก่อน (ใหม่สุดก่อน) ที่เหลือหัวใจเยอะสุดขึ้นก่อน (เท่ากัน = ลำดับเดิม) เรียงตอนโหลดหน้าเท่านั้น กดแล้วรูปไม่กระโดดหนี
+      list = [...list].sort((a, b) => (isNew(b) - isNew(a))
+        || (isNew(a) ? Date.parse(b.added) - Date.parse(a.added) : (likes.counts[b.src] ?? 0) - (likes.counts[a.src] ?? 0)));
       $(gallery).replaceChildren(...list.map(f => {
         const cap = f.artist ? "วาดโดย " + f.artist : "";
         return el("figure", {},
-          el("button", { type: "button", className: frameCls(f.src), ariaLabel: "ดูรูปใหญ่ " + cap, onclick: () => openViewer(f) },
-            el("img", { src: f.src, alt: cap, loading: "lazy" })),
+          el("button", { type: "button", className: frameCls(f.src), ariaLabel: (isNew(f) ? "รูปใหม่ " : "") + "ดูรูปใหญ่ " + cap, onclick: () => openViewer(f) },
+            el("img", { src: f.src, alt: cap, loading: "lazy" }),
+            ...(isNew(f) ? [el("b", { className: "new-badge", textContent: "ใหม่!" })] : [])),
           el("figcaption", {}, el("span", { textContent: cap }), heart(f)));
       }));
     };
@@ -507,11 +512,21 @@
     ];
     for (const g of galleries) {
       g.count = el("small", { textContent: "กำลังโหลด..." });
-      $("fan-grid").append(el("a", { href: "#" + g.id, className: "slot", title: g.name },
-        el("img", { src: g.avatar, alt: "" }), el("span", { textContent: g.name })));
-      $("fan-pick").append(el("a", { href: "#" + g.id, className: "channel" },
-        el("img", { src: g.avatar, alt: "" }), el("strong", { textContent: g.name }), g.count, el("span", { textContent: "▶ ดูแฟนอาร์ต" })));
+      g.links = [
+        el("a", { href: "#" + g.id, className: "slot", title: g.name },
+          el("img", { src: g.avatar, alt: "" }), el("span", { textContent: g.name })),
+        el("a", { href: "#" + g.id, className: "channel" },
+          el("img", { src: g.avatar, alt: "" }), el("strong", { textContent: g.name }), g.count, el("span", { textContent: "▶ ดูแฟนอาร์ต" })),
+      ];
+      $("fan-grid").append(g.links[0]);
+      $("fan-pick").append(g.links[1]);
     }
+    // แกลเลอรีที่มีรูปใหม่: ติดป้าย "ใหม่!" ที่ปุ่มเลือกแกลเลอรี + บอกจำนวนรูปใหม่
+    const markGallery = (g, list) => {
+      const n = list.filter(isNew).length;
+      g.count.textContent = list.length + " รูป" + (n ? ` · ใหม่ ${n} รูป` : "");
+      if (n) for (const a of g.links) a.append(el("b", { className: "new-badge", textContent: "ใหม่!" }));
+    };
     showFanart(site.fanart);
     showFanart([], "gallery-earth", "fanart-earth-empty");
     // รูปที่บอท Discord เอาขึ้นเว็บ (fanart.json / fanart-earth.json) ผ่าน cleanSite เหมือนข้อมูลอื่น
@@ -524,8 +539,8 @@
       showFanart(joe);
       showFanart(earth, "gallery-earth", "fanart-earth-empty");
       likesLoaded.then(() => { showFanart(joe); showFanart(earth, "gallery-earth", "fanart-earth-empty"); }); // ได้ยอดหัวใจแล้วค่อยเรียงใหม่
-      galleries[0].count.textContent = joe.length + " รูป";
-      galleries[1].count.textContent = earth.length + " รูป";
+      markGallery(galleries[0], joe);
+      markGallery(galleries[1], earth);
       // แถบหน้าแรก: เฉพาะแฟนอาร์ตที่ขึ้นเว็บ "วันนี้" (เวลาไทย) ทุกรูปติดป้ายใหม่ ไม่มีรูปวันนี้ = ซ่อนแถบ ใส่ซ้ำ 2 รอบให้เลื่อนวนได้ไม่สะดุด
       const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" });
       const day = f => Date.parse(f.added) ? new Date(f.added).toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" }) : "";
