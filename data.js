@@ -178,6 +178,28 @@ window.DEFAULT_SITE = {
       ],
       "links": [],
       "schedule": []
+    },
+    {
+      "name": "AkariRem_",
+      "tagline": "แรงงานคนดำ",
+      "id": "UCELRyP-z9pugg8EbpdtS7jA",
+      "handle": "@akarirem_",
+      "avatar": "https://phuakphi.site/avatars/akarirem_-853d49f8.webp",
+      "contact": "",
+      "about": "",
+      "featured": [],
+      "playlists": [],
+      "links": [
+        {
+          "label": "ลิงก์",
+          "url": "https://www.youtube.com/channel/UCELRyP-z9pugg8EbpdtS7jA"
+        },
+        {
+          "label": "ลิงก์",
+          "url": "https://www.tiktok.com/@akarirem_"
+        }
+      ],
+      "schedule": []
     }
   ]
 };
