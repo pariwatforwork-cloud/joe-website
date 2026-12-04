@@ -6,68 +6,65 @@
 <meta name="robots" content="noindex">
 <title>หลังบ้าน</title>
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Kanit:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261204g">
-<script src="data.js?v=20261204g"></script>
-<script src="site.js?v=20261204g"></script>
+<link rel="stylesheet" href="style.css?v=20261204h">
+<script src="data.js?v=20261204h"></script>
+<script src="site.js?v=20261204h"></script>
 </head>
 <body>
 <nav><a href="index.html" target="_blank" rel="noopener">👀 ดูหน้าเว็บ</a></nav>
-<main>
-  <section class="channel" id="lock" hidden>
+<main class="admin">
+  <section class="gui lock" id="lock" hidden>
     <h1>🔒 ใส่รหัสหลังบ้าน</h1>
     <form class="form" id="lock-form">
       <label>รหัส <input type="password" id="lock-pass" autocomplete="current-password" required></label>
       <p class="error" id="lock-error" role="alert"></p>
-      <div class="row"><button class="mc green" type="submit">เข้าหลังบ้าน</button></div>
+      <div class="row"><button class="mc green" type="submit">⛏️ เข้าหลังบ้าน</button></div>
     </form>
   </section>
 
   <div id="editor" hidden>
-    <section class="channel">
-      <h1 style="margin:0">🛠️ หลังบ้าน</h1>
-      <p>แก้เสร็จกด <b>💾 ดาวน์โหลด data.js</b> แล้วเอาไฟล์ที่ได้ไปวางทับ <b>data.js</b> เดิมในโฟลเดอร์เว็บ จากนั้นอัปโหลดเว็บใหม่</p>
-      <div class="form" style="margin-top:16px">
-        <label>🔑 รหัสหลังบ้านใหม่ <small id="pass-hint">เว้นว่าง = ใช้รหัสเดิม</small>
-          <input type="password" id="newPass" autocomplete="new-password"></label>
-        <label>📢 ประกาศ (แถบบนสุดของเว็บ) <small>เว้นว่าง = ไม่แสดง เช่น "ไลฟ์คืนนี้ 2 ทุ่ม!"</small>
-          <input id="announcement" maxlength="300"></label>
-        <label>🎵 เพลงประกอบเว็บ <small>วางลิงก์คลิป YouTube (เว้นว่าง = ไม่มีปุ่มเพลง)</small>
-          <input id="music"></label>
-        <label>หัวข้อหน้าแรก <input id="welcomeTitle" maxlength="80"></label>
-        <label>ข้อความหน้าแรก <input id="welcomeText" maxlength="200"></label>
-        <label>🎨 แฟนอาร์ต <small>บรรทัดละ 1 รูป: ที่อยู่รูป | ชื่อคนวาด เช่น fanart/neko01.png | คุณมิว
-          (เอาไฟล์รูปไปใส่โฟลเดอร์ fanart ชื่อไฟล์ใช้ภาษาอังกฤษ/ตัวเลขเท่านั้น ห้ามเว้นวรรค)</small>
-          <textarea id="fanart"></textarea></label>
-        <label>ลิงก์ปุ่ม "ส่งแฟนอาร์ต" <small>เช่น ลิงก์ Discord</small> <input id="fanartLink"></label>
-      </div>
-    </section>
-    <section class="channel form">
-      <h2 style="margin:0">🗑️ ลบแฟนอาร์ตจาก Discord</h2>
-      <p>รูปที่บอทเอาขึ้นเว็บ ลบได้ทันทีโดยไม่ต้องดาวน์โหลด data.js (เว็บอัปเดตภายใน ~1 นาที)
-        ต้องใส่ GitHub token ครั้งแรกครั้งเดียว token จะถูกเก็บไว้ในเบราว์เซอร์นี้เท่านั้น</p>
-      <form class="row" id="gh-form">
-        <select id="gh-list" aria-label="แกลเลอรี"><option value="fanart.json">แฟนอาร์ตโจ้</option><option value="fanart-earth.json">แฟนอาร์ตเอิร์ธ</option></select>
-        <input type="password" id="gh-token" placeholder="github_pat_..." autocomplete="off" style="flex:1">
-        <button class="mc green" type="submit">เชื่อมต่อ</button>
+    <!-- หัวหน้า: ชื่อ + สถานะเชื่อม GitHub (ใช้กับทุกแท็บที่แก้เว็บทันที) -->
+    <header class="gui admin-top">
+      <h1>🛠️ หลังบ้าน Phuakphi</h1>
+      <form class="gh-bar" id="gh-form">
+        <span class="gh-status" id="gh-status">🔴 ยังไม่เชื่อม GitHub</span>
+        <input type="password" id="gh-token" placeholder="github_pat_..." autocomplete="off" aria-label="GitHub token">
+        <button class="mc green" type="submit">🔗 เชื่อมต่อ</button>
         <button class="mc" type="button" id="gh-forget">ลืม token</button>
       </form>
       <p class="error" id="gh-error" role="alert"></p>
-      <div class="gallery" id="fan-admin"></div>
-    </section>
-    <section class="channel form">
-      <h2 style="margin:0">📥 แฟนอาร์ตที่ส่งผ่านเว็บ (รอตรวจ)</h2>
-      <p>รูปที่คนกดอัปโหลดในหน้าแกลเลอรี จะยังไม่ขึ้นเว็บจนกว่าจะกดอนุมัติ แก้ชื่อคนวาดหรือแกลเลอรีได้ก่อนกด
-        ใช้ GitHub token เดียวกับส่วนลบแฟนอาร์ตด้านบน (เชื่อมต่อก่อน)</p>
-      <p id="pending-now">เชื่อมต่อ GitHub ก่อนเพื่อดูรูปที่รอตรวจ</p>
+    </header>
+
+    <!-- แถบแท็บแบบ hotbar ในเกม -->
+    <div class="hotbar" role="tablist" aria-label="เมนูหลังบ้าน">
+      <button type="button" role="tab" data-tab="pending"><span>📥</span>รอตรวจ<b class="badge" id="pending-badge" hidden></b></button>
+      <button type="button" role="tab" data-tab="fanart"><span>🖼️</span>แฟนอาร์ต</button>
+      <button type="button" role="tab" data-tab="music"><span>🎵</span>เพลง</button>
+      <button type="button" role="tab" data-tab="settings"><span>⚙️</span>ตั้งค่าเว็บ</button>
+      <button type="button" role="tab" data-tab="channels"><span>📺</span>ช่องยูทูป</button>
+    </div>
+
+    <section class="gui panel form" data-panel="pending" role="tabpanel">
+      <h2>📥 แฟนอาร์ตที่ส่งผ่านเว็บ</h2>
+      <p class="hint">รูปที่คนกดอัปโหลดในหน้าแกลเลอรี ยังไม่ขึ้นเว็บจนกว่าจะกด ✅ อนุมัติ แก้ชื่อคนวาดหรือแกลเลอรีได้ก่อนกด</p>
+      <p class="status" id="pending-now">เชื่อมต่อ GitHub ด้านบนก่อนเพื่อดูรูปที่รอตรวจ</p>
       <p class="error" id="pending-error" role="alert"></p>
       <div class="gallery" id="pending"></div>
     </section>
-    <section class="channel form">
-      <h2 style="margin:0">🎵 อัปโหลดเพลงประกอบเว็บ</h2>
-      <p>อัปโหลดไฟล์เพลงขึ้นเว็บได้เลย ไม่ต้องดาวน์โหลด data.js (เว็บเปลี่ยนเพลงภายใน ~1 นาที) หน้าเว็บจะขึ้นแค่ชื่อเพลง ไม่มีวิดีโอ
-        ใช้ GitHub token เดียวกับส่วนลบแฟนอาร์ตด้านบน (เชื่อมต่อก่อน)<br>
+
+    <section class="gui panel form" data-panel="fanart" role="tabpanel" hidden>
+      <h2>🖼️ แฟนอาร์ตบนเว็บ</h2>
+      <p class="hint">ลบรูปที่ขึ้นเว็บแล้วได้ทันที (เว็บอัปเดตภายใน ~1 นาที)</p>
+      <label class="inline">แกลเลอรี
+        <select id="gh-list"><option value="fanart.json">แฟนอาร์ตโจ้</option><option value="fanart-earth.json">แฟนอาร์ตเอิร์ธ</option></select></label>
+      <div class="gallery" id="fan-admin"></div>
+    </section>
+
+    <section class="gui panel form" data-panel="music" role="tabpanel" hidden>
+      <h2>🎵 เพลงประกอบเว็บ</h2>
+      <p class="status" id="music-now">เชื่อมต่อ GitHub ด้านบนก่อนเพื่อดูเพลงตอนนี้</p>
+      <p class="hint">อัปโหลดไฟล์เพลงขึ้นเว็บได้เลย (เว็บเปลี่ยนเพลงภายใน ~1 นาที) หน้าเว็บจะขึ้นแค่ชื่อเพลง<br>
         <small>⚠️ ใช้เฉพาะเพลงที่มีสิทธิ์เผยแพร่ เช่น แต่งเอง ได้รับอนุญาต หรือเพลงฟรีลิขสิทธิ์ ไฟล์บนเว็บใครก็โหลดไปได้ และเพลงติดลิขสิทธิ์อาจโดนแจ้งลบจนเว็บโดนปิด</small></p>
-      <p id="music-now">เชื่อมต่อ GitHub ก่อนเพื่อดูเพลงตอนนี้</p>
       <label>ไฟล์เพลง <small>.mp3 .m4a .ogg .wav ไม่เกิน 15MB</small>
         <input type="file" id="music-file" accept=".mp3,.m4a,.ogg,.wav,audio/*"></label>
       <label>ชื่อเพลงที่จะโชว์บนเว็บ <input id="music-title" maxlength="100"></label>
@@ -77,19 +74,58 @@
         <button class="mc red" type="button" id="music-remove" hidden>🗑️ เลิกใช้ไฟล์เพลง (กลับไปใช้ YouTube)</button>
       </div>
     </section>
-    <div id="channels"></div>
-    <section class="channel">
-      <p class="error" id="save-error" role="alert"></p>
-      <div class="row">
-        <button class="mc" type="button" id="add">➕ เพิ่มช่อง</button>
-        <button class="mc green" type="button" id="save" style="margin-left:auto">💾 ดาวน์โหลด data.js</button>
-      </div>
+
+    <section class="gui panel form" data-panel="settings" role="tabpanel" hidden>
+      <h2>⚙️ ตั้งค่าเว็บ</h2>
+      <p class="hint">แท็บนี้กับแท็บ 📺 ช่องยูทูป: แก้เสร็จกด <b>💾 ดาวน์โหลด data.js</b> ด้านล่าง แล้วเอาไฟล์ไปวางทับ <b>data.js</b> เดิมแล้วอัปโหลดเว็บใหม่</p>
+      <label>📢 ประกาศ (แถบบนสุดของเว็บ) <small>เว้นว่าง = ไม่แสดง เช่น "ไลฟ์คืนนี้ 2 ทุ่ม!"</small>
+        <input id="announcement" maxlength="300"></label>
+      <label>หัวข้อหน้าแรก <input id="welcomeTitle" maxlength="80"></label>
+      <label>ข้อความหน้าแรก <input id="welcomeText" maxlength="200"></label>
+      <label>🎵 เพลงจาก YouTube <small>วางลิงก์คลิป (ใช้เมื่อไม่ได้อัปโหลดไฟล์เพลง) เว้นว่าง = ไม่มีปุ่มเพลง</small>
+        <input id="music"></label>
+      <label>ลิงก์ปุ่ม "ส่งแฟนอาร์ต" <small>เช่น ลิงก์ Discord</small> <input id="fanartLink"></label>
+      <label>🎨 แฟนอาร์ตที่ใส่เอง <small>บรรทัดละ 1 รูป: ที่อยู่รูป | ชื่อคนวาด เช่น fanart/neko01.png | คุณมิว
+        (รูปจากบอท/เว็บไม่ต้องใส่ตรงนี้)</small>
+        <textarea id="fanart"></textarea></label>
+      <label>🔑 รหัสหลังบ้านใหม่ <small id="pass-hint">เว้นว่าง = ใช้รหัสเดิม</small>
+        <input type="password" id="newPass" autocomplete="new-password"></label>
     </section>
+
+    <section class="gui panel form" data-panel="channels" role="tabpanel" hidden>
+      <div class="row"><h2>📺 ช่องยูทูป</h2><button class="mc" type="button" id="add" style="margin-left:auto">➕ เพิ่มช่อง</button></div>
+      <div id="channels"></div>
+    </section>
+
+    <div class="gui savebar" id="savebar" hidden>
+      <p class="error" id="save-error" role="alert"></p>
+      <button class="mc green" type="button" id="save">💾 ดาวน์โหลด data.js</button>
+    </div>
   </div>
 </main>
 
 <script>
   const $ = id => document.getElementById(id);
+
+  // ---- แท็บ (hotbar): จำแท็บล่าสุดไว้ เปิดมาใหม่อยู่ที่เดิม ----
+  const tabs = [...document.querySelectorAll("[data-tab]")];
+  const showTab = name => {
+    if (!tabs.some(t => t.dataset.tab === name)) name = "pending";
+    tabs.forEach(t => t.setAttribute("aria-selected", t.dataset.tab === name));
+    document.querySelectorAll("[data-panel]").forEach(p => p.hidden = p.dataset.panel !== name);
+    $("savebar").hidden = !["settings", "channels"].includes(name); // ปุ่มดาวน์โหลด data.js ใช้กับ 2 แท็บนี้เท่านั้น
+    localStorage.setItem("admin-tab", name);
+  };
+  tabs.forEach(t => t.onclick = () => showTab(t.dataset.tab));
+  showTab(localStorage.getItem("admin-tab"));
+  const setPending = n => {
+    $("pending-now").textContent = n ? `รอตรวจ ${n} รูป` : "ไม่มีรูปรอตรวจ 🎉";
+    $("pending-badge").textContent = n; $("pending-badge").hidden = !n;
+  };
+  const setLinked = ok => {
+    $("gh-status").textContent = ok ? "🟢 เชื่อม GitHub แล้ว" : "🔴 ยังไม่เชื่อม GitHub";
+    $("gh-form").classList.toggle("linked", ok);
+  };
 
   // ---- แปลงลิงก์ที่วางมา ให้เหลือแค่ ID ----
   const videoId = s => s.match(/(?:v=|youtu\.be\/|shorts\/|live\/|embed\/)([\w-]{11})/)?.[1] ?? s;
@@ -243,9 +279,10 @@
     $("gh-error").textContent = "";
     try {
       showFanAdmin((await readFanList()).list); $("gh-token").value = ""; $("gh-token").placeholder = "✅ เชื่อมต่อแล้ว";
+      setLinked(true);
       await showMusicNow();
       showPending();
-    } catch (err) { $("gh-error").textContent = err.message; }
+    } catch (err) { $("gh-error").textContent = err.message; setLinked(false); }
   };
 
   // ---- แฟนอาร์ตที่ส่งผ่านเว็บ: คิวอยู่ที่ API (Cloudflare) อนุมัติ = เอารูปขึ้น repo + เพิ่มใน fanart.json แบบเดียวกับบอท ----
@@ -272,7 +309,7 @@
     $("pending-error").textContent = "";
     try {
       const { uploads } = await api("GET", "/uploads");
-      $("pending-now").textContent = uploads.length ? `รอตรวจ ${uploads.length} รูป` : "ไม่มีรูปรอตรวจ 🎉";
+      setPending(uploads.length);
       $("pending").replaceChildren(...uploads.map(u => {
         const img = el("img", { alt: u.artist });
         let data = null;
@@ -284,7 +321,7 @@
         const fig = el("figure", {},
           el("div", { className: "frame" }, img),
           el("figcaption", { textContent: "ส่งเมื่อ " + new Date(u.at).toLocaleString("th-TH") }), artist, gallery);
-        const done = msg => { fig.remove(); toast(msg); $("pending-now").textContent = $("pending").children.length ? `รอตรวจ ${$("pending").children.length} รูป` : "ไม่มีรูปรอตรวจ 🎉"; };
+        const done = msg => { fig.remove(); toast(msg); setPending($("pending").children.length); };
         const btns = [
           el("button", { className: "mc green", type: "button", textContent: "✅ อนุมัติ", onclick: async () => {
             if (!data) return;
@@ -317,7 +354,7 @@
   const readMusic = async () => { const f = await gh("GET", "music.json"); return { m: f && JSON.parse(fromB64(f.content)), sha: f?.sha }; };
   const showMusicNow = async () => {
     const { m } = await readMusic();
-    $("music-now").textContent = m?.src ? `เพลงตอนนี้: 🎵 ${m.title} (${m.src})` : "เพลงตอนนี้: ใช้คลิป YouTube จากช่อง 🎵 เพลงประกอบเว็บ ด้านบน";
+    $("music-now").textContent = m?.src ? `เพลงตอนนี้: 🎵 ${m.title} (${m.src})` : "เพลงตอนนี้: ใช้คลิป YouTube จากแท็บ ⚙️ ตั้งค่าเว็บ";
     $("music-remove").hidden = !m?.src;
   };
   // อ่านไฟล์เป็น base64 (readAsDataURL ไม่ทำให้เบราว์เซอร์ค้างแม้ไฟล์ใหญ่)
@@ -331,7 +368,7 @@
     const f = $("music-file").files[0];
     const ext = /\.(mp3|m4a|ogg|wav)$/i.exec(f?.name ?? "")?.[1].toLowerCase();
     const title = $("music-title").value.trim().slice(0, 100);
-    if (!localStorage.getItem(TOKEN_KEY)) return $("music-error").textContent = "เชื่อมต่อ GitHub ในส่วน 🗑️ ลบแฟนอาร์ต ด้านบนก่อน";
+    if (!localStorage.getItem(TOKEN_KEY)) return $("music-error").textContent = "เชื่อมต่อ GitHub ที่แถบด้านบนก่อน";
     if (!f) return $("music-error").textContent = "เลือกไฟล์เพลงก่อน";
     if (!ext) return $("music-error").textContent = "รองรับเฉพาะ .mp3 .m4a .ogg .wav";
     if (f.size > MUSIC_MAX) return $("music-error").textContent = "ไฟล์ใหญ่เกิน 15MB";
@@ -363,13 +400,13 @@
   };
   $("gh-form").onsubmit = e => { e.preventDefault(); if ($("gh-token").value.trim()) { localStorage.setItem(TOKEN_KEY, $("gh-token").value.trim()); connect(); } };
   $("gh-list").onchange = () => localStorage.getItem(TOKEN_KEY) && connect();
-  $("gh-forget").onclick = () => { localStorage.removeItem(TOKEN_KEY); $("fan-admin").replaceChildren(); $("gh-token").placeholder = "github_pat_..."; toast("ลบ token ออกจากเบราว์เซอร์นี้แล้ว"); };
+  $("gh-forget").onclick = () => { localStorage.removeItem(TOKEN_KEY); $("fan-admin").replaceChildren(); $("pending").replaceChildren(); setLinked(false); $("gh-token").placeholder = "github_pat_..."; toast("ลบ token ออกจากเบราว์เซอร์นี้แล้ว"); };
 
   // ไม่มีเซิร์ฟเวอร์: สร้างไฟล์ data.js ใหม่ให้ดาวน์โหลด แล้วเจ้าของเว็บเอาไปวางทับเอง
   $("save").onclick = async () => {
     const newPass = $("newPass").value;
     if (newPass && newPass.length < 6 || !newPass && !pass) {
-      $("save-error").textContent = "• ตั้งรหัสหลังบ้านอย่างน้อย 6 ตัวก่อน (ช่อง 🔑 ด้านบน)";
+      $("save-error").textContent = "• ตั้งรหัสหลังบ้านอย่างน้อย 6 ตัวก่อน (ช่อง 🔑 ในแท็บ ⚙️ ตั้งค่าเว็บ)";
       return;
     }
     const data = {
