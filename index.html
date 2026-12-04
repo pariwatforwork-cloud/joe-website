@@ -55,19 +55,11 @@
       </div>
       <div class="menu-links" id="menu-links"></div>
     </div>
-    <!-- แฟนอาร์ตโจ้ + เอิร์ธ สุ่มมาเลื่อนผ่านไปเรื่อย ๆ (ชี้ = หยุด, กด = ดูรูปใหญ่) -->
-    <div class="strip" id="strip" hidden><div class="strip-track" id="strip-track"></div></div>
     <!-- แฟนอาร์ตประจำวัน: ทุกคนเห็นรูปเดียวกันทั้งวัน เปลี่ยนตอนเที่ยงคืน (เวลาไทย) -->
     <div class="daily" id="daily" hidden>
       <h2 class="daily-title" id="daily-title">แฟนอาร์ตประจำวัน</h2>
       <div id="daily-frame"></div>
       <p class="daily-by" id="daily-by"></p>
-    </div>
-    <!-- ร้านผู้สนับสนุน: สุ่มร้านจาก shops.json มาโชว์หน้าแรก (ไม่มีร้าน = ซ่อน) กด = ไปลิงก์แรกของร้าน -->
-    <div class="sponsors" id="sponsors" hidden>
-      <h2 class="daily-title">ร้านค้าผู้สนับสนุน</h2>
-      <div class="sponsor-row" id="sponsor-row"></div>
-      <a class="mc" href="#shops">ดูร้านทั้งหมด / ลงโฆษณาร้าน</a>
     </div>
   </section>
   <section class="welcome" id="channels" hidden>
@@ -208,8 +200,6 @@
       </div>
     </form>
   </dialog>
-  <!-- ข้อมูลร้าน: กดการ์ดร้านค้าผู้สนับสนุนหน้าแรก -->
-  <dialog class="viewer shop-info" id="shop-info" aria-label="ข้อมูลร้าน"><div id="shop-info-body"></div><form method="dialog"><button class="mc">✖ ปิด</button></form></dialog>
   <dialog class="viewer" id="viewer"><img id="viewer-img" alt=""><p id="viewer-cap"></p><button type="button" class="heart" id="viewer-heart" title="กดหัวใจให้รูปนี้">♥ <span>0</span></button><form method="dialog"><button class="mc">✖ ปิด</button></form></dialog>
 </main>
 <!-- ขอบฟ้าแบบมายคราฟ: เนินเขาเหลี่ยม + ต้นไม้พิกเซล 2 ชั้น (ไกล/ใกล้) ก่อนพื้นหญ้าท้ายเว็บ -->
@@ -621,29 +611,10 @@
       likesLoaded.then(() => { showFanart(joe); showFanart(earth, "gallery-earth", "fanart-earth-empty"); }); // ได้ยอดหัวใจแล้วค่อยเรียงใหม่
       markGallery(galleries[0], joe);
       markGallery(galleries[1], earth);
-      // แถบหน้าแรก: รวมแฟนอาร์ตใหม่ทั้งหมด (ขึ้นเว็บไม่เกิน 3 วัน ทุกแกลเลอรี เหมือนป้าย "ใหม่!") ใหม่สุดก่อน
-      // ไม่มีรูปใหม่ = ซ่อนแถบ ใส่ซ้ำ 2 รอบให้เลื่อนวนได้ไม่สะดุด
       const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" }); // ใช้เลือกแฟนอาร์ตประจำวันด้านล่าง
-      const when = f => Date.parse(f.added) || 0;
-      const pick = [...joe, ...earth].filter(isNew).sort((a, b) => when(b) - when(a)).slice(0, 40);
-      const tile = (f, hidden) => el("button", { type: "button", className: frameCls(f.src), tabIndex: hidden ? -1 : 0,
+      const tile = f => el("button", { type: "button", className: frameCls(f.src),
         ariaLabel: f.artist ? "ดูรูปใหญ่ วาดโดย " + f.artist : "ดูรูปใหญ่", onclick: () => openViewer(f) },
         el("img", { src: f.src, alt: "", loading: "lazy" }));
-      const stripTile = (f, hidden) => {
-        const t = tile(f, hidden);
-        t.append(el("b", { className: "new-badge", textContent: "ใหม่!" }));
-        return t;
-      };
-      // เลื่อนวนเสมอ: รูปน้อยก็วนรูปเดิมซ้ำจนครึ่งแถบยาวเกินจอ (12 รูป ≈ 2000px) แถบจึงไม่มีช่องโหว่
-      // แล้วใส่ครึ่งนั้นซ้ำอีกรอบ ให้ translateX(-50%) วนกลับจุดเดิมพอดี ตั้งค่าลดการเคลื่อนไหว = วางนิ่งตรงกลาง
-      const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-      const half = still ? pick : Array.from({ length: Math.ceil(12 / pick.length) * pick.length || 0 }, (_, i) => pick[i % pick.length]);
-      const tiles = [...half, ...(still ? [] : half)].map((f, i) => stripTile(f, i >= pick.length));
-      tiles.slice(pick.length).forEach(b => b.setAttribute("aria-hidden", "true")); // รูปซ้ำมีไว้ให้ภาพต่อเนื่องเท่านั้น
-      $("strip-track").classList.toggle("still", still);
-      $("strip-track").replaceChildren(...tiles);
-      $("strip-track").style.animationDuration = half.length * 3 + "s";
-      $("strip").hidden = !pick.length;
       // แฟนอาร์ตประจำวัน: เอาวันที่ (เวลาไทย) มาแปลงเป็นเลขแล้วเลือกรูป คนทั้งเว็บจึงเห็นรูปเดียวกัน
       const all = [...joe.map(f => ({ ...f, who: "โจ้" })), ...earth.map(f => ({ ...f, who: "เอิร์ธ" }))];
       if (!all.length) return;
@@ -743,16 +714,6 @@
       const pics = s => (Array.isArray(s.images) ? s.images : [s.src]).filter(p => /^shops\/[\w.\-]+$/.test(p ?? "")).slice(0, 5);
       const shops = liveShops = (Array.isArray(list) ? list : []).filter(s => s?.name && pics(s).length);
       $("shops-empty").hidden = !!shops.length;
-      // หน้าแรก: สุ่ม 4 ร้าน ทุกร้านมีโอกาสขึ้นเท่ากัน
-      const home = shops.map(s => [Math.random(), s]).sort((a, b) => a[0] - b[0]).slice(0, 4).map(([, s]) => s);
-      $("sponsor-row").replaceChildren(...home.map(s => {
-        const url = (Array.isArray(s.links) ? s.links : []).find(l => /^https:\/\//i.test(l?.url ?? ""))?.url;
-        // กด = เปิดหน้าต่างข้อมูลร้าน (รูปทั้งหมด รายละเอียด ลิงก์) แทนการเด้งไปลิงก์ร้านเลย
-        return el("a", { className: "shop-card mini", href: "#shops", title: "ดูข้อมูลร้าน " + s.name,
-          onclick: e => { e.preventDefault(); $("shop-info-body").replaceChildren(shopCard(s)); $("shop-info").showModal(); } },
-          el("img", { src: pics(s)[0], alt: "", loading: "lazy" }), el("h2", { textContent: s.name }));
-      }));
-      $("sponsors").hidden = !home.length;
       const shopCard = s => el("article", { className: "shop-card" },
         shopPics(pics(s), s.name),
         el("h2", { textContent: s.name }),
@@ -761,7 +722,6 @@
           .map(l => el("a", { className: "mc green", href: l.url, target: "_blank", rel: "noopener nofollow", textContent: l.label || "ไปที่ร้าน" }))));
       $("shop-list").replaceChildren(...shops.map(shopCard));
     });
-    $("shop-info").onclick = e => { if (e.target === $("shop-info")) $("shop-info").close(); };
     // หลายรูป: เลื่อนดูได้ (มือถือปัด / คอมกดที่รูป = รูปถัดไป)
     function shopPics(srcs, name) {
       const box = el("div", { className: "shop-pics", title: srcs.length > 1 ? "กดดูรูปถัดไป" : "" },
@@ -783,7 +743,6 @@
         const sec = [...document.querySelectorAll("main > section")].find(s => !s.hidden && s.offsetParent !== null);
         let L = vw, R = 0;
         for (const e of sec ? sec.querySelectorAll("*") : []) {
-          if (e.closest(".strip-track")) continue; // แถบแฟนอาร์ตยาวเกินจอแต่ถูกตัดขอบ วัดที่กรอบ .strip แทน
           const r = e.getBoundingClientRect();
           if (r.width && r.height) { L = Math.min(L, r.left); R = Math.max(R, r.right); }
         }
