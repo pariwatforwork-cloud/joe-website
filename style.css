@@ -465,3 +465,12 @@ body.day .welcome > p { color:#1d3557; text-shadow:none; }
 .gh-bar.via-discord input, .gh-bar.via-discord button[type=submit] { display:none; }
 .lock .discord { justify-self:start; font-size:1.1rem; padding:10px 18px; }
 .lock .error, .gui .error { font-family:"Kanit",system-ui,sans-serif; } /* ตัวเลข ID อ่านง่าย */
+/* แคตตาล็อกเลือกช่อง/แกลเลอรี: ช่องเข้มขึ้น รูปใหญ่ขึ้น ชื่อใช้ Kanit อ่านง่าย */
+.catalog-box > strong { font-family:Kanit, sans-serif; font-size:1.05rem; color:#3f3f3f; }
+.catalog-grid { grid-template-columns:repeat(auto-fill, minmax(120px, 1fr)); gap:10px; }
+.slot { padding:12px 6px 10px; gap:8px; background:#5b5b6e; font-family:Kanit, sans-serif; font-size:.95rem; font-weight:600;
+  text-shadow:2px 2px 0 #1e1e28; transition:background .12s, transform .12s; }
+.slot img { width:72px; height:72px; border:3px solid #111; box-shadow:3px 3px 0 #0006; image-rendering:auto; }
+.slot:hover, .slot:focus-visible { background:#6f7fd0; transform:translateY(-2px); }
+.slot[aria-current] { background:#4c8f3a; outline:3px solid #ffe066; }
+@media (prefers-reduced-motion: reduce) { .slot { transition:none; } .slot:hover { transform:none; } }
