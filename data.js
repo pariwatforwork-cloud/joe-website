@@ -77,7 +77,9 @@ window.DEFAULT_SITE = {
       contact: "",
       about: "",
       featured: [],
-      playlists: [],
+      playlists: [
+        { title: "SantariaMagicSS1", id: "PLZU559sRduYDtfv6l_63N-NfiW6RwwcPO" },
+      ],
       links: [],
       schedule: [],
     },
