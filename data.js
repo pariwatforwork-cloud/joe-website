@@ -7,7 +7,7 @@ window.DEFAULT_SITE = {
   "fanartLink": "https://discord.gg/X253GraJbg",
   "fanart": [
     {
-      "src": "https://cdn.discordapp.com/attachments/646219649012203520/1574825209540903084/160_20261124225221.png?ex=6b12eb44&is=6b1199c4&hm=90eb22652885c844b223ddb91cf5545ff9359dc80ec90a361e483c9ef97ed8c7",
+      "src": "https://cdn.discordapp.com/attachments/646219649012203520/1574825209540903084/160_20261124225221.png",
       "artist": "",
       "added": ""
     }
