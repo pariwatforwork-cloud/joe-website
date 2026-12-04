@@ -9,9 +9,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <!-- Pixelify Sans = ตัวอังกฤษแบบพิกเซล, Kanit = ภาษาไทย (ฟอนต์พิกเซลไม่มีตัวไทย) -->
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Kanit:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261204b">
-<script src="data.js?v=20261204b"></script>
-<script src="site.js?v=20261204b"></script>
+<link rel="stylesheet" href="style.css?v=20261204c">
+<script src="data.js?v=20261204c"></script>
+<script src="site.js?v=20261204c"></script>
 </head>
 <body>
 
@@ -327,11 +327,24 @@
       hearts.set(src, live);
       for (const b of live) paintOne(b, src);
     };
+    // เอฟเฟกต์ตอนกดหัวใจ: ปุ่มเด้ง + หัวใจเล็กลอยขึ้น (ใส่ไว้หน้าปุ่ม เพราะ paintOne เขียนเลขลง lastChild)
+    const pop = b => {
+      b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop");
+      for (let i = 0; i < 6; i++) {
+        const s = el("span", { className: "fly", textContent: "♥", ariaHidden: "true" });
+        s.style.setProperty("--dx", (Math.random() * 70 - 35) + "px");
+        s.style.setProperty("--r", (Math.random() * 60 - 30) + "deg");
+        s.style.animationDelay = i * 40 + "ms";
+        s.onanimationend = () => s.remove();
+        b.prepend(s);
+      }
+    };
     const toggleLike = async src => {
       const on = !likes.mine.has(src), before = likes.counts[src] ?? 0;
       on ? likes.mine.add(src) : likes.mine.delete(src); // เปลี่ยนบนจอทันที ไม่ต้องรอเน็ต
       likes.counts[src] = Math.max(0, before + (on ? 1 : -1));
       paintHeart(src);
+      if (on) for (const b of hearts.get(src) ?? []) pop(b);
       try {
         const r = await fetch(API + "/like", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ src, voter: me, on }) });
         if (!r.ok) throw new Error(r.status);
@@ -371,6 +384,8 @@
     };
     const showFanart = (list, gallery = "gallery", empty = "fanart-empty") => {
       $(empty).hidden = list.length > 0;
+      // หัวใจเยอะสุดขึ้นก่อน (เท่ากัน = ลำดับเดิม คือรูปใหม่ก่อน) เรียงตอนโหลดหน้าเท่านั้น กดแล้วรูปไม่กระโดดหนี
+      list = [...list].sort((a, b) => (likes.counts[b.src] ?? 0) - (likes.counts[a.src] ?? 0));
       $(gallery).replaceChildren(...list.map(f => {
         const cap = f.artist ? "วาดโดย " + f.artist : "";
         return el("figure", {},
@@ -403,6 +418,7 @@
       earth = cleanSite({ ...site, fanart: earth }).fanart;
       showFanart(joe);
       showFanart(earth, "gallery-earth", "fanart-earth-empty");
+      likesLoaded.then(() => { showFanart(joe); showFanart(earth, "gallery-earth", "fanart-earth-empty"); }); // ได้ยอดหัวใจแล้วค่อยเรียงใหม่
       galleries[0].count.textContent = joe.length + " รูป";
       galleries[1].count.textContent = earth.length + " รูป";
       // แถบหน้าแรก: สุ่ม 40 รูปจากทั้งสองแกลเลอรี ใส่ซ้ำ 2 รอบให้เลื่อนวนได้ไม่สะดุด
