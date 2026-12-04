@@ -68,6 +68,19 @@ window.DEFAULT_SITE = {
       ],
       schedule: [],
     },
+    {
+      name: "DababyBoo!",
+      tagline: "Yahalooo! I'm Dab",
+      id: "UCgxlh-izYjco3M_N7_Bwu0A",
+      handle: "@JewelyDababy",
+      avatar: "https://yt3.googleusercontent.com/IxXY2ESXRAX9wzO3X0F5DEZvEsNAe_zfVAEP1b0FQ1qt5SAvDpCrQgBhbink5oCVtvbv4omhnmI=s240-c-k-c0x00ffffff-no-rj",
+      contact: "",
+      about: "",
+      featured: [],
+      playlists: [],
+      links: [],
+      schedule: [],
+    },
   ],
 };
 // รหัสหลังบ้าน (เก็บแค่แฮช ไม่ใช่รหัสจริง) ลืมรหัส = ลบ 2 บรรทัดนี้แล้วตั้งใหม่ในหลังบ้าน
