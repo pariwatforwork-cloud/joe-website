@@ -300,10 +300,20 @@ window.DEFAULT_SITE = {
       "about": "",
       "featured": [],
       "playlists": [
-        {
-          "title": "เพลย์ลิสต์",
-          "id": "PLBGIrOSLsfUk"
-        }
+        { "title": "Nokrit Kara", "id": "PLBGIrOSLsfUk" },
+        { "title": "Madiwa เซเรน่า", "id": "PLAWETlRptxIY" },
+        { "title": "Matsuri | ไวน์น่า คิมิโกะ", "id": "PLgmt1kis1uRy9sWNdqfDsfGWSSTkaRKRi" },
+        { "title": "animalyacademyไวน์น่าฮัสกี้", "id": "PLgmt1kis1uRwFxXsNcpIIv3dGYQDe8L2_" },
+        { "title": "Monstersawakeเซเรน่า?", "id": "PLgmt1kis1uRyZX5VsZMeXJeFpz8AURwh5" },
+        { "title": "Lopsanghanเลลิท", "id": "PLgmt1kis1uRwy3qrZQPDsHQhQjxN5FVbK" },
+        { "title": "Dreamstagemcrp ไวน์น่า", "id": "PLgmt1kis1uRwSoaO4E58UfZJseFVkLrlV" },
+        { "title": "WisteriaHighSchool ไวน์น่า", "id": "PLgmt1kis1uRz1pjCsnAwuxoKTxWHnlidT" },
+        { "title": "wizardryacademy ไดอาน่า", "id": "PLgmt1kis1uRx9JEvY5wSyW9KRERBoweOu" },
+        { "title": "FriendsCraft RP SS1 เอลดิส", "id": "PLgmt1kis1uRwPE8IpGb-knYvhkG-bgUu8" },
+        { "title": "THE SURVIVAL ENIGMA น่าจัง", "id": "PLgmt1kis1uRxFRTkTN838bYBzvEwSrsp_" },
+        { "title": "【Death Vote】วีน่า", "id": "PLgmt1kis1uRwcEeW2OuZwD2nFXTW3kyGu" },
+        { "title": "Asterisk school ไวน์น่า", "id": "PLgmt1kis1uRzEMNAjnn8ODUCGW3flt7lz" },
+        { "title": "♡˚SkyRealms˚♡ selena", "id": "PLgmt1kis1uRzgvHC-HRshm_q48rwbGKq2" }
       ],
       "links": [
         {
