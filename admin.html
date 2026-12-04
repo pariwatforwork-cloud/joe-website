@@ -465,6 +465,8 @@
     el("p", { textContent: d.desc, style: "white-space:pre-line" }),
     el("p", {}, "🔗 ", ...d.links.flatMap((l, i) => [i ? " · " : "", el("a", { href: l.url, target: "_blank", rel: "noopener", textContent: l.label + " ↗" })])),
     extra);
+  const shopSrcs = s => Array.isArray(s.images) ? s.images : [s.src]; // ร้านแบบเก่ามีรูปเดียว (src)
+  const delShopFiles = async srcs => { for (const src of srcs) { const f = await gh("GET", src).catch(() => null); if (f) await gh("DELETE", src, { message: "หลังบ้าน: ลบรูปร้าน", sha: f.sha }); } };
   const showLiveShops = async () => {
     const f = await gh("GET", "shops.json");
     const list = f ? JSON.parse(fromB64(f.content)) : [];
@@ -474,12 +476,11 @@
         del.disabled = true;
         try {
           await editList("shops.json", "หลังบ้าน: เอาร้าน " + s.name + " ออก", list => list.filter(x => x.id !== s.id));
-          const file = await gh("GET", s.src).catch(() => null);
-          if (file) await gh("DELETE", s.src, { message: "หลังบ้าน: ลบรูปร้าน", sha: file.sha });
+          await delShopFiles(shopSrcs(s));
           card.remove(); toast("เอาร้านออกแล้ว เว็บอัปเดตภายใน ~1 นาที");
         } catch (err) { $("shops-error").textContent = "ลบไม่สำเร็จ: " + err.message; del.disabled = false; }
       } });
-      const card = shopCard(s, el("img", { src: SITE_URL + "/" + s.src, alt: "" }),
+      const card = shopCard(s, el("span", { className: "row" }, ...shopSrcs(s).map(src => el("img", { src: SITE_URL + "/" + src, alt: "" }))),
         el("div", {}, el("small", { textContent: "อนุมัติเมื่อ " + new Date(s.added).toLocaleString("th-TH") }), el("br"), del));
       return card;
     }) : [el("p", { className: "status", textContent: "ยังไม่มีร้านบนเว็บ" })]));
@@ -490,22 +491,38 @@
       const { shops } = await api("GET", "/shop-requests");
       setPending(shops.length, "sh");
       $("shop-q").replaceChildren(...shops.map(a => {
-        const img = el("img", { alt: "" });
-        let pic = null;
-        api("GET", "/shop-requests/" + a.id).then(r => { pic = r; img.src = `data:${r.mime};base64,${r.data}`; })
-          .catch(err => { $("shops-error").textContent = "โหลดรูปไม่ได้: " + err.message; });
+        const img = el("span", { className: "row" });
+        const shopId = a.shop_id ?? a.id, isEdit = shopId !== a.id; // แก้ร้านที่ขึ้นเว็บแล้ว: อนุมัติ = แทนข้อมูลร้านเดิม
+        let pics = null;
+        api("GET", "/shop-requests/" + a.id).then(r => {
+          pics = r.images;
+          img.replaceChildren(...(pics.length ? pics.map(p => el("img", { src: `data:${p.mime};base64,${p.data}`, alt: "" })) : [el("small", { textContent: "(ใช้รูปเดิมของร้าน)" })]));
+        }).catch(err => { $("shops-error").textContent = "โหลดรูปไม่ได้: " + err.message; });
         const done = msg => { card.remove(); toast(msg); setPending($("shop-q").children.length, "sh"); };
         const btns = [
           el("button", { className: "mc green", type: "button", textContent: "✅ อนุมัติ", onclick: async () => {
-            if (!pic) return;
+            if (!pics) return;
             btns.forEach(b => b.disabled = true);
             try {
-              const src = `shops/${a.id.slice(0, 8)}.${EXT[pic.mime] ?? "webp"}`;
-              if (!(await gh("GET", src))) await gh("PUT", src, { message: "รูปร้าน " + a.data.name, content: pic.data });
-              const entry = { id: a.id, src, ...a.data, added: new Date().toISOString() }; // ไม่ใส่ชื่อ Discord คนส่ง (shops.json ทุกคนเปิดอ่านได้)
-              await editList("shops.json", "หลังบ้าน: เพิ่มร้าน " + a.data.name, list => [entry, ...list.filter(x => x.id !== a.id)]);
+              const srcs = [];
+              for (const [i, p] of pics.entries()) {
+                const src = `shops/${a.id.slice(0, 8)}-${i}.${EXT[p.mime] ?? "webp"}`;
+                if (!(await gh("GET", src))) await gh("PUT", src, { message: "รูปร้าน " + a.data.name, content: p.data });
+                srcs.push(src);
+              }
+              let old = null;
+              await editList("shops.json", (isEdit ? "หลังบ้าน: แก้ร้าน " : "หลังบ้าน: เพิ่มร้าน ") + a.data.name, list => {
+                old = list.find(x => x.id === shopId) ?? null;
+                const images = srcs.length ? srcs : old ? shopSrcs(old) : [];
+                if (!images.length) throw new Error("ร้านนี้ไม่มีรูป (ร้านเดิมถูกเอาออกจากเว็บแล้ว) กดไม่ผ่านแทนนะ");
+                const now = new Date().toISOString();
+                // ไม่ใส่ชื่อ Discord คนส่ง (shops.json ทุกคนเปิดอ่านได้)
+                const entry = { id: shopId, src: images[0], images, ...a.data, added: old?.added ?? now, ...(old && { edited: now }) };
+                return old ? list.map(x => x.id === shopId ? entry : x) : [entry, ...list];
+              });
+              if (old && srcs.length) await delShopFiles(shopSrcs(old).filter(x => !srcs.includes(x))); // รูปเดิมที่ถูกแทน
               await api("DELETE", "/shop-requests/" + a.id);
-              done("อนุมัติร้าน " + a.data.name + " แล้ว ✔ ขึ้นเว็บภายใน ~1 นาที");
+              done((isEdit ? "อนุมัติการแก้ร้าน " : "อนุมัติร้าน ") + a.data.name + " แล้ว ✔ ขึ้นเว็บภายใน ~1 นาที");
               showLiveShops().catch(() => {});
             } catch (err) { $("shops-error").textContent = "อนุมัติไม่สำเร็จ: " + err.message; btns.forEach(b => b.disabled = false); }
           } }),
@@ -517,7 +534,7 @@
           } }),
         ];
         const card = shopCard(a.data, img, el("div", {},
-          el("small", { textContent: "ส่งเมื่อ " + new Date(a.at).toLocaleString("th-TH") + " · โดย Discord: " + a.user_name }),
+          el("small", { textContent: (isEdit ? "✏️ ขอแก้ร้านที่ขึ้นเว็บแล้ว · " : "") + "ส่งเมื่อ " + new Date(a.at).toLocaleString("th-TH") + " · โดย Discord: " + a.user_name }),
           el("div", { className: "row", style: "margin-top:8px" }, ...btns)));
         return card;
       }));

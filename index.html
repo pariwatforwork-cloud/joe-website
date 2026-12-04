@@ -182,14 +182,15 @@
       </div>
     </div>
     <form class="form" id="shop-form">
-      <h2>📢 ลงโฆษณาร้าน</h2>
+      <h2 id="sh-title">📢 ลงโฆษณาร้าน</h2>
       <p class="up-who" id="sh-who"></p>
+      <div class="sh-mine" id="sh-mine" hidden></div>
       <label>ชื่อร้าน * <input id="sh-name" required maxlength="60"></label>
       <label>รายละเอียด * <small>ขายอะไร ราคาเท่าไร ติดต่อยังไง</small>
         <textarea id="sh-desc" rows="3" required maxlength="400"></textarea></label>
-      <label>รูปร้าน / รูปโปรโมท * <small>png, jpg, gif, webp</small>
-        <input type="file" id="sh-image" accept="image/png,image/jpeg,image/gif,image/webp" required></label>
-      <img id="sh-preview" class="ap-preview" alt="ตัวอย่างรูป" hidden>
+      <label>รูปร้าน / รูปโปรโมท * <small id="sh-image-note">png, jpg, gif, webp ได้สูงสุด 5 รูป (รูปแรก = รูปปก)</small>
+        <input type="file" id="sh-image" accept="image/png,image/jpeg,image/gif,image/webp" multiple required></label>
+      <div class="sh-previews" id="sh-previews"></div>
       <label>ลิงก์ร้าน * <small>บรรทัดละ 1 อัน: ชื่อ | ลิงก์ (ต้องขึ้นต้น https://) สูงสุด 5 อัน</small>
         <textarea id="sh-links" rows="3" required placeholder="Facebook | https://facebook.com/...&#10;Discord | https://discord.gg/..."></textarea></label>
       <label class="check"><input type="checkbox" id="sh-ok" required> เป็นร้านของฉัน (หรือเจ้าของอนุญาตแล้ว) และไม่ขายของผิดกฎหมาย</label>
@@ -197,6 +198,7 @@
       <p class="error" id="sh-msg" role="status"></p>
       <div class="row">
         <button class="mc green" type="submit" id="sh-send">📤 ส่งโฆษณา</button>
+        <button class="mc" type="button" id="sh-cancel" hidden>↩ ยกเลิกแก้ไข</button>
         <button class="mc" type="button" data-close-shop>✖ ปิด</button>
       </div>
     </form>
@@ -731,46 +733,92 @@
 
     // ---- ร้านค้า: โชว์ร้านจาก shops.json (แอดมินอนุมัติแล้ว) + ส่งโฆษณาเข้าคิว ----
     fetch("shops.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : []).catch(() => []).then(list => {
-      const shops = (Array.isArray(list) ? list : []).filter(s => /^shops\/[\w.\-]+$/.test(s?.src ?? "") && s.name);
+      const pics = s => (Array.isArray(s.images) ? s.images : [s.src]).filter(p => /^shops\/[\w.\-]+$/.test(p ?? "")).slice(0, 5);
+      const shops = liveShops = (Array.isArray(list) ? list : []).filter(s => s?.name && pics(s).length);
       $("shops-empty").hidden = !!shops.length;
       // หน้าแรก: สุ่ม 4 ร้าน ทุกร้านมีโอกาสขึ้นเท่ากัน
       const home = shops.map(s => [Math.random(), s]).sort((a, b) => a[0] - b[0]).slice(0, 4).map(([, s]) => s);
       $("sponsor-row").replaceChildren(...home.map(s => {
         const url = (Array.isArray(s.links) ? s.links : []).find(l => /^https:\/\//i.test(l?.url ?? ""))?.url;
         return el("a", { className: "shop-card mini", href: url ?? "#shops", ...(url && { target: "_blank", rel: "noopener nofollow" }), title: s.desc ?? "" },
-          el("img", { src: s.src, alt: "", loading: "lazy" }), el("h2", { textContent: s.name }));
+          el("img", { src: pics(s)[0], alt: "", loading: "lazy" }), el("h2", { textContent: s.name }));
       }));
       $("sponsors").hidden = !home.length;
       $("shop-list").replaceChildren(...shops.map(s => el("article", { className: "shop-card" },
-        el("img", { src: s.src, alt: s.name, loading: "lazy" }),
+        shopPics(pics(s), s.name),
         el("h2", { textContent: s.name }),
         el("p", { textContent: s.desc ?? "" }),
         el("div", { className: "shop-links" }, ...(Array.isArray(s.links) ? s.links : []).filter(l => /^https:\/\//i.test(l?.url ?? ""))
           .map(l => el("a", { className: "mc green", href: l.url, target: "_blank", rel: "noopener nofollow", textContent: l.label || "ไปที่ร้าน" }))))));
     });
+    // หลายรูป: เลื่อนดูได้ (มือถือปัด / คอมกดที่รูป = รูปถัดไป)
+    function shopPics(srcs, name) {
+      const box = el("div", { className: "shop-pics", title: srcs.length > 1 ? "กดดูรูปถัดไป" : "" },
+        ...srcs.map((src, i) => el("img", { src, alt: i ? "" : name, loading: "lazy" })));
+      if (srcs.length < 2) return box;
+      const n = el("span", { className: "shop-count", textContent: "1/" + srcs.length });
+      box.onscroll = () => { n.textContent = Math.round(box.scrollLeft / box.clientWidth) + 1 + "/" + srcs.length; };
+      box.onclick = () => box.scrollTo({ left: box.scrollLeft + box.clientWidth >= box.scrollWidth - 4 ? 0 : box.scrollLeft + box.clientWidth, behavior: "smooth" });
+      return el("div", { className: "shop-pics-wrap" }, box, n);
+    }
     const shMsg = (t, ok) => { $("sh-msg").textContent = t; $("sh-msg").classList.toggle("ok", !!ok); };
-    const openShop = () => { shMsg(""); paintMe(); $("shop").showModal(); };
+    // ร้านของฉัน: แก้ไขได้ทั้งร้านที่รอตรวจ (เขียนทับเลย) และร้านที่ขึ้นเว็บแล้ว (ฉบับแก้รอแอดมินตรวจ)
+    let liveShops = [], shEdit = null;
+    const setEdit = (id, d, imgs) => {
+      shEdit = id;
+      $("sh-title").textContent = id ? "✏️ แก้ไขร้าน " + d.name : "📢 ลงโฆษณาร้าน";
+      $("sh-send").textContent = id ? "💾 บันทึก" : "📤 ส่งโฆษณา";
+      $("sh-cancel").hidden = !id;
+      $("sh-image").required = !id;
+      $("sh-image-note").textContent = id ? `ไม่เลือกรูป = ใช้รูปเดิม${imgs ? " (" + imgs + " รูป)" : ""} · เลือกรูปใหม่ = แทนรูปเดิมทั้งหมด (สูงสุด 5 รูป)` : "png, jpg, gif, webp ได้สูงสุด 5 รูป (รูปแรก = รูปปก)";
+      $("sh-name").value = d?.name ?? ""; $("sh-desc").value = d?.desc ?? "";
+      $("sh-links").value = (d?.links ?? []).map(l => l.label + " | " + l.url).join("\n");
+      $("sh-image").value = ""; $("sh-image").onchange();
+      if (id) $("sh-name").focus();
+    };
+    const loadMine = async () => {
+      $("sh-mine").hidden = true;
+      if (!account) return;
+      const r = await fetch(API + "/my-shops", { headers: { Authorization: "Bearer " + sessionToken() } }).catch(() => null);
+      if (!r?.ok) return;
+      const { pending, owned } = await r.json();
+      const rows = owned.map(id => {
+        const p = pending.find(x => x.shop_id === id), live = liveShops.find(s => s.id === id);
+        if (!p && !live) return null; // ไม่ผ่าน / ถูกเอาออกแล้ว
+        const d = p?.data ?? live, imgs = p?.images || (live && (Array.isArray(live.images) ? live.images.length : 1));
+        const status = p && live ? "ขึ้นเว็บแล้ว · ฉบับแก้รอตรวจ" : p ? "รอแอดมินตรวจ" : "ขึ้นเว็บแล้ว ✔";
+        return el("div", { className: "row" }, el("span", {}, el("b", { textContent: d.name }), el("small", { textContent: " · " + status })),
+          el("button", { className: "mc", type: "button", textContent: "✏️ แก้ไข", onclick: () => { shMsg(""); setEdit(id, d, imgs); } }));
+      }).filter(Boolean);
+      $("sh-mine").replaceChildren(el("strong", { textContent: "ร้านของฉัน" }), ...rows);
+      $("sh-mine").hidden = !rows.length;
+    };
+    $("sh-cancel").onclick = () => { shMsg(""); setEdit(null); };
+    const openShop = () => { shMsg(""); paintMe(); $("shop").showModal(); loadMine(); };
     $("shop-btn").onclick = openShop;
     for (const b of document.querySelectorAll("[data-close-shop]")) b.onclick = () => $("shop").close();
     $("shop").onclick = e => { if (e.target === $("shop")) $("shop").close(); };
     $("sh-image").onchange = () => {
-      const f = $("sh-image").files[0];
-      URL.revokeObjectURL($("sh-preview").src);
-      Object.assign($("sh-preview"), f ? { src: URL.createObjectURL(f), hidden: false } : { hidden: true });
+      for (const img of $("sh-previews").children) URL.revokeObjectURL(img.src);
+      $("sh-previews").replaceChildren(...[...$("sh-image").files].slice(0, 5).map((f, i) =>
+        el("img", { src: URL.createObjectURL(f), className: "ap-preview", alt: "ตัวอย่างรูป " + (i + 1), title: i ? "" : "รูปปก" })));
     };
     $("shop-form").onsubmit = async e => {
       e.preventDefault();
       $("sh-send").disabled = true; shMsg("กำลังส่ง...");
       try {
         const fd = new FormData();
+        const files = [...$("sh-image").files];
+        if (files.length > 5) throw new Error("ใส่รูปได้สูงสุด 5 รูปนะ");
         for (const k of ["name", "desc", "links"]) fd.append(k, $("sh-" + k).value.trim());
-        fd.append("image", await shrink($("sh-image").files[0]));
+        if (shEdit) fd.append("edit", shEdit);
+        for (const f of files) fd.append("image", await shrink(f));
         const r = await fetch(API + "/shop", { method: "POST", body: fd, headers: { Authorization: "Bearer " + sessionToken() } });
         const d = await r.json().catch(() => ({}));
         if (r.status === 401) { localStorage.removeItem("ppSession"); account = null; paintMe(); }
         if (!r.ok) throw new Error(d.error || "ส่งไม่สำเร็จ (" + r.status + ")");
-        $("shop-form").reset(); $("sh-image").onchange();
-        shMsg(`ส่งโฆษณาร้าน "${d.name}" แล้ว! 🎉 รอแอดมินตรวจนะ`, true);
+        $("shop-form").reset(); setEdit(null); loadMine();
+        shMsg(d.edit ? `บันทึกร้าน "${d.name}" แล้ว 💾 รอแอดมินตรวจก่อนขึ้นเว็บนะ` : `ส่งโฆษณาร้าน "${d.name}" แล้ว! 🎉 รอแอดมินตรวจนะ`, true);
       } catch (err) {
         shMsg(err.message === "Failed to fetch" ? "ต่อเน็ตไม่ได้ ลองใหม่อีกครั้ง" : err.message);
       }

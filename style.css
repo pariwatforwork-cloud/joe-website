@@ -581,6 +581,18 @@ body.day .horizon::after { background:#4c8a2f; }
 .shop-card h2 { margin:12px 0 4px; font:700 1.25rem "Kanit",system-ui,sans-serif; color:#ffd84a; text-shadow:2px 2px 0 #000; }
 .shop-card p { margin:0 0 12px; flex:1; font-family:"Kanit",system-ui,sans-serif; white-space:pre-line; word-break:break-word; color:#e8e8e8; }
 .shop-links { display:flex; flex-wrap:wrap; gap:8px; }
+/* หลายรูป: ปัด/กดเลื่อนทีละรูป + ป้ายเลขรูป */
+.shop-pics-wrap { position:relative; }
+.shop-pics { display:flex; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; cursor:pointer; border:3px solid #111; background:#222; }
+.shop-pics::-webkit-scrollbar { display:none; }
+.shop-card .shop-pics img { flex:0 0 100%; scroll-snap-align:start; border:0; }
+.shop-count { position:absolute; right:8px; bottom:8px; padding:2px 8px; background:#000b; color:#fff; font:700 .85rem "Kanit",system-ui,sans-serif; pointer-events:none; }
+.sh-previews { display:flex; flex-wrap:wrap; gap:6px; }
+.sh-previews:empty { display:none; }
+.sh-previews .ap-preview { width:72px; height:72px; }
+.sh-mine { display:grid; gap:6px; padding:8px; border:3px solid #111; background:#0001; text-align:left; font-family:"Kanit",system-ui,sans-serif; }
+.sh-mine .row { justify-content:space-between; align-items:center; gap:8px; }
+.sh-mine .mc { padding:4px 10px; font-size:.9rem; }
 .shop-links .mc { flex:1 1 auto; text-align:center; font-family:"Kanit",system-ui,sans-serif; font-size:.95rem; padding:6px 12px; }
 
 /* ร้านผู้สนับสนุนหน้าแรก: การ์ดร้านแบบย่อ (รูป + ชื่อ) ใต้แท่นแฟนอาร์ต */

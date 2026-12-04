@@ -15,4 +15,7 @@ CREATE TABLE IF NOT EXISTS oauth_state (state TEXT PRIMARY KEY, ret TEXT NOT NUL
 CREATE TABLE IF NOT EXISTS applications (id TEXT PRIMARY KEY, data TEXT NOT NULL, avatar TEXT NOT NULL DEFAULT '', avatar_mime TEXT NOT NULL DEFAULT '',
   user_id TEXT NOT NULL, user_name TEXT NOT NULL, ip TEXT NOT NULL, at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS shop_requests (id TEXT PRIMARY KEY, data TEXT NOT NULL, image TEXT NOT NULL, image_mime TEXT NOT NULL,
-  user_id TEXT NOT NULL, user_name TEXT NOT NULL, ip TEXT NOT NULL, at INTEGER NOT NULL);
+  user_id TEXT NOT NULL, user_name TEXT NOT NULL, ip TEXT NOT NULL, at INTEGER NOT NULL, shop_id TEXT);
+-- รูปโฆษณาร้าน (สูงสุด 5 รูป/คำขอ) + ใครเป็นเจ้าของร้าน (แก้ไขโฆษณาได้) ดู migrations/005-shop-images.sql
+CREATE TABLE IF NOT EXISTS shop_images (req_id TEXT NOT NULL, idx INTEGER NOT NULL, image TEXT NOT NULL, mime TEXT NOT NULL, PRIMARY KEY (req_id, idx));
+CREATE TABLE IF NOT EXISTS shop_owners (shop_id TEXT PRIMARY KEY, user_id TEXT NOT NULL);

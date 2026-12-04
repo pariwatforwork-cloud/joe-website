@@ -6,7 +6,8 @@
 //   GET /auth/login?return=<url>, /auth/callback, /auth/me, POST /auth/logout -> ล็อกอินด้วย Discord
 //   POST /upload (form: file, artist, gallery) -> เข้าคิวรออนุมัติ (ต้องล็อกอิน Discord)
 //   GET /uploads, GET|DELETE /uploads/<id>   -> หลังบ้าน (แอดมิน)
-//   POST /shop (form: name, desc, links, image) -> โฆษณาร้านเข้าคิวรออนุมัติ / GET /shop-requests, GET|DELETE /shop-requests/<id> -> หลังบ้าน
+//   POST /shop (form: name, desc, links, image x5, edit?) -> โฆษณาร้านเข้าคิวรออนุมัติ / GET /my-shops -> ร้านของฉัน
+//   GET /shop-requests, GET|DELETE /shop-requests/<id> -> หลังบ้าน
 //   GET|PUT|DELETE /admin/gh/<path>          -> แอดมินที่ล็อกอิน Discord เขียนไฟล์แฟนอาร์ต/เพลงใน repo ผ่าน API
 // voter/visitor = รหัสสุ่มที่เบราว์เซอร์สร้างเก็บไว้เอง (ไม่ใช่ข้อมูลส่วนตัว)
 
@@ -280,12 +281,15 @@ async function apply(request, env, allow) {
 }
 
 // ---- ลงโฆษณาร้าน: เข้าคิวรอแอดมินอนุมัติ (ต้องล็อกอิน Discord) อนุมัติ = หลังบ้านเขียนรูปลง shops/ + เพิ่มใน shops.json ----
+// รูปได้สูงสุด 5 รูป (shop_images) เจ้าของร้านแก้โฆษณาได้: form "edit" = id ร้าน (shop_owners) ไม่ส่งรูป = ใช้รูปเดิม
+// แก้คำขอที่ยังรอตรวจ = เขียนทับคำขอเดิม / แก้ร้านที่ขึ้นเว็บแล้ว = เข้าคิวใหม่รออนุมัติ (shop_id = ร้านเดิม)
 const SHOP_PER_DAY = 2; // ต่อบัญชี/IP
 const SHOP_QUEUE_MAX = 50;
+const SHOP_IMAGES = 5;
 async function shop(request, env, allow) {
   const user = await sessionUser(request, env);
   if (!user) return json({ error: "ล็อกอินด้วย Discord ก่อนนะ", login: true }, 401, allow);
-  if (Number(request.headers.get("Content-Length") ?? 0) > UPLOAD_MAX + 64 * 1024) return json({ error: "รูปใหญ่เกินไป" }, 413, allow);
+  if (Number(request.headers.get("Content-Length") ?? 0) > SHOP_IMAGES * UPLOAD_MAX + 64 * 1024) return json({ error: "รูปใหญ่เกินไป" }, 413, allow);
   const form = await request.formData().catch(() => null);
   const f = (k, max) => String(form?.get(k) ?? "").trim().slice(0, max);
   const data = {
@@ -294,22 +298,64 @@ async function shop(request, env, allow) {
       .filter((l) => /^https:\/\/\S+$/i.test(l.url)),
   };
   if (!data.name || !data.desc || !data.links.length) return json({ error: "ใส่ชื่อร้าน รายละเอียด และลิงก์ร้าน (https://) อย่างน้อย 1 อัน" }, 400, allow);
-  const file = form.get("image");
-  if (!file || typeof file === "string" || !file.size) return json({ error: "ใส่รูปร้านหรือรูปโปรโมทด้วยนะ" }, 400, allow);
-  if (file.size > UPLOAD_MAX) return json({ error: "รูปใหญ่เกินไป" }, 413, allow);
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const mime = sniff(bytes);
-  if (!mime) return json({ error: "รูปต้องเป็น png, jpg, gif, webp" }, 415, allow);
+  const files = form.getAll("image").filter((x) => typeof x !== "string" && x.size);
+  if (files.length > SHOP_IMAGES) return json({ error: "ใส่รูปได้สูงสุด 5 รูป" }, 400, allow);
+  const imgs = [];
+  for (const file of files) {
+    if (file.size > UPLOAD_MAX) return json({ error: "รูปใหญ่เกินไป" }, 413, allow);
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const mime = sniff(bytes);
+    if (!mime) return json({ error: "รูปต้องเป็น png, jpg, gif, webp" }, 415, allow);
+    imgs.push([toB64(bytes), mime]);
+  }
 
-  const ip = await ipHash(env, request);
-  const now = Date.now();
-  const r = await env.DB.prepare("SELECT (SELECT count(*) FROM shop_requests WHERE (ip = ? OR user_id = ?) AND at > ?) AS mine, (SELECT count(*) FROM shop_requests) AS all_")
-    .bind(ip, user.id, now - 864e5).first();
-  if (r.mine >= SHOP_PER_DAY) return json({ error: "ส่งโฆษณาได้วันละ 2 ครั้ง รอพรุ่งนี้นะ" }, 429, allow);
-  if (r.all_ >= SHOP_QUEUE_MAX) return json({ error: "คิวเต็มแล้ว ลองใหม่ภายหลังนะ" }, 503, allow);
-  await env.DB.prepare("INSERT INTO shop_requests (id, data, image, image_mime, user_id, user_name, ip, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
-    .bind(crypto.randomUUID(), JSON.stringify(data), toB64(bytes), mime, user.id, user.name, ip, now).run();
-  return json({ ok: true, name: data.name }, 200, allow);
+  const edit = f("edit", 64);
+  let reqId = null, shopId = null;
+  if (edit) {
+    if (!ID.test(edit)) return json({ error: "ไม่พบร้านนี้" }, 400, allow);
+    const row = await env.DB.prepare("SELECT id, shop_id FROM shop_requests WHERE user_id = ? AND (id = ? OR shop_id = ?)").bind(user.id, edit, edit).first();
+    if (row) [reqId, shopId] = [row.id, row.shop_id ?? row.id];
+    else if (await env.DB.prepare("SELECT 1 FROM shop_owners WHERE shop_id = ? AND user_id = ?").bind(edit, user.id).first()) shopId = edit;
+    else return json({ error: "แก้ได้เฉพาะร้านของตัวเองนะ" }, 403, allow);
+  }
+  const db = [];
+  if (reqId) {
+    db.push(env.DB.prepare("UPDATE shop_requests SET data = ?, user_name = ? WHERE id = ?").bind(JSON.stringify(data), user.name, reqId));
+  } else {
+    if (!shopId && !imgs.length) return json({ error: "ใส่รูปร้านหรือรูปโปรโมทด้วยนะ" }, 400, allow);
+    const ip = await ipHash(env, request);
+    const now = Date.now();
+    const r = await env.DB.prepare("SELECT (SELECT count(*) FROM shop_requests WHERE (ip = ? OR user_id = ?) AND at > ?) AS mine, (SELECT count(*) FROM shop_requests) AS all_")
+      .bind(ip, user.id, now - 864e5).first();
+    // แก้ร้านที่ขึ้นเว็บแล้วไม่นับโควตา (ร้านหนึ่งมีคำขอรอตรวจได้แค่อันเดียว)
+    if (!shopId && r.mine >= SHOP_PER_DAY) return json({ error: "ส่งโฆษณาได้วันละ 2 ครั้ง รอพรุ่งนี้นะ" }, 429, allow);
+    if (r.all_ >= SHOP_QUEUE_MAX) return json({ error: "คิวเต็มแล้ว ลองใหม่ภายหลังนะ" }, 503, allow);
+    reqId = crypto.randomUUID();
+    if (!shopId) {
+      shopId = reqId;
+      db.push(env.DB.prepare("INSERT INTO shop_owners (shop_id, user_id) VALUES (?, ?)").bind(shopId, user.id));
+    }
+    db.push(env.DB.prepare("INSERT INTO shop_requests (id, data, image, image_mime, user_id, user_name, ip, at, shop_id) VALUES (?, ?, '', '', ?, ?, ?, ?, ?)")
+      .bind(reqId, JSON.stringify(data), user.id, user.name, ip, now, shopId));
+  }
+  if (imgs.length) {
+    db.push(env.DB.prepare("DELETE FROM shop_images WHERE req_id = ?").bind(reqId),
+      env.DB.prepare("UPDATE shop_requests SET image = '', image_mime = '' WHERE id = ?").bind(reqId),
+      ...imgs.map(([b64, mime], i) => env.DB.prepare("INSERT INTO shop_images (req_id, idx, image, mime) VALUES (?, ?, ?, ?)").bind(reqId, i, b64, mime)));
+  }
+  await env.DB.batch(db);
+  return json({ ok: true, name: data.name, id: shopId, edit: !!edit }, 200, allow);
+}
+
+// ร้านของคนที่ล็อกอิน: คำขอที่ยังรอตรวจ + id ร้านที่เป็นเจ้าของ (รายละเอียดร้านที่ขึ้นเว็บแล้วอยู่ใน shops.json)
+async function myShops(request, env, allow) {
+  const user = await sessionUser(request, env);
+  if (!user) return json({ error: "ล็อกอินด้วย Discord ก่อนนะ", login: true }, 401, allow);
+  const [pending, owned] = await env.DB.batch([
+    env.DB.prepare("SELECT r.id, COALESCE(r.shop_id, r.id) AS shop_id, r.data, r.at, (r.image != '') + (SELECT count(*) FROM shop_images i WHERE i.req_id = r.id) AS images FROM shop_requests r WHERE r.user_id = ? ORDER BY r.at").bind(user.id),
+    env.DB.prepare("SELECT shop_id FROM shop_owners WHERE user_id = ?").bind(user.id),
+  ]);
+  return json({ pending: pending.results.map((r) => ({ ...r, data: JSON.parse(r.data) })), owned: owned.results.map((r) => r.shop_id) }, 200, allow);
 }
 
 export default {
@@ -377,20 +423,25 @@ export default {
         if (await overLimit(env, request)) return json({ error: "ช้าลงหน่อยนะ" }, 429, allow);
         return await shop(request, env, allow);
       }
+      if (request.method === "GET" && pathname === "/my-shops") return await myShops(request, env, allow);
       // หลังบ้าน: โฆษณาร้านที่รอตรวจ
       if (pathname === "/shop-requests" || pathname.startsWith("/shop-requests/")) {
         if (!(await isAdmin(request, env))) return json({ error: "ต้องเป็นแอดมิน" }, 401, allow);
         const id = pathname.slice("/shop-requests/".length);
         if (request.method === "GET" && !id) {
-          const { results } = await env.DB.prepare("SELECT id, data, image_mime, user_id, user_name, at FROM shop_requests ORDER BY at").all();
+          const { results } = await env.DB.prepare("SELECT id, COALESCE(shop_id, id) AS shop_id, data, user_id, user_name, at FROM shop_requests ORDER BY at").all();
           return json({ shops: results.map((r) => ({ ...r, data: JSON.parse(r.data) })) }, 200, allow);
         }
         if (request.method === "GET" && id) {
           const row = await env.DB.prepare("SELECT image, image_mime FROM shop_requests WHERE id = ?").bind(id).first();
-          return row ? json({ mime: row.image_mime, data: row.image }, 200, allow) : json({ error: "not found" }, 404, allow);
+          if (!row) return json({ error: "not found" }, 404, allow);
+          const { results } = await env.DB.prepare("SELECT image, mime FROM shop_images WHERE req_id = ? ORDER BY idx").bind(id).all();
+          // images ว่าง = คำขอแก้ไขที่ใช้รูปเดิมของร้าน / image ในแถวหลัก = คำขอแบบเก่า (รูปเดียว)
+          const images = row.image ? [{ mime: row.image_mime, data: row.image }] : results.map((r) => ({ mime: r.mime, data: r.image }));
+          return json({ images }, 200, allow);
         }
         if (request.method === "DELETE" && id) {
-          await env.DB.prepare("DELETE FROM shop_requests WHERE id = ?").bind(id).run();
+          await env.DB.batch([env.DB.prepare("DELETE FROM shop_requests WHERE id = ?").bind(id), env.DB.prepare("DELETE FROM shop_images WHERE req_id = ?").bind(id)]);
           return json(null, 204, allow);
         }
       }

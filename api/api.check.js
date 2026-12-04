@@ -158,10 +158,40 @@ const id = () => crypto.randomUUID();
     for (let i = 0; i < 3; i++) codes.push((await sh(shopOk)).status);
     assert.deepEqual(codes, [200, 200, 429]);
     assert.equal((await fetch(API + "/shop-requests", { headers: auth(fan.token) })).status, 401);
-    const shops = (await (await fetch(API + "/shop-requests", { headers: auth(admin.token) })).json()).shops;
+    let shops = (await (await fetch(API + "/shop-requests", { headers: auth(admin.token) })).json()).shops;
     assert.deepEqual(shops[0].data, { name: "ร้านทดสอบ", desc: "ขายของน่ารัก", links: [{ label: "Facebook", url: "https://facebook.com/x" }] });
-    assert.equal((await (await fetch(API + "/shop-requests/" + shops[0].id, { headers: auth(admin.token) })).json()).mime, "image/png");
+    assert.equal(shops[0].shop_id, shops[0].id);
+    assert.deepEqual((await (await fetch(API + "/shop-requests/" + shops[0].id, { headers: auth(admin.token) })).json()).images.map((i) => i.mime), ["image/png"]);
+    // ร้านของฉัน + แก้คำขอที่รอตรวจ (ไม่นับโควตา, ไม่ส่งรูป = ใช้รูปเดิม, ส่งรูปใหม่ = แทนทั้งหมด สูงสุด 5)
+    const mine = await (await fetch(API + "/my-shops", { headers: auth(fan.token) })).json();
+    assert.equal(mine.pending.length, 2);
+    assert.deepEqual(mine.pending.map((p) => p.images), [1, 1]);
+    assert.ok(mine.owned.includes(shops[0].id));
+    assert.equal((await fetch(API + "/my-shops")).status, 401);
+    const editOk = await sh({ ...shopOk, name: "ร้านแก้แล้ว", image: "", edit: shops[0].id });
+    assert.equal(editOk.status, 200, await editOk.clone().text());
+    const fd5 = { ...shopOk, edit: shops[0].id }; delete fd5.image;
+    const sh5 = (n) => { const fd = new FormData(); for (const [k, v] of Object.entries(fd5)) fd.append(k, v); for (let i = 0; i < n; i++) fd.append("image", new Blob([png]));
+      return fetch(API + "/shop", { method: "POST", body: fd, headers: { Origin: O.Origin, ...auth(fan.token) } }); };
+    assert.equal((await sh5(6)).status, 400);
+    assert.equal((await sh5(3)).status, 200);
+    assert.equal((await (await fetch(API + "/shop-requests/" + shops[0].id, { headers: auth(admin.token) })).json()).images.length, 3);
+    assert.equal((await sh({ ...shopOk, edit: id() })).status, 403); // ร้านคนอื่น / ไม่มีอยู่จริง
+    assert.equal((await sh({ ...shopOk, edit: shops[0].id }, admin.token)).status, 403);
+    shops = (await (await fetch(API + "/shop-requests", { headers: auth(admin.token) })).json()).shops;
+    assert.equal(shops.length, 2);
+    assert.equal(shops.find((x) => x.id === mine.pending[0].id).data.name, "ร้านทดสอบ");
+    // อนุมัติแล้ว (ลบคำขอ) เจ้าของยังแก้ร้านได้ = เข้าคิวใหม่ shop_id เดิม, ไม่มีรูปก็ได้
+    const liveId = shops[0].id;
     for (const s of shops) assert.equal((await fetch(API + "/shop-requests/" + s.id, { method: "DELETE", headers: auth(admin.token) })).status, 204);
+    const relive = await sh({ ...shopOk, image: "", edit: liveId });
+    assert.equal(relive.status, 200, await relive.clone().text()); // แก้ร้านเดิมไม่นับโควตาวันละ 2
+    {
+      const q = (await (await fetch(API + "/shop-requests", { headers: auth(admin.token) })).json()).shops;
+      assert.equal(q[0].shop_id, liveId); assert.notEqual(q[0].id, liveId);
+      assert.deepEqual((await (await fetch(API + "/shop-requests/" + q[0].id, { headers: auth(admin.token) })).json()).images, []);
+      assert.equal((await fetch(API + "/shop-requests/" + q[0].id, { method: "DELETE", headers: auth(admin.token) })).status, 204);
+    }
     assert.equal((await fetch(API + "/admin/gh/shops/x.html", { method: "PUT", body: "{}", headers: auth(admin.token) })).status, 403);
     // ออกจากระบบแล้ว session ใช้ไม่ได้
     assert.equal((await fetch(API + "/auth/logout", { method: "POST", headers: auth(fan.token) })).status, 204);
