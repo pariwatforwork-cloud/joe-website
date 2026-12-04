@@ -68,6 +68,19 @@ window.DEFAULT_SITE = {
       ],
       schedule: [],
     },
+    {
+      name: "Skylaxy",
+      tagline: "",
+      id: "UCPOF00BWsnx8oh0LVA5DESw",
+      handle: "@Skylaxy",
+      avatar: "https://yt3.googleusercontent.com/ffPe2U1mqeUH1xyf6iWJQIFhVTvLWy-9Mlw03KCM1NwfXxpt6X_0LFXbvoZ5_2llnNh2XSov=s240-c-k-c0x00ffffff-no-rj",
+      contact: "",
+      about: "",
+      featured: [],
+      playlists: [],
+      links: [],
+      schedule: [],
+    },
   ],
 };
 // รหัสหลังบ้าน (เก็บแค่แฮช ไม่ใช่รหัสจริง) ลืมรหัส = ลบ 2 บรรทัดนี้แล้วตั้งใหม่ในหลังบ้าน
