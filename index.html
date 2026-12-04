@@ -113,15 +113,21 @@
     } catch {} // ผู้ใช้กดยกเลิกการแชร์
   };
 
+  // รูปช่อง + ป้าย LIVE (โผล่เมื่อกล่องแม่มีคลาส is-live)
+  const avatar = (src, alt) => el("div", { className: "avatar" }, el("img", { src, alt }), el("b", { className: "live-badge", textContent: "● LIVE" }));
+  const liveEls = {}; // ส่วนหลัง @ ของช่อง -> กล่องที่ต้องขึ้นกรอบแดงตอนไลฟ์
+
   const renderChannel = c => {
     const url = "https://www.youtube.com/" + c.handle;
     const slug = c.handle.slice(1);
     const rest = c.id.slice(2);
-    $("catalog-grid").append(el("a", { href: "#" + slug, className: "slot", title: c.name },
-      el("img", { src: c.avatar, alt: "" }), el("span", { textContent: c.name })));
-    $("pick").append(el("a", { href: "#" + slug, className: "channel" },
-      el("img", { src: c.avatar, alt: "" }), el("strong", { textContent: c.name }),
-      el("small", { textContent: c.tagline }), el("span", { textContent: "▶ เข้าช่องนี้" })));
+    const slot = el("a", { href: "#" + slug, className: "slot", title: c.name },
+      el("img", { src: c.avatar, alt: "" }), el("span", { textContent: c.name }));
+    const pick = el("a", { href: "#" + slug, className: "channel" },
+      avatar(c.avatar, ""), el("strong", { textContent: c.name }),
+      el("small", { textContent: c.tagline }), el("span", { textContent: "▶ เข้าช่องนี้" }));
+    $("catalog-grid").append(slot);
+    $("pick").append(pick);
     // ปุ่มลิงก์บนหน้าแรก: Discord / TikTok / โดเนท ของแต่ละช่อง
     const icon = l => /discord/i.test(l.url) ? "💬" : /tiktok/i.test(l.url) ? "🎵" : /donate|โดเนท/i.test(l.url + l.label) ? "💰" : "🔗";
     for (const l of c.links) $("menu-links").append(el("a", { className: "mc", href: l.url, target: "_blank", rel: "noopener" },
@@ -129,7 +135,7 @@
 
     const sec = el("section", { className: "channel", id: slug, hidden: true },
       el("div", { className: "head" },
-        el("img", { src: c.avatar, alt: c.name }),
+        avatar(c.avatar, c.name),
         el("div", {}, el("h1", { textContent: c.name }), el("p", { textContent: c.tagline })),
         el("div", { className: "row", style: "margin-left:auto" },
           el("button", { className: "mc", type: "button", textContent: "🔗 แชร์", onclick: () => share(c) }),
@@ -137,6 +143,7 @@
       el("h2", { textContent: "คลิปล่าสุด" }),
       // UC... -> UU... = รายการอัปโหลดทั้งหมดของช่อง อัปเดตเองเมื่อลงคลิปใหม่
       player("คลิปล่าสุดของ " + c.name, embed("UU" + rest), c.avatar));
+    liveEls[slug] = [slot, pick, sec.querySelector(".head")];
 
     // ระบบแนะนำ: คลิปที่ปักหมุดเองก่อน แล้วตามด้วยเพลย์ลิสต์อัตโนมัติของ YouTube (UULP = ยอดนิยม, UUSH = Shorts)
     sec.append(el("h2", { textContent: "คลิปแนะนำ" }), el("div", { className: "grid" },
@@ -238,6 +245,15 @@
     $("splash").textContent = splashes[Math.floor(Math.random() * splashes.length)];
     $("announce").textContent = site.announcement;
     $("announce").hidden = !site.announcement;
+    // ป้าย LIVE: บอท Frost เขียน live.json = { "ส่วนหลัง @ ของช่อง": "videoId" } ตอนช่องกำลังไลฟ์ (เช็กซ้ำทุก 1 นาที)
+    const updateLive = () => fetch("live.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : {}).catch(() => ({})).then(live => {
+      for (const [slug, els] of Object.entries(liveEls)) {
+        const on = typeof live?.[slug] === "string" && RX.video.test(live[slug]);
+        for (const e of els) e.classList.toggle("is-live", on);
+      }
+    });
+    updateLive();
+    setInterval(updateLive, 60000);
     // เพลงประกอบ: ไฟล์เพลงที่อัปโหลดจากหลังบ้าน (music.json) ขึ้นแค่ชื่อเพลง ถ้าไม่มีใช้คลิป YouTube ใน data.js
     fetch("music.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : null).catch(() => null).then(m => {
       const file = m && RX.music.test(m.src ?? "") ? { src: m.src, title: String(m.title ?? "").slice(0, 100) || "เพลงประกอบเว็บ" } : null;

@@ -149,6 +149,15 @@ footer span { background:#0009; padding:2px 6px; }
 .pick strong { font-size:1.6rem; text-shadow:2px 2px 0 #3f3f3f; }
 .pick small { color:var(--muted); }
 .pick span { padding:8px 20px; border:3px solid #111; font-weight:700; }
+/* ป้าย LIVE: กรอบแดง + ป้ายใต้รูปช่องตอนกำลังไลฟ์ */
+.avatar { position:relative; display:inline-block; line-height:0; }
+.live-badge { display:none; position:absolute; left:50%; bottom:-10px; transform:translateX(-50%); line-height:1.2;
+  padding:3px 10px; background:#e00; color:#fff; font-size:.85rem; letter-spacing:1px; border:3px solid #111; white-space:nowrap; }
+.is-live .live-badge { display:block; animation:live-pulse 1.2s steps(2) infinite; }
+.is-live .avatar img, .slot.is-live img { border-color:#e00; box-shadow:0 0 0 6px #e00, 0 0 22px 6px #f008; }
+.slot.is-live { border-color:#e00; }
+@keyframes live-pulse { 50% { background:#900; } }
+@media (prefers-reduced-motion: reduce) { .is-live .live-badge { animation:none; } }
 [hidden] { display:none !important; }
 
 /* ลูกเล่นตอนกด: ปุ่มยุบลง เงานูนกลับด้าน */
