@@ -60,6 +60,12 @@
       <div id="daily-frame"></div>
       <p class="daily-by" id="daily-by"></p>
     </div>
+    <!-- ร้านผู้สนับสนุน: สุ่มร้านจาก shops.json มาโชว์หน้าแรก (ไม่มีร้าน = ซ่อน) กด = ไปลิงก์แรกของร้าน -->
+    <div class="sponsors" id="sponsors" hidden>
+      <h2 class="daily-title">ร้านค้าผู้สนับสนุน</h2>
+      <div class="sponsor-row" id="sponsor-row"></div>
+      <a class="mc" href="#shops">ดูร้านทั้งหมด / ลงโฆษณาร้าน</a>
+    </div>
   </section>
   <section class="welcome" id="channels" hidden>
     <h1 class="pick-title">เลือกช่องที่อยากดู</h1>
@@ -727,6 +733,14 @@
     fetch("shops.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : []).catch(() => []).then(list => {
       const shops = (Array.isArray(list) ? list : []).filter(s => /^shops\/[\w.\-]+$/.test(s?.src ?? "") && s.name);
       $("shops-empty").hidden = !!shops.length;
+      // หน้าแรก: สุ่ม 4 ร้าน ทุกร้านมีโอกาสขึ้นเท่ากัน
+      const home = shops.map(s => [Math.random(), s]).sort((a, b) => a[0] - b[0]).slice(0, 4).map(([, s]) => s);
+      $("sponsor-row").replaceChildren(...home.map(s => {
+        const url = (Array.isArray(s.links) ? s.links : []).find(l => /^https:\/\//i.test(l?.url ?? ""))?.url;
+        return el("a", { className: "shop-card mini", href: url ?? "#shops", ...(url && { target: "_blank", rel: "noopener nofollow" }), title: s.desc ?? "" },
+          el("img", { src: s.src, alt: "", loading: "lazy" }), el("h2", { textContent: s.name }));
+      }));
+      $("sponsors").hidden = !home.length;
       $("shop-list").replaceChildren(...shops.map(s => el("article", { className: "shop-card" },
         el("img", { src: s.src, alt: s.name, loading: "lazy" }),
         el("h2", { textContent: s.name }),
