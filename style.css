@@ -288,7 +288,7 @@ body.day .welcome > p { color:#1d3557; text-shadow:none; }
 @keyframes strip { to { transform:translateX(-50%); } }
 /* ปุ่มหัวใจ: เทา = ยังไม่กด, ชมพูแดง = กดแล้ว */
 .heart {
-  font:inherit; font-weight:700; font-size:.9rem; cursor:pointer; padding:2px 10px; margin-left:6px; vertical-align:middle;
+  font:inherit; font-weight:700; font-size:1.05rem; cursor:pointer; padding:2px 12px; margin-left:6px; vertical-align:middle;
   color:#fff; background:#5a5a5a; border:2px solid #111; box-shadow:inset -2px -3px 0 #3a3a3a, inset 2px 2px 0 #8a8a8a;
   transition:transform .1s;
 }
