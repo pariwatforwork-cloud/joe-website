@@ -10,9 +10,9 @@
 <meta name="robots" content="noindex">
 <title>หลังบ้าน</title>
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Kanit:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261204w">
-<script src="data.js?v=20261204w"></script>
-<script src="site.js?v=20261204w"></script>
+<link rel="stylesheet" href="style.css?v=20261204x">
+<script src="data.js?v=20261204x"></script>
+<script src="site.js?v=20261204x"></script>
 </head>
 <body>
 <nav><a href="index.html" target="_blank" rel="noopener">👀 ดูหน้าเว็บ</a></nav>
@@ -83,7 +83,7 @@
 
     <section class="gui panel form" data-panel="settings" role="tabpanel" hidden>
       <h2>⚙️ ตั้งค่าเว็บ</h2>
-      <p class="hint">แท็บนี้กับแท็บ 📺 ช่องยูทูป: แก้เสร็จกด <b>💾 ดาวน์โหลด data.js</b> ด้านล่าง แล้วเอาไฟล์ไปวางทับ <b>data.js</b> เดิมแล้วอัปโหลดเว็บใหม่</p>
+      <p class="hint">แท็บนี้กับแท็บ 📺 ช่องยูทูป: แก้เสร็จกด <b>💾 บันทึก</b> ด้านล่าง เว็บอัปเดตเองภายใน ~1 นาที</p>
       <label>📢 ประกาศ (แถบบนสุดของเว็บ) <small>เว้นว่าง = ไม่แสดง เช่น "ไลฟ์คืนนี้ 2 ทุ่ม!"</small>
         <input id="announcement" maxlength="300"></label>
       <label>หัวข้อหน้าแรก <input id="welcomeTitle" maxlength="80"></label>
@@ -105,7 +105,7 @@
 
     <div class="gui savebar" id="savebar" hidden>
       <p class="error" id="save-error" role="alert"></p>
-      <button class="mc green" type="button" id="save">💾 ดาวน์โหลด data.js</button>
+      <button class="mc green" type="button" id="save">💾 บันทึก</button>
     </div>
   </div>
 </main>
@@ -121,7 +121,7 @@
     if (!tabs.some(t => t.dataset.tab === name)) name = "pending";
     tabs.forEach(t => t.setAttribute("aria-selected", t.dataset.tab === name));
     document.querySelectorAll("[data-panel]").forEach(p => p.hidden = p.dataset.panel !== name);
-    $("savebar").hidden = !["settings", "channels"].includes(name); // ปุ่มดาวน์โหลด data.js ใช้กับ 2 แท็บนี้เท่านั้น
+    $("savebar").hidden = !["settings", "channels"].includes(name); // ปุ่มบันทึกใช้กับ 2 แท็บนี้เท่านั้น
     localStorage.setItem("admin-tab", name);
   };
   tabs.forEach(t => t.onclick = () => showTab(t.dataset.tab));
@@ -150,7 +150,7 @@
     el("label", {}, label, hint ? el("small", { textContent: hint }) : "",
       el(multi ? "textarea" : "input", { name, value: value ?? "" }));
 
-  // ปุ่มยืนยันช่อง (ติ๊กถูกสีฟ้า): บันทึกลง verified.json บน GitHub ทันที ไม่ต้องดาวน์โหลด data.js
+  // ปุ่มยืนยันช่อง (ติ๊กถูกสีฟ้า): บันทึกลง verified.json บน GitHub ทันที ไม่ต้องกดบันทึก
   const verifyRefresh = []; // โหลดสถานะปุ่มยืนยันหลังเชื่อมต่อแล้ว (ก่อนนั้นยังอ่าน GitHub ไม่ได้)
   const verifyBtn = h => {
     const b = el("button", { className: "mc verify-btn", type: "button", ariaPressed: "false", textContent: "กดยืนยันช่อง" });
@@ -241,7 +241,7 @@
   // ปลดล็อกแล้วต่อ GitHub เองถ้าเคยใส่ token ไว้ (setTimeout: รอให้สคริปต์ทั้งหน้าโหลดครบก่อน)
   const unlock = () => { $("lock").hidden = true; $("editor").hidden = false; setTimeout(() => (adminUser || localStorage.getItem("gh-token")) && connect()); };
   if (!pass) {
-    $("pass-hint").textContent = "⚠️ ยังไม่มีรหัส ต้องตั้งก่อนดาวน์โหลด (อย่างน้อย 6 ตัว)";
+    $("pass-hint").textContent = "⚠️ ยังไม่มีรหัส ต้องตั้งก่อนบันทึก (อย่างน้อย 6 ตัว)";
     unlock();
   } else {
     $("lock").hidden = false;
@@ -455,7 +455,7 @@
       else if (u) $("lock-error").textContent = `บัญชี Discord "${u.name}" ยังไม่มีสิทธิ์แอดมิน (Discord ID: ${u.id}) ส่ง ID นี้ให้คนดูแลเว็บเพื่อเพิ่มสิทธิ์`;
     }).catch(() => {});
 
-  // ไม่มีเซิร์ฟเวอร์: สร้างไฟล์ data.js ใหม่ให้ดาวน์โหลด แล้วเจ้าของเว็บเอาไปวางทับเอง
+  // บันทึก: สร้าง data.js ใหม่จากฟอร์มแล้วเขียนทับใน repo
   $("save").onclick = async () => {
     const newPass = $("newPass").value;
     if (newPass && newPass.length < 6 || !newPass && !pass) {
@@ -476,14 +476,20 @@
     if (errs.length) return;
 
     if (newPass) { pass = await hashPass(newPass); $("newPass").value = ""; }
-    const text = "// ข้อมูลทั้งหมดของเว็บ: แก้ที่หน้า admin.html แล้วกดดาวน์โหลด data.js ใหม่มาวางทับไฟล์นี้\n"
+    const text = "// ข้อมูลทั้งหมดของเว็บ: แก้ที่หน้า admin.html แล้วกด 💾 บันทึก\n"
       + "window.DEFAULT_SITE = " + JSON.stringify(cleanSite(data), null, 2) + ";\n"
       + "// รหัสหลังบ้าน (เก็บแค่แฮช ไม่ใช่รหัสจริง) ลืมรหัส = ลบ 2 บรรทัดนี้แล้วตั้งใหม่ในหลังบ้าน\n"
       + "window.ADMIN_PASS = " + JSON.stringify(pass) + ";\n";
-    const a = el("a", { href: URL.createObjectURL(new Blob([text], { type: "text/javascript" })), download: "data.js" });
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000); // ลบทันทีบางเบราว์เซอร์โหลดไม่ทัน
-    toast("ดาวน์โหลดแล้ว! เอาไปวางทับ data.js เดิม");
+    // บันทึกลง data.js บน GitHub ตรง ๆ (แอดมิน Discord ผ่าน API, คนที่ใช้ token ผ่าน GitHub)
+    $("save").disabled = true; $("save").textContent = "กำลังบันทึก...";
+    try {
+      const cur = await gh("GET", "data.js"); // ต้องใช้ sha ล่าสุด กันทับงานที่แอดมินอีกคนเพิ่งบันทึก
+      await gh("PUT", "data.js", { message: "หลังบ้าน: บันทึกตั้งค่าเว็บ/ช่องยูทูป", sha: cur.sha, content: toB64(text) });
+      toast("บันทึกแล้ว ✔ เว็บอัปเดตภายใน ~1 นาที");
+    } catch (err) {
+      $("save-error").textContent = "• บันทึกไม่สำเร็จ: " + err.message + (/409|sha/i.test(err.message) ? " (มีคนบันทึกพร้อมกัน รีเฟรชหน้าแล้วลองใหม่)" : "");
+    }
+    $("save").disabled = false; $("save").textContent = "💾 บันทึก";
   };
 </script>
 </body>

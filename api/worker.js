@@ -140,14 +140,39 @@ async function authCallback(request, env, url) {
 
 // แอดมินที่ล็อกอินด้วย Discord ไม่มี GitHub token ในมือ: API เขียน repo ให้แทน เฉพาะไฟล์แฟนอาร์ต/เพลงเท่านั้น
 // เฉพาะไฟล์รูปใน fanart/ และไฟล์เสียงใน music/ (กันใครได้ session แอดมินไปแล้วอัปไฟล์ .html/.js มาหลอกคนบนโดเมนเรา)
-const GH_PATH = /^(fanart\.json|fanart-earth\.json|music\.json|verified\.json|fanart\/[\w.\-]+\.(png|jpe?g|gif|webp)|music\/[\w.\-]+\.(mp3|m4a|ogg|wav))$/i;
+const GH_PATH = /^(data\.js|fanart\.json|fanart-earth\.json|music\.json|verified\.json|fanart\/[\w.\-]+\.(png|jpe?g|gif|webp)|music\/[\w.\-]+\.(mp3|m4a|ogg|wav))$/i;
+// data.js เป็นสคริปต์ที่ทุกหน้ารัน: ห้ามเชื่อเนื้อไฟล์จากหลังบ้านตรง ๆ แยกเอาเฉพาะข้อมูล JSON แล้วเขียนไฟล์ใหม่เอง
+// (ใครได้ session แอดมินไปก็แทรกโค้ดใส่เว็บไม่ได้) คืน body ใหม่สำหรับ GitHub หรือ null ถ้าผิดรูปแบบ
+function cleanDataJs(raw) {
+  try {
+    const req = JSON.parse(raw);
+    const text = new TextDecoder().decode(Uint8Array.from(atob(String(req.content ?? "").replace(/\s/g, "")), (c) => c.charCodeAt(0)));
+    const m = text.match(/window\.DEFAULT_SITE = (\{[\s\S]*\});\n[\s\S]*?window\.ADMIN_PASS = (null|\{[^\n]*\});\s*$/);
+    if (!m) return null;
+    const site = JSON.parse(m[1]);
+    const pass = JSON.parse(m[2]);
+    if (!site || typeof site !== "object" || !Array.isArray(site.channels)) return null;
+    if (pass !== null && !(/^[0-9a-f]{32}$/.test(pass.salt) && /^[0-9a-f]{64}$/.test(pass.hash))) return null;
+    const out = "// ข้อมูลทั้งหมดของเว็บ: แก้ที่หน้า admin.html แล้วกด 💾 บันทึก\n"
+      + "window.DEFAULT_SITE = " + JSON.stringify(site, null, 2) + ";\n"
+      + "// รหัสหลังบ้าน (เก็บแค่แฮช ไม่ใช่รหัสจริง) ลืมรหัส = ลบ 2 บรรทัดนี้แล้วตั้งใหม่ในหลังบ้าน\n"
+      + "window.ADMIN_PASS = " + JSON.stringify(pass && { salt: pass.salt, hash: pass.hash }) + ";\n";
+    return JSON.stringify({ message: String(req.message ?? "หลังบ้าน: บันทึก data.js").slice(0, 200), sha: req.sha,
+      content: toB64(new TextEncoder().encode(out)) });
+  } catch { return null; }
+}
+
 async function ghProxy(request, env, path, allow) {
   if (!GH_PATH.test(path) || !["GET", "PUT", "DELETE"].includes(request.method)) return json({ error: "ไม่อนุญาต" }, 403, allow);
   if (Number(request.headers.get("Content-Length") ?? 0) > 30e6) return json({ error: "ไฟล์ใหญ่เกินไป" }, 413, allow);
   if (!env.GITHUB_TOKEN) return json({ error: "ยังไม่ได้ตั้ง GITHUB_TOKEN ใน Cloudflare" }, 503, allow);
+  let body = request.method === "GET" ? undefined : await request.text();
+  if (path === "data.js" && body !== undefined) {
+    if (request.method !== "PUT" || !(body = cleanDataJs(body))) return json({ error: "data.js ผิดรูปแบบ" }, 400, allow);
+  }
   const r = await fetch(`https://api.github.com/repos/${REPO}/contents/${path}`, {
     method: request.method,
-    body: request.method === "GET" ? undefined : await request.text(),
+    body,
     headers: { Authorization: "Bearer " + env.GITHUB_TOKEN, Accept: "application/vnd.github+json", "User-Agent": "phuakphi-api",
       "Content-Type": "application/json", "Cache-Control": "no-cache" },
   });
