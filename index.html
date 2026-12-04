@@ -491,16 +491,15 @@
     // รูปที่ขึ้นเว็บไม่เกิน 3 วัน = ติดป้าย "ใหม่!" (รูปที่ใส่เองในหลังบ้านไม่มีวันที่ = ไม่ติด)
     const NEW_MS = 3 * 24 * 60 * 60 * 1000;
     const isNew = f => Date.now() - (Date.parse(f.added) || 0) < NEW_MS;
-    const shown = {}; // แกลเลอรี → รายการล่าสุด (ไว้เรียงใหม่ตอนกดปุ่ม "หัวใจมากที่สุด")
+    const shown = {}; // แกลเลอรี → รายการล่าสุด (ไว้เรียงใหม่ตอนกดปุ่มสลับการเรียง)
     const byHearts = (a, b) => (likes.counts[b.src] ?? 0) - (likes.counts[a.src] ?? 0);
     const showFanart = (list, gallery = "gallery", empty = "fanart-empty") => {
       shown[gallery] = { list, empty };
       $(empty).hidden = list.length > 0;
-      // ปกติ: รูปใหม่ขึ้นก่อน (ใหม่สุดก่อน) ที่เหลือหัวใจเยอะสุดขึ้นก่อน / กด "หัวใจมากที่สุด": เรียงตามหัวใจล้วน
+      // ปกติ: รูปล่าสุดขึ้นก่อน (รูปที่ใส่เองในหลังบ้านไม่มีวันที่ = ต่อท้าย) / กด "หัวใจมากที่สุด": เรียงตามหัวใจ
       // (เท่ากัน = ลำดับเดิม) เรียงตอนโหลดหน้า/กดปุ่มเท่านั้น กดหัวใจแล้วรูปไม่กระโดดหนี
       const hearts = document.querySelector(`[data-sort="${gallery}"]`)?.getAttribute("aria-pressed") === "true";
-      list = [...list].sort(hearts ? byHearts : (a, b) => (isNew(b) - isNew(a))
-        || (isNew(a) ? Date.parse(b.added) - Date.parse(a.added) : byHearts(a, b)));
+      list = [...list].sort(hearts ? byHearts : (a, b) => (Date.parse(b.added) || 0) - (Date.parse(a.added) || 0));
       $(gallery).replaceChildren(...list.map(f => {
         const cap = f.artist ? "วาดโดย " + f.artist : "";
         return el("figure", {},
@@ -510,9 +509,11 @@
           el("figcaption", {}, el("span", { textContent: cap }), heart(f)));
       }));
     };
-    // ปุ่ม "♥ หัวใจมากที่สุด": กดสลับเปิด/ปิด แล้วเรียงแกลเลอรีนั้นใหม่
+    // ปุ่มสลับการเรียง: ป้ายบอกว่ากดแล้วจะได้อะไร — "♥ หัวใจมากที่สุด" ⇄ "รูปล่าสุด"
     for (const b of document.querySelectorAll("[data-sort]")) b.onclick = () => {
-      b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true"));
+      const hearts = b.getAttribute("aria-pressed") !== "true";
+      b.setAttribute("aria-pressed", String(hearts));
+      b.textContent = hearts ? "รูปล่าสุด" : "♥ หัวใจมากที่สุด";
       const s = shown[b.dataset.sort];
       if (s) showFanart(s.list, b.dataset.sort, s.empty);
     };
