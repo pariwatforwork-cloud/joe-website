@@ -784,6 +784,28 @@ window.DEFAULT_SITE = {
         }
       ],
       "schedule": []
+    },
+    {
+      "name": "senvishham",
+      "tagline": "มนุษย์ต่างดาวหรือสไลม์ต่างโลก จากดวงดาวอันไกลโพ้นน โฮชิทาเกะ โซระ เองครับ ! 🛸✨  ▼ ติดตามผลงานอื่น ๆ ของโซได้ที่ลิงก์ด้านล่างเลย ▼",
+      "id": "UCg-2sGTWsNY-qWk05IP4LUQ",
+      "handle": "@senvishham",
+      "avatar": "https://phuakphi.site/avatars/senvishham-ec509eea.jpg",
+      "contact": "",
+      "about": "",
+      "featured": [],
+      "playlists": [],
+      "links": [
+        {
+          "label": "Discord",
+          "url": "https://discord.gg/mStbFzHBrY"
+        },
+        {
+          "label": "TikTok",
+          "url": "https://www.tiktok.com/@senvishham?_r=1&_t=ZS-9By1QYGyhEN"
+        }
+      ],
+      "schedule": []
     }
   ]
 };
