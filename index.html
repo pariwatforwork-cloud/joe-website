@@ -24,9 +24,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <!-- Pixelify Sans = ตัวอังกฤษแบบพิกเซล, Kanit = ภาษาไทย (ฟอนต์พิกเซลไม่มีตัวไทย) -->
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Kanit:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261206g">
+<link rel="stylesheet" href="style.css?v=20261206h">
 <script src="data.js?v=20261206b"></script>
-<script src="site.js?v=20261206g"></script>
+<script src="site.js?v=20261206h"></script>
 </head>
 <body>
 <div class="announce" id="announce" hidden></div>
@@ -40,8 +40,9 @@
   <details class="catalog" id="catalog">
     <summary class="mc">📺 ครีเอเตอร์ ▾</summary>
     <div class="catalog-box"><strong>เลือกช่อง</strong>
-      <b class="plat-group"><img class="plat-logo" src="icons/youtube.svg" alt=""> YouTube</b><div class="catalog-grid" id="catalog-youtube"></div>
-      <b class="plat-group"><img class="plat-logo" src="icons/tiktok.svg" alt=""> TikTok</b><div class="catalog-grid" id="catalog-tiktok"></div></div>
+
+      <div class="plat-tabs"><button class="mc" type="button" data-plat="youtube"><img class="plat-logo" src="icons/youtube.svg" alt=""> YouTube <small></small></button><button class="mc" type="button" data-plat="tiktok"><img class="plat-logo" src="icons/tiktok.svg" alt=""> TikTok <small></small></button></div>
+      <div class="catalog-grid" id="catalog-youtube" data-plat="youtube"></div><div class="catalog-grid" id="catalog-tiktok" data-plat="tiktok"></div></div>
   </details>
   <a href="#shops">🛒 ร้านค้า</a>
   <a href="#projects">🚀 โปรเจค</a>
@@ -81,9 +82,9 @@
   </section>
   <section class="welcome" id="channels" hidden>
     <h1 class="pick-title">เลือกช่องที่อยากดู</h1>
-    <!-- แยกหมวดตามแพลตฟอร์ม หมวดที่ไม่มีช่อง = ซ่อนหัวข้อเอง (CSS :has) -->
-    <h2 class="plat-group"><img class="plat-logo" src="icons/youtube.svg" alt=""> YouTube</h2><div class="pick" id="pick-youtube"></div>
-    <h2 class="plat-group"><img class="plat-logo" src="icons/tiktok.svg" alt=""> TikTok</h2><div class="pick" id="pick-tiktok"></div>
+    <!-- แท็บแยกแพลตฟอร์ม (สคริปต์ .plat-tabs ด้านล่างใส่จำนวนช่อง + สลับแท็บ) -->
+    <div class="plat-tabs big"><button class="mc" type="button" data-plat="youtube"><img class="plat-logo" src="icons/youtube.svg" alt=""> YouTube <small></small></button><button class="mc" type="button" data-plat="tiktok"><img class="plat-logo" src="icons/tiktok.svg" alt=""> TikTok <small></small></button></div>
+    <div class="pick" id="pick-youtube" data-plat="youtube"></div><div class="pick" id="pick-tiktok" data-plat="tiktok"></div>
   </section>
   <section class="welcome" id="fanarts" hidden>
     <h1 class="pick-title">เลือกแกลเลอรีแฟนอาร์ต</h1>
@@ -617,6 +618,20 @@
       }, { once: true, capture: true });
     });
     site.channels.forEach(renderChannel);
+    // แท็บ YouTube / TikTok (เมนูครีเอเตอร์ + หน้าเลือกช่อง): โชว์ทีละแพลตฟอร์ม แพลตฟอร์มที่ไม่มีช่อง = ไม่มีแท็บ
+    document.querySelectorAll(".plat-tabs").forEach(tabs => {
+      const grids = [...tabs.parentElement.querySelectorAll(":scope > [data-plat]")];
+      const btns = [...tabs.querySelectorAll("button")];
+      const show = p => { grids.forEach(g => g.hidden = g.dataset.plat !== p); btns.forEach(b => b.classList.toggle("on", b.dataset.plat === p)); };
+      for (const b of btns) {
+        const n = grids.find(g => g.dataset.plat === b.dataset.plat).children.length;
+        b.querySelector("small").textContent = n;
+        b.hidden = !n;
+        b.onclick = () => show(b.dataset.plat);
+      }
+      tabs.hidden = btns.filter(b => !b.hidden).length < 2;
+      show(btns.find(b => !b.hidden)?.dataset.plat);
+    });
 
     // แกลเลอรีแฟนอาร์ต: กดรูปแล้วเปิดดูรูปใหญ่
     if (site.fanartLink) Object.assign($("fanart-send"), { href: site.fanartLink, hidden: false });
