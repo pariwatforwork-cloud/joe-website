@@ -497,6 +497,8 @@ body.day .welcome > p { color:#1d3557; text-shadow:none; }
 .hotbar button[aria-selected="true"] { background:#c6c6c6; color:#2b2b2b; text-shadow:none; outline:3px solid #fff; outline-offset:-1px; box-shadow:0 0 0 3px #111; z-index:1; }
 .hotbar .badge { position:absolute; top:4px; right:6px; min-width:22px; padding:0 6px; font-size:.85rem; color:#fff; text-shadow:none;
   background:#e0335a; border:2px solid #111; font-family:"Kanit",system-ui,sans-serif; }
+.hotbar.sub button { flex-basis:120px; padding:6px 8px; }
+.hotbar.sub button span { font-size:1.2rem; }
 .panel { display:grid; gap:14px; align-content:start; }
 .panel[hidden] { display:none; }
 /* การ์ดรูปในหลังบ้าน */
@@ -628,7 +630,7 @@ body.day .horizon::after { background:#4c8a2f; }
 .sh-cats label:has(input:disabled) { opacity:.5; }
 /* ป้าย Partner (ติ๊กฟ้า แอดมินตั้งให้) */
 .shop-badges { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 8px; }
-.partner { padding:2px 10px; background:#1d9bf0; border:2px solid #0b4f7f; box-shadow:inset -2px -2px 0 #0f6db3, inset 2px 2px 0 #7cc8ff; font:700 .85rem "Kanit",system-ui,sans-serif; color:#fff; text-shadow:1px 1px 0 #0008; }
+.partner { padding:2px 10px; background:#1d9bf0; border:2px solid #0b4f7f; box-shadow:inset -2px -2px 0 #0f6db3, inset 2px 2px 0 #7cc8ff; font:700 .85rem "Kanit",system-ui,sans-serif; color:#fff; text-shadow:1px 1px 0 #0008; }
 .verified-badge { padding:2px 10px; background:#3fae3a; border:2px solid #1f5e1c; box-shadow:inset -2px -2px 0 #2a7f26, inset 2px 2px 0 #8fe388; font:700 .85rem "Kanit",system-ui,sans-serif; color:#fff; text-shadow:1px 1px 0 #0008; }
 .shop-edit-form { display:grid; gap:8px; margin-top:12px; }
 .shop-edit-form .sh-cats { grid-template-columns:repeat(auto-fill, minmax(130px, 1fr)); }

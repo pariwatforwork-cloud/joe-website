@@ -53,23 +53,38 @@
     </div>
 
     <section class="gui panel form" data-panel="pending" role="tabpanel">
-      <h2>📥 แฟนอาร์ตที่ส่งผ่านเว็บ</h2>
-      <p class="hint">รูปที่คนกดอัปโหลดในหน้าแกลเลอรี ยังไม่ขึ้นเว็บจนกว่าจะกด ✅ อนุมัติ แก้ชื่อคนวาดหรือแกลเลอรีได้ก่อนกด</p>
-      <p class="status" id="pending-now">เชื่อมต่อ GitHub ด้านบนก่อนเพื่อดูรูปที่รอตรวจ</p>
-      <p class="error" id="pending-error" role="alert"></p>
-      <div class="gallery" id="pending"></div>
-      <h2 style="margin-top:28px">📺 ช่องยูทูปที่สมัครเข้ามา</h2>
-      <p class="hint">คนกดปุ่ม ➕ เพิ่มช่องยูทูป ที่หน้าแรก กด ✅ อนุมัติ = เพิ่มช่องลงเว็บและบันทึกให้ทันที (แก้รายละเอียดต่อได้ในแท็บ 📺 ช่องยูทูป)</p>
-      <p class="status" id="apps-now"></p>
-      <p class="error" id="apps-error" role="alert"></p>
-      <div class="apps" id="apps"></div>
-      <h2 style="margin-top:28px">📢 ร้าน / โปรเจคที่ส่งเข้ามา</h2>
-      <p class="hint">คนกด "ลงโฆษณาร้านของคุณ" ในหน้าร้านค้า กด ✅ อนุมัติ = ร้านขึ้นหน้าร้านค้าภายใน ~1 นาที</p>
-      <p class="status" id="shops-now"></p>
-      <p class="error" id="shops-error" role="alert"></p>
-      <div class="apps" id="shop-q"></div>
-      <h2 style="margin-top:28px">🛒 ร้านและโปรเจคที่อยู่บนเว็บตอนนี้</h2>
-      <div class="apps" id="shop-live"></div>
+      <!-- หมวดย่อยของรอตรวจ: ดูทีละหมวด ตัวเลขแดง = จำนวนที่รออยู่ -->
+      <div class="hotbar sub" role="tablist" aria-label="หมวดรอตรวจ">
+        <button type="button" role="tab" data-sub="up"><span>🖼️</span>แฟนอาร์ต<b class="badge" id="sub-up" hidden></b></button>
+        <button type="button" role="tab" data-sub="ap"><span>📺</span>ช่องยูทูป<b class="badge" id="sub-ap" hidden></b></button>
+        <button type="button" role="tab" data-sub="sh"><span>📢</span>ร้านที่ส่งมา<b class="badge" id="sub-sh" hidden></b></button>
+        <button type="button" role="tab" data-sub="live"><span>🛒</span>ร้านบนเว็บ</button>
+      </div>
+      <div class="panel" data-subpanel="up">
+        <h2>🖼️ แฟนอาร์ตที่ส่งผ่านเว็บ</h2>
+        <p class="hint">รูปที่คนกดอัปโหลดในหน้าแกลเลอรี ยังไม่ขึ้นเว็บจนกว่าจะกด ✅ อนุมัติ แก้ชื่อคนวาดหรือแกลเลอรีได้ก่อนกด</p>
+        <p class="status" id="pending-now">เชื่อมต่อ GitHub ด้านบนก่อนเพื่อดูรูปที่รอตรวจ</p>
+        <p class="error" id="pending-error" role="alert"></p>
+        <div class="gallery" id="pending"></div>
+      </div>
+      <div class="panel" data-subpanel="ap" hidden>
+        <h2>📺 ช่องยูทูปที่สมัครเข้ามา</h2>
+        <p class="hint">คนกดปุ่ม ➕ เพิ่มช่องยูทูป ที่หน้าแรก กด ✅ อนุมัติ = เพิ่มช่องลงเว็บและบันทึกให้ทันที (แก้รายละเอียดต่อได้ในแท็บ 📺 ช่องยูทูป)</p>
+        <p class="status" id="apps-now"></p>
+        <p class="error" id="apps-error" role="alert"></p>
+        <div class="apps" id="apps"></div>
+      </div>
+      <div class="panel" data-subpanel="sh" hidden>
+        <h2>📢 ร้าน / โปรเจคที่ส่งเข้ามา</h2>
+        <p class="hint">คนกด "ลงโฆษณาร้านของคุณ" ในหน้าร้านค้า กด ✅ อนุมัติ = ร้านขึ้นหน้าร้านค้าภายใน ~1 นาที</p>
+        <p class="status" id="shops-now"></p>
+        <p class="error" id="shops-error" role="alert"></p>
+        <div class="apps" id="shop-q"></div>
+      </div>
+      <div class="panel" data-subpanel="live" hidden>
+        <h2>🛒 ร้านและโปรเจคที่อยู่บนเว็บตอนนี้</h2>
+        <div class="apps" id="shop-live"></div>
+      </div>
     </section>
 
     <section class="gui panel form" data-panel="fanart" role="tabpanel" hidden>
@@ -174,9 +189,20 @@
   };
   tabs.forEach(t => t.onclick = () => showTab(t.dataset.tab));
   showTab(localStorage.getItem("admin-tab"));
+  // หมวดย่อยในแท็บรอตรวจ: จำหมวดล่าสุดไว้เหมือนแท็บหลัก
+  const subs = [...document.querySelectorAll("[data-sub]")];
+  const showSub = name => {
+    if (!subs.some(t => t.dataset.sub === name)) name = "up";
+    subs.forEach(t => t.setAttribute("aria-selected", t.dataset.sub === name));
+    document.querySelectorAll("[data-subpanel]").forEach(p => p.hidden = p.dataset.subpanel !== name);
+    localStorage.setItem("admin-sub", name);
+  };
+  subs.forEach(t => t.onclick = () => showSub(t.dataset.sub));
+  showSub(localStorage.getItem("admin-sub"));
   const pendingCount = { up: 0, ap: 0, sh: 0 };
   const setPending = (n, kind = "up") => {
     pendingCount[kind] = n;
+    $("sub-" + kind).textContent = n; $("sub-" + kind).hidden = !n;
     if (kind === "up") $("pending-now").textContent = n ? `รอตรวจ ${n} รูป` : "ไม่มีรูปรอตรวจ 🎉";
     else if (kind === "ap") $("apps-now").textContent = n ? `รอตรวจ ${n} ช่อง` : "ไม่มีช่องรอตรวจ 🎉";
     else $("shops-now").textContent = n ? `รอตรวจ ${n} ร้าน` : "ไม่มีร้านรอตรวจ 🎉";
