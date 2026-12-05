@@ -27,11 +27,11 @@
   },
   {
     "id": "f45105b3-ebed-4576-a78d-ad3b24b80be0",
-    "src": "shops/f45105b3-0.webp",
+    "src": "shops/092d3b2b-0.webp",
     "images": [
-      "shops/f45105b3-0.webp"
+      "shops/092d3b2b-0.webp"
     ],
-    "name": "พวกพี่ โปรเจค",
+    "name": "Phuakphi Project",
     "desc": "ที่นี่คือบ้านของชาว PhuakPhi คอมมูนิตี้คนชอบ Minecraft\r\nมาเล่นด้วยกัน คุยด้วยกัน สร้างโลกในฝันไปด้วยกัน 🌷",
     "links": [
       {
@@ -49,6 +49,7 @@
     },
     "kind": "project",
     "added": "2026-12-05T01:31:44.425Z",
+    "edited": "2026-12-05T01:48:47.643Z",
     "verified": true
   },
   {
