@@ -12,9 +12,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <!-- Pixelify Sans = ตัวอังกฤษแบบพิกเซล, Kanit = ภาษาไทย (ฟอนต์พิกเซลไม่มีตัวไทย) -->
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Kanit:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261206a">
-<script src="data.js?v=20261206a"></script>
-<script src="site.js?v=20261206a"></script>
+<link rel="stylesheet" href="style.css?v=20261206b">
+<script src="data.js?v=20261206b"></script>
+<script src="site.js?v=20261206b"></script>
 </head>
 <body>
 <div class="announce" id="announce" hidden></div>
@@ -176,6 +176,7 @@
         <textarea id="ap-links" rows="3" placeholder="Discord | https://discord.gg/...&#10;TikTok | https://tiktok.com/@..."></textarea></label>
       <label>เพลย์ลิสต์ <small>บรรทัดละ 1 อัน: ชื่อ | ลิงก์เพลย์ลิสต์</small>
         <textarea id="ap-playlists" rows="3" placeholder="Minecraft | https://www.youtube.com/playlist?list=..."></textarea></label>
+      <button class="mc" type="button" id="ap-fetch-pl">🎬 ดึงเพลย์ลิสต์จากช่องอัตโนมัติ</button>
       <label class="check"><input type="checkbox" id="ap-ok" required> ฉันเป็นเจ้าของช่อง หรือเจ้าของช่องอนุญาตแล้ว</label>
       <p class="up-note">ช่องจะขึ้นเว็บหลังแอดมินตรวจแล้ว 💌</p>
       <p class="error" id="ap-msg" role="status"></p>
@@ -1094,6 +1095,15 @@
       const f = $("ap-avatar").files[0];
       URL.revokeObjectURL($("ap-preview").src);
       Object.assign($("ap-preview"), f ? { src: URL.createObjectURL(f), hidden: false } : { hidden: true });
+    };
+    $("ap-fetch-pl").onclick = async () => {
+      if (!$("ap-handle").value.trim()) return apMsg("ใส่ลิงก์ช่องยูทูปก่อนนะ");
+      $("ap-fetch-pl").disabled = true; apMsg("กำลังดึงเพลย์ลิสต์จาก YouTube...");
+      try {
+        const n = await addYtPlaylists(API, $("ap-handle").value, $("ap-playlists"));
+        apMsg(n ? `เพิ่มเพลย์ลิสต์ ${n} อันแล้ว ✔ ลบบรรทัดที่ไม่อยากได้ออกได้เลย` : "ไม่เจอเพลย์ลิสต์ใหม่ในช่องนี้", n > 0);
+      } catch (err) { apMsg(err.message === "Failed to fetch" ? "ต่อเน็ตไม่ได้ ลองใหม่อีกครั้ง" : err.message); }
+      $("ap-fetch-pl").disabled = false;
     };
     $("apply-form").onsubmit = async e => {
       e.preventDefault();

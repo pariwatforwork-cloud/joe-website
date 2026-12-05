@@ -79,3 +79,14 @@ window.takeLogin = () => {
   return { ok: true };
 };
 window.sessionToken = () => localStorage.getItem("ppSession");
+
+// ปุ่ม "ดึงเพลย์ลิสต์จากช่อง" (ฟอร์มสมัครช่อง + หลังบ้าน): ต่อท้ายช่องเพลย์ลิสต์ ข้ามอันที่มีอยู่แล้ว คืนจำนวนที่เพิ่ม
+window.addYtPlaylists = async (api, channel, box) => {
+  const handle = "@" + (channel.match(/@([\w.\-]{3,30})/)?.[1] ?? channel.trim().replace(/^@/, ""));
+  const r = await fetch(api + "/yt-playlists?handle=" + encodeURIComponent(handle));
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || "ดึงไม่สำเร็จ (" + r.status + ")");
+  const add = d.playlists.filter(p => !box.value.includes(p.id)).map(p => `${p.title} | https://www.youtube.com/playlist?list=${p.id}`);
+  if (add.length) box.value = [box.value.trim(), ...add].filter(Boolean).join("\n");
+  return add.length;
+};

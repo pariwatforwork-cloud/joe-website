@@ -11,9 +11,9 @@
 <title>หลังบ้าน</title>
 <link rel="icon" type="image/svg+xml" href="/textures/grass-side.svg">
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Kanit:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261206a">
-<script src="data.js?v=20261206a"></script>
-<script src="site.js?v=20261206a"></script>
+<link rel="stylesheet" href="style.css?v=20261206b">
+<script src="data.js?v=20261206b"></script>
+<script src="site.js?v=20261206b"></script>
 </head>
 <body>
 <nav><a href="./" target="_blank" rel="noopener">👀 ดูหน้าเว็บ</a></nav>
@@ -285,6 +285,16 @@
       field("เกี่ยวกับฉัน", "about", c.about, "เกมที่ชอบ อุปกรณ์ที่ใช้ ฯลฯ", true),
       field("เพลย์ลิสต์", "playlists", (c.playlists ?? []).map(p => `${p.title} | ${p.id}`).join("\n"),
         "บรรทัดละ 1 อัน: ชื่อหมวด | ลิงก์เพลย์ลิสต์", true),
+      el("button", { className: "mc", type: "button", textContent: "🎬 ดึงเพลย์ลิสต์จากช่องอัตโนมัติ", onclick: async e => {
+        const v = n => box.querySelector(`[name="${n}"]`);
+        if (!v("handle").value.trim()) return toast("ใส่ Handle ของช่องก่อนนะ");
+        e.target.disabled = true;
+        try {
+          const n = await addYtPlaylists(API, v("handle").value, v("playlists"));
+          toast(n ? `เพิ่มเพลย์ลิสต์ ${n} อันแล้ว (ยังไม่บันทึกจนกว่าจะกดบันทึก)` : "ไม่เจอเพลย์ลิสต์ใหม่ในช่องนี้");
+        } catch (err) { toast("ดึงไม่สำเร็จ: " + err.message); }
+        e.target.disabled = false;
+      } }),
       field("ตารางลงคลิป / ไลฟ์", "schedule", (c.schedule ?? []).map(s => `${s.day} | ${s.time} | ${s.what}`).join("\n"),
         "บรรทัดละ 1 รายการ: วัน | เวลา | รายการ เช่น ศุกร์ | 20:00 | ไลฟ์ Minecraft", true),
       field("ลิงก์โซเชียล", "links", (c.links ?? []).map(l => `${l.label} | ${l.url}`).join("\n"),

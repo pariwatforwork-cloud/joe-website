@@ -273,6 +273,19 @@ async function lookupChannel(handle, env) {
   const avatar = meta("image").replace(/=s\d+-/, "=s240-");
   return id && { id, name: meta("title"), avatar: /^https:\/\/yt3\.(googleusercontent|ggpht)\.com\//.test(avatar) ? avatar : "" };
 }
+// ปุ่ม "ดึงเพลย์ลิสต์": อ่านแท็บเพลย์ลิสต์ของช่อง (ไม่มี API key) แต่ละอันเป็น lockupViewModel ที่มี title + contentId
+// shortcut: ได้แค่ชุดแรกที่หน้าโหลดมา (~30 อัน) ถ้า YouTube เปลี่ยนหน้าเว็บ = ได้ [] แล้วคนพิมพ์เองเหมือนเดิม
+async function channelPlaylists(handle, env) {
+  const r = await fetch(`${env.YOUTUBE ?? "https://www.youtube.com"}/${handle}/playlists`, { headers: { "Accept-Language": "th,en" } }).catch(() => null);
+  if (!r?.ok) return null;
+  const out = [];
+  for (const c of (await r.text()).split('"lockupViewModel":{').slice(1)) {
+    const id = c.match(/"contentId":"([\w-]{10,64})"/)?.[1], t = c.match(/"lockupMetadataViewModel":\{"title":\{"content":("(?:[^"\\]|\\.)*")/)?.[1];
+    if (!id || !t || !c.includes("LOCKUP_CONTENT_TYPE_PLAYLIST") || out.some((p) => p.id === id)) continue;
+    try { out.push({ title: JSON.parse(t).slice(0, 80), id }); } catch {}
+  }
+  return out.slice(0, 30);
+}
 
 async function apply(request, env, allow) {
   const user = await sessionUser(request, env);
@@ -574,6 +587,15 @@ export default {
         if (!ORIGINS.has(origin)) return json({ error: "origin" }, 403, allow);
         if (await overLimit(env, request)) return json({ error: "ช้าลงหน่อยนะ" }, 429, allow);
         return await upload(request, env, allow);
+      }
+
+      // ฟอร์มสมัคร/หลังบ้าน: ?handle=@ช่อง → { playlists: [{ title, id }] } (เบราว์เซอร์อ่าน YouTube เองไม่ได้ ติด CORS)
+      if (request.method === "GET" && pathname === "/yt-playlists") {
+        if (!ORIGINS.has(origin)) return json({ error: "origin" }, 403, allow);
+        const handle = searchParams.get("handle") ?? "";
+        if (!/^@[\w.\-]{3,30}$/.test(handle)) return json({ error: "ใส่ลิงก์ช่องแบบ youtube.com/@ชื่อช่อง ก่อนนะ" }, 400, allow);
+        const playlists = await channelPlaylists(handle, env);
+        return playlists ? json({ playlists }, 200, allow) : json({ error: "หาช่อง " + handle + " ใน YouTube ไม่เจอ" }, 404, allow);
       }
 
       // หลังบ้าน: ดูคิว / ดูรูป / ลบออกจากคิว (อนุมัติ = หลังบ้านเอารูปขึ้น GitHub เองแล้วค่อยลบจากคิว)
