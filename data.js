@@ -10,6 +10,7 @@ window.DEFAULT_SITE = {
     {
       "name": "P'JOE ツ",
       "tagline": "ฉันชื่อ โจ้ ยินดีที่ได้รู้จัก ฉันเป็นสตรีมเมอร์หน้าใหม่ ฝากเนื้อฝากตัวด้วย ขอบคุณ!",
+      "platform": "youtube",
       "id": "UCeadLcKu_EN2MZfnzA27j6Q",
       "handle": "@joeyhardyx",
       "avatar": "https://yt3.googleusercontent.com/Gqyb_lDawsaT_d4r6_vDCQ4PmuKYbQw4eZ1tirOlbpTe_QB88OBnMFhX0AHFID9FR-Cw2sco=s240-c-k-c0x00ffffff-no-rj",
@@ -65,6 +66,7 @@ window.DEFAULT_SITE = {
     {
       "name": "P'EarthZz",
       "tagline": "ยินดีต้อนรับสู่โลกของผมนะไอ้ต้าวก้อนดินทุกคน",
+      "platform": "youtube",
       "id": "UC_u1Guk-0LVAtgULqMhcSLg",
       "handle": "@PEarthZz",
       "avatar": "https://yt3.googleusercontent.com/x7HNDzZvUfCXHPCLKXjRiMAN_iUcXguamPc3NuxfkIOq57LJkMMdXirpJa9UUm3i_xtTIuaNtA=s240-c-k-c0x00ffffff-no-rj",
@@ -164,6 +166,7 @@ window.DEFAULT_SITE = {
     {
       "name": "DababyBoo!",
       "tagline": "Yahalooo! I'm Dab",
+      "platform": "youtube",
       "id": "UCgxlh-izYjco3M_N7_Bwu0A",
       "handle": "@JewelyDababy",
       "avatar": "https://yt3.googleusercontent.com/IxXY2ESXRAX9wzO3X0F5DEZvEsNAe_zfVAEP1b0FQ1qt5SAvDpCrQgBhbink5oCVtvbv4omhnmI=s240-c-k-c0x00ffffff-no-rj",
@@ -182,6 +185,7 @@ window.DEFAULT_SITE = {
     {
       "name": "AkariRem_",
       "tagline": "แรงงานคนดำ",
+      "platform": "youtube",
       "id": "UCELRyP-z9pugg8EbpdtS7jA",
       "handle": "@akarirem_",
       "avatar": "https://phuakphi.site/avatars/akarirem_-853d49f8.webp",
@@ -233,6 +237,7 @@ window.DEFAULT_SITE = {
     {
       "name": "CheL",
       "tagline": "JAPAN & RACHEL",
+      "platform": "youtube",
       "id": "UC2dxK-0K6-SYror0PjpbBSw",
       "handle": "@dustmerry",
       "avatar": "https://yt3.googleusercontent.com/ITv4P_lRyapz29CosPsnc6-xGZnCudXhbpQM608h-iCP8d1_0OEI9iOLMXer55c9jMpNMr5G=s240-c-k-c0x00ffffff-no-rj",
@@ -271,6 +276,7 @@ window.DEFAULT_SITE = {
     {
       "name": "Nostalgia_CH",
       "tagline": "นอสแมวแดง",
+      "platform": "youtube",
       "id": "UC7rV_hPo83WSAKxufRQpuRA",
       "handle": "@nostalgia_ch",
       "avatar": "https://phuakphi.site/avatars/nostalgia_ch-e24d2db3.webp",
@@ -293,6 +299,7 @@ window.DEFAULT_SITE = {
     {
       "name": "Wynnaa ch",
       "tagline": "ค่ะ",
+      "platform": "youtube",
       "id": "UCz9vpqT5Owv8o7H2QlbLJMA",
       "handle": "@Senavir-67",
       "avatar": "https://phuakphi.site/avatars/Senavir-67-48c8ae63.webp",
@@ -372,6 +379,7 @@ window.DEFAULT_SITE = {
     {
       "name": "Noctilune",
       "tagline": "ยืนดีต้อนรับนะครับ เหล่ามันม่วงทั้งหลายยยย",
+      "platform": "youtube",
       "id": "UCuX0c5aQfAXcUhGQ23mjenA",
       "handle": "@NoctisLunar",
       "avatar": "https://yt3.googleusercontent.com/tlQu6QrnVEf9go9IRXQHP0R84ArzCSpzShHJpIS8GOoL7OL1DjKieXTna3wjhwJsMvUPh5MXhA=s240-c-k-c0x00ffffff-no-rj",
@@ -406,6 +414,7 @@ window.DEFAULT_SITE = {
     {
       "name": "KiwSoHardZ",
       "tagline": "",
+      "platform": "youtube",
       "id": "UCSk0NVjgoW6MWJ1gZRW1_sQ",
       "handle": "@kiwsohardzz",
       "avatar": "https://yt3.googleusercontent.com/9H4HhTRQT5X3v9KuX7JRSJ_0QcJhla528jUk0yzPToBxOrMGzWXXJbnD-NSTfHQvTzWnMifd=s240-c-k-c0x00ffffff-no-rj",
@@ -500,6 +509,7 @@ window.DEFAULT_SITE = {
     {
       "name": "N4iKI",
       "tagline": "ฮาย ใครกันเอ่ย ใครกันน้า",
+      "platform": "youtube",
       "id": "UCkxYPkvxIhorqG9577J0KGg",
       "handle": "@naikich54",
       "avatar": "https://yt3.googleusercontent.com/wkBpuLvC_SWCoLji7DwW1OI1EovNsDdm1xbeoAqCvKe9O2MuX6RSdMBDue-A3SbtoNupM9kxe1o=s240-c-k-c0x00ffffff-no-rj",
@@ -522,6 +532,7 @@ window.DEFAULT_SITE = {
     {
       "name": "inwzazaeiei",
       "tagline": "",
+      "platform": "youtube",
       "id": "UCH5VPD9M0aY4AdijbZW3whg",
       "handle": "@inwzazaeiei111",
       "avatar": "https://yt3.googleusercontent.com/XqMDPQmBa4tUc6Gn90JwiZBYk-HvBFt-gmRI8NxNj-GgOLUzkFBolI7KQE0VoqVZrhk0hzLqDw=s240-c-k-c0x00ffffff-no-rj",
@@ -576,6 +587,7 @@ window.DEFAULT_SITE = {
     {
       "name": "Chocolate_e",
       "tagline": "สวัสดีคั้บบ ผม mj หรือจะเรียก โม m ช็อคโก้ หรืออะไรก็ได้คั้บ เป็นเจ้าของช่องสุดต",
+      "platform": "youtube",
       "id": "UCrl-SuxleVHutMdk4r1EI1g",
       "handle": "@chocolatee_ex",
       "avatar": "https://yt3.googleusercontent.com/EaORHuCLDMYMgUVN_Nj6OpfiI3JjXS9o6BC3auiv9lo7Gp07FX6YMtFGCtcUyURLwDqO48Ql=s240-c-k-c0x00ffffff-no-rj",
@@ -614,6 +626,7 @@ window.DEFAULT_SITE = {
     {
       "name": "Yuhan_A. CH.",
       "tagline": "DOIN' NOTHING JUST HONK!",
+      "platform": "youtube",
       "id": "UCoF1G9V0eHQf8zBxZj73wCA",
       "handle": "@YUhxnv",
       "avatar": "https://yt3.googleusercontent.com/Fvh0h8wS7iRLUQO5pdXBNPr9YTBSCIOKUeI1K5c7yE0F9MtNNqXPv_Uw2rL0JQK1gBmzLdcgRg=s240-c-k-c0x00ffffff-no-rj",
@@ -684,6 +697,7 @@ window.DEFAULT_SITE = {
     {
       "name": "Necro Ch.【YKN】",
       "tagline": "",
+      "platform": "youtube",
       "id": "UCA683XjCZswBmgm4hVghctw",
       "handle": "@NecrooCh",
       "avatar": "https://yt3.googleusercontent.com/IusDijTALYcNR54w0TxBtGxsrsnvtONebkPbQJJnOYadR1ljiY-GHU7FS_jmnt-ZzPKqiZSy3g=s240-c-k-c0x00ffffff-no-rj",
@@ -770,6 +784,7 @@ window.DEFAULT_SITE = {
     {
       "name": "ArtKung Stories",
       "tagline": "อาร์ทคุงไง",
+      "platform": "youtube",
       "id": "UCknrhV2CF3a-cQ1pfz9We7Q",
       "handle": "@PATHfrost11",
       "avatar": "https://phuakphi.site/avatars/PATHfrost11-855cf16e.webp",
@@ -825,6 +840,7 @@ window.DEFAULT_SITE = {
     {
       "name": "senvishham",
       "tagline": "มนุษย์ต่างดาวหรือสไลม์ต่างโลก จากดวงดาวอันไกลโพ้นน โฮชิทาเกะ โซระ เองครับ ! 🛸✨  ▼ ติดตามผลงานอื่น ๆ ของโซได้ที่ลิงก์ด้านล่างเลย ▼",
+      "platform": "youtube",
       "id": "UCg-2sGTWsNY-qWk05IP4LUQ",
       "handle": "@senvishham",
       "avatar": "https://phuakphi.site/avatars/senvishham-ec509eea.jpg",
@@ -852,6 +868,7 @@ window.DEFAULT_SITE = {
     {
       "name": "Sinluvmatcha",
       "tagline": "ชื่อซินคั้บ ผมรักผุ้ติดตามทุ้กคนน",
+      "platform": "youtube",
       "id": "UCmEOoNJxbkJ8mlgQYivaUbw",
       "handle": "@sinzzeyaa",
       "avatar": "https://phuakphi.site/avatars/sinzzeyaa-3ed7c5f8.webp",
@@ -870,6 +887,7 @@ window.DEFAULT_SITE = {
     {
       "name": "BrownSugar",
       "tagline": "",
+      "platform": "youtube",
       "id": "UCzBptpfhbJNkNKY4CixLFvw",
       "handle": "@brownsugarpow",
       "avatar": "https://yt3.googleusercontent.com/0TMLuqfHIh9xMlhXjKPiYuwrUaBo2c9ZpQoD1mtiR_wW5zAE9zKoSLuCGZXJ5x4_gIkTgTbGwg=s240-c-k-c0x00ffffff-no-rj",
@@ -922,6 +940,20 @@ window.DEFAULT_SITE = {
           "id": "PLpIV_bNmramAS2eu8oaPtWEKAPqazvMje"
         }
       ],
+      "links": [],
+      "schedule": []
+    },
+    {
+      "name": "skylaxy",
+      "tagline": "เอิร์ธ",
+      "platform": "tiktok",
+      "id": "",
+      "handle": "@skylaxy.channel",
+      "avatar": "https://phuakphi.site/avatars/skylaxychannel-8d463ca9.jpg",
+      "contact": "",
+      "about": "",
+      "featured": [],
+      "playlists": [],
       "links": [],
       "schedule": []
     }
