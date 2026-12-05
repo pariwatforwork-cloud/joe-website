@@ -956,6 +956,20 @@ window.DEFAULT_SITE = {
       "playlists": [],
       "links": [],
       "schedule": []
+    },
+    {
+      "name": "PARIWAT",
+      "tagline": "กดติดตามยัง?",
+      "platform": "tiktok",
+      "id": "",
+      "handle": "@pariwat.me",
+      "avatar": "https://phuakphi.site/avatars/pariwatme-acced954.jpg",
+      "contact": "",
+      "about": "",
+      "featured": [],
+      "playlists": [],
+      "links": [],
+      "schedule": []
     }
   ]
 };
