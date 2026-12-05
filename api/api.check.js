@@ -142,7 +142,10 @@ const id = () => crypto.randomUUID();
     assert.deepEqual(mineAp.data.playlists, [{ title: "เกม", id: "PLabcdefghij" }]);
     assert.match(mineAp.data.ytAvatar, /=s240-/);
     assert.equal((await (await fetch(API + "/applications/" + mineAp.id, { headers: auth(admin.token) })).json()).mime, "image/png");
-    assert.equal((await fetch(API + "/applications/" + mineAp.id, { method: "DELETE", headers: auth(admin.token) })).status, 204);
+    assert.equal((await fetch(API + "/applications/" + mineAp.id + "?r=reject", { method: "DELETE", headers: auth(admin.token) })).status, 204);
+    const log0 = (await (await fetch(API + "/admin-log?kind=channel", { headers: auth(admin.token) })).json()).log;
+    assert.ok(log0.some((x) => x.text === "ไม่ผ่าน: ใบสมัครช่อง Test Chan ของ fan" && x.who === "บอส"), JSON.stringify(log0)); // กดไม่ผ่าน = บันทึก
+    assert.ok(log0.some((x) => x.text === "สมัครลงช่อง Test Chan (@" + mineAp.data.handle.slice(1) + ")" && x.who === "fan"));
     // ลงโฆษณาร้าน: ต้องล็อกอิน, ต้องมีรูปจริง + ลิงก์ https, วันละ 2 ครั้ง, แอดมินเห็นในคิว
     const sh = (fields, token = fan.token) => {
       const fd = new FormData();
@@ -170,6 +173,11 @@ const id = () => crypto.randomUUID();
     assert.deepEqual(mine.pending.map((p) => p.images), [1, 1]);
     assert.ok(mine.owned.includes(shops[0].id));
     assert.equal(mine.pending[0].data.owner.name, "fan"); // โปรไฟล์คนโพสติดไปกับร้าน
+    // ประวัติหลังบ้าน: แอดมินเห็น / แฟนไม่เห็น / ลงร้านถูกบันทึก
+    assert.equal((await fetch(API + "/admin-log", { headers: auth(fan.token) })).status, 401);
+    const log1 = (await (await fetch(API + "/admin-log?kind=shop", { headers: auth(admin.token) })).json()).log;
+    assert.ok(log1.some((x) => x.who === "fan" && /^ลงโฆษณาร้าน ร้านทดสอบ/.test(x.text)), JSON.stringify(log1));
+    assert.ok(log1.every((x) => x.kind === "shop"));
     assert.equal((await fetch(API + "/my-shops")).status, 401);
     const editOk = await sh({ ...shopOk, name: "ร้านแก้แล้ว", image: "", edit: shops[0].id });
     assert.equal(editOk.status, 200, await editOk.clone().text());

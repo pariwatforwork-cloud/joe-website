@@ -9,6 +9,7 @@
 //   POST /shop (form: name, desc, links, image x5, edit?) -> โฆษณาร้านเข้าคิวรออนุมัติ / GET /my-shops -> ร้านของฉัน
 //   GET /shop-requests, GET|DELETE /shop-requests/<id> -> หลังบ้าน
 //   GET|PUT|DELETE /admin/gh/<path>          -> แอดมินที่ล็อกอิน Discord เขียนไฟล์แฟนอาร์ต/เพลงใน repo ผ่าน API
+//   GET  /admin-log?before=<id>&kind=<k>     -> แอดมิน: ประวัติหลังบ้าน { log: [{ id, at, who, kind, text }] }
 // voter/visitor = รหัสสุ่มที่เบราว์เซอร์สร้างเก็บไว้เอง (ไม่ใช่ข้อมูลส่วนตัว)
 
 const SITE = "https://phuakphi.site";
@@ -164,7 +165,21 @@ function cleanDataJs(raw) {
   } catch { return null; }
 }
 
-async function ghProxy(request, env, path, allow) {
+// ---- ประวัติหลังบ้าน (admin_log): คนส่งแฟนอาร์ต/สมัครช่อง/ลงร้าน + แอดมินอนุมัติ/ไม่ผ่าน/แก้/บันทึก ----
+// kind: fanart | channel | shop | admin  เก็บล่าสุดราว ๆ LOG_KEEP แถว เขียนไม่สำเร็จ = ข้ามไป (งานหลักต้องไม่พังเพราะประวัติ)
+const LOG_KEEP = 3000;
+async function logEvent(env, who, kind, text) {
+  try {
+    await env.DB.prepare("INSERT INTO admin_log (at, who, kind, text) VALUES (?, ?, ?, ?)")
+      .bind(Date.now(), String(who ?? "").slice(0, 60), kind, String(text ?? "").slice(0, 300)).run();
+    if (Math.random() < 0.02) await env.DB.prepare("DELETE FROM admin_log WHERE id <= (SELECT max(id) FROM admin_log) - ?").bind(LOG_KEEP).run();
+  } catch (e) { console.error("admin_log", e); }
+}
+const logKind = (path) => /^fanart/.test(path) ? "fanart" : /^(data\.js|verified\.json)$/.test(path) ? "channel" : /^shops/.test(path) ? "shop" : "admin";
+// ชื่อแอดมินที่ทำรายการ (ล็อกอิน Discord = ชื่อ Discord / ใช้ GitHub token = ไม่รู้ชื่อ)
+const adminName = async (request, env) => (await sessionUser(request, env))?.name ?? "แอดมิน (GitHub token)";
+
+async function ghProxy(request, env, path, allow, user) {
   if (!GH_PATH.test(path) || !["GET", "PUT", "DELETE"].includes(request.method)) return json({ error: "ไม่อนุญาต" }, 403, allow);
   if (Number(request.headers.get("Content-Length") ?? 0) > 30e6) return json({ error: "ไฟล์ใหญ่เกินไป" }, 413, allow);
   if (!env.GITHUB_TOKEN) return json({ error: "ยังไม่ได้ตั้ง GITHUB_TOKEN ใน Cloudflare" }, 503, allow);
@@ -178,6 +193,11 @@ async function ghProxy(request, env, path, allow) {
     headers: { Authorization: "Bearer " + env.GITHUB_TOKEN, Accept: "application/vnd.github+json", "User-Agent": "phuakphi-api",
       "Content-Type": "application/json", "Cache-Control": "no-cache" },
   });
+  // บันทึกประวัติเฉพาะไฟล์ข้อมูล (.json / data.js) ไฟล์รูป/เพลงเป็นส่วนหนึ่งของงานเดียวกันอยู่แล้ว ไม่ต้องรก
+  if (r.ok && request.method !== "GET" && /\.(json|js)$/.test(path)) {
+    let msg = ""; try { msg = JSON.parse(body ?? "{}").message ?? ""; } catch {}
+    await logEvent(env, user.name, logKind(path), String(msg).replace(/^หลังบ้าน:\s*/, "") || `${request.method === "DELETE" ? "ลบ" : "แก้"} ${path}`);
+  }
   return new Response(await r.text(), { status: r.status, headers: json(null, 204, allow).headers });
 }
 
@@ -218,6 +238,7 @@ async function upload(request, env, allow) {
   const id = crypto.randomUUID();
   await env.DB.prepare("INSERT INTO uploads (id, gallery, artist, mime, data, ip, at, user_id, user_name) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
     .bind(id, gallery, artist, mime, toB64(bytes), ip, now, user.id, user.name).run();
+  await logEvent(env, user.name, "fanart", `ส่งแฟนอาร์ตเข้าคิว (${gallery}) วาดโดย ${artist}`);
   return json({ ok: true, id }, 200, allow);
 }
 
@@ -284,6 +305,7 @@ async function apply(request, env, allow) {
   };
   await env.DB.prepare("INSERT INTO applications (id, data, avatar, avatar_mime, user_id, user_name, ip, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
     .bind(crypto.randomUUID(), JSON.stringify(data), avatar, mime, user.id, user.name, ip, now).run();
+  await logEvent(env, user.name, "channel", `สมัครลงช่อง ${data.name} (${handle})`);
   return json({ ok: true, name: data.name }, 200, allow);
 }
 
@@ -352,6 +374,7 @@ async function shop(request, env, allow) {
       ...imgs.map(([b64, mime], i) => env.DB.prepare("INSERT INTO shop_images (req_id, idx, image, mime) VALUES (?, ?, ?, ?)").bind(reqId, i, b64, mime)));
   }
   await env.DB.batch(db);
+  await logEvent(env, user.name, "shop", (edit ? "ขอแก้ร้าน " : "ลงโฆษณาร้าน ") + data.name + ` (${imgs.length ? imgs.length + " รูป" : "ใช้รูปเดิม"})`);
   return json({ ok: true, name: data.name, id: shopId, edit: !!edit }, 200, allow);
 }
 
@@ -401,8 +424,17 @@ export default {
         return json(null, 204, allow);
       }
       if (pathname.startsWith("/admin/gh/")) {
-        if (!(await sessionUser(request, env))?.admin) return json({ error: "ต้องล็อกอิน Discord ด้วยบัญชีแอดมิน" }, 401, allow);
-        return await ghProxy(request, env, pathname.slice("/admin/gh/".length), allow);
+        const user = await sessionUser(request, env);
+        if (!user?.admin) return json({ error: "ต้องล็อกอิน Discord ด้วยบัญชีแอดมิน" }, 401, allow);
+        return await ghProxy(request, env, pathname.slice("/admin/gh/".length), allow, user);
+      }
+      // หลังบ้าน: ประวัติ ล่าสุดก่อน ทีละ 100 (?before=id = หน้าถัดไป, ?kind= กรองประเภท)
+      if (request.method === "GET" && pathname === "/admin-log") {
+        if (!(await isAdmin(request, env))) return json({ error: "ต้องเป็นแอดมิน" }, 401, allow);
+        const before = Number(searchParams.get("before")) || 2 ** 53, kind = searchParams.get("kind") ?? "";
+        const { results } = await env.DB.prepare("SELECT id, at, who, kind, text FROM admin_log WHERE id < ? AND (? = '' OR kind = ?) ORDER BY id DESC LIMIT 100")
+          .bind(before, kind, kind).all();
+        return json({ log: results }, 200, allow);
       }
 
       if (request.method === "POST" && pathname === "/upload") {
@@ -430,6 +462,9 @@ export default {
           return row ? json({ mime: row.avatar_mime, data: row.avatar }, 200, allow) : json({ error: "not found" }, 404, allow);
         }
         if (request.method === "DELETE" && id) {
+          // ?r=reject = แอดมินกดไม่ผ่าน (อนุมัติ = ประวัติมาจากการบันทึก data.js อยู่แล้ว)
+          const row = searchParams.get("r") === "reject" && await env.DB.prepare("SELECT data, user_name FROM applications WHERE id = ?").bind(id).first();
+          if (row) await logEvent(env, await adminName(request, env), "channel", `ไม่ผ่าน: ใบสมัครช่อง ${JSON.parse(row.data).name} ของ ${row.user_name}`);
           await env.DB.prepare("DELETE FROM applications WHERE id = ?").bind(id).run();
           return json(null, 204, allow);
         }
@@ -459,6 +494,8 @@ export default {
           return json({ images }, 200, allow);
         }
         if (request.method === "DELETE" && id) {
+          const row = searchParams.get("r") === "reject" && await env.DB.prepare("SELECT data, user_name FROM shop_requests WHERE id = ?").bind(id).first();
+          if (row) await logEvent(env, await adminName(request, env), "shop", `ไม่ผ่าน: โฆษณาร้าน ${JSON.parse(row.data).name} ของ ${row.user_name}`);
           await env.DB.batch([env.DB.prepare("DELETE FROM shop_requests WHERE id = ?").bind(id), env.DB.prepare("DELETE FROM shop_images WHERE req_id = ?").bind(id)]);
           return json(null, 204, allow);
         }
@@ -477,6 +514,8 @@ export default {
           return json({ mime: row.mime, data: row.data }, 200, allow);
         }
         if (request.method === "DELETE" && id) {
+          const row = searchParams.get("r") === "reject" && await env.DB.prepare("SELECT artist, gallery, user_name FROM uploads WHERE id = ?").bind(id).first();
+          if (row) await logEvent(env, await adminName(request, env), "fanart", `ไม่ผ่าน: แฟนอาร์ตของ ${row.artist} (${row.gallery}) ส่งโดย ${row.user_name ?? "-"}`);
           await env.DB.prepare("DELETE FROM uploads WHERE id = ?").bind(id).run();
           return json(null, 204, allow);
         }

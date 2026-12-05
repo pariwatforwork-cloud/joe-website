@@ -666,6 +666,16 @@ a.sp-card:hover { transform:translateY(-2px); box-shadow:inset -2px -2px 0 #000,
 @keyframes sp-run { to { transform:translateX(calc(-50% - 5px)); } }
 @media (prefers-reduced-motion: reduce) { .sp-track { animation:none; flex-wrap:wrap; width:auto; justify-content:center; } .sp-track [aria-hidden] { display:none; } }
 .sp-logo { object-fit:contain !important; background:#ddd !important; }
+/* หลังบ้าน: ประวัติ */
+#log-filter { flex-wrap:wrap; gap:6px; }
+#log-filter .mc { padding:4px 10px; font-size:.9rem; }
+#log-filter .mc[aria-pressed="true"] { background-color:#5d9e34; }
+.log-list { list-style:none; margin:12px 0; padding:0; display:flex; flex-direction:column; gap:6px; }
+.log-item { display:flex; gap:10px; align-items:flex-start; padding:8px 10px; background:#0000002e; border:2px solid #0006; }
+.log-icon { flex:none; font-size:1.2rem; }
+.log-item div { display:flex; flex-direction:column; min-width:0; }
+.log-item b { word-break:break-word; }
+.log-item small { opacity:.8; font-weight:400; }
 /* จอลาก่อน (ปุ่มออกจากเว็บ): มืดลงแบบโหลดโลกในมายคราฟ */
 .bye { position:fixed; inset:0; z-index:9999; display:grid; place-content:center; text-align:center; color:#fff;
   background:#0a0a14 url(textures/dirt.svg) 0 0/64px; background-blend-mode:multiply; animation:bye-in .5s ease-out both; }

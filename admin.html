@@ -10,9 +10,9 @@
 <meta name="robots" content="noindex">
 <title>หลังบ้าน</title>
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Kanit:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261205o">
-<script src="data.js?v=20261205o"></script>
-<script src="site.js?v=20261205o"></script>
+<link rel="stylesheet" href="style.css?v=20261205p">
+<script src="data.js?v=20261205p"></script>
+<script src="site.js?v=20261205p"></script>
 </head>
 <body>
 <nav><a href="index.html" target="_blank" rel="noopener">👀 ดูหน้าเว็บ</a></nav>
@@ -49,6 +49,7 @@
       <button type="button" role="tab" data-tab="sponsors"><span>🤝</span>สปอนเซอร์</button>
       <button type="button" role="tab" data-tab="settings"><span>⚙️</span>ตั้งค่าเว็บ</button>
       <button type="button" role="tab" data-tab="channels"><span>📺</span>ช่องยูทูป</button>
+      <button type="button" role="tab" data-tab="log"><span>📜</span>ประวัติ</button>
     </div>
 
     <section class="gui panel form" data-panel="pending" role="tabpanel">
@@ -130,6 +131,23 @@
       <div id="channels"></div>
     </section>
 
+    <section class="gui panel form" data-panel="log" role="tabpanel" hidden>
+      <h2>📜 ประวัติหลังบ้าน</h2>
+      <p class="hint">ใครส่งแฟนอาร์ต/สมัครช่อง/ลงร้านเข้ามา และแอดมินอนุมัติ ไม่ผ่าน แก้ หรือบันทึกอะไร (ล่าสุดอยู่บน)
+        <br><small>เห็นเฉพาะแอดมิน · บันทึกเฉพาะตอนเข้าหลังบ้านด้วย Discord (แบบใส่ GitHub token เก็บได้แค่ "ไม่ผ่าน")</small></p>
+      <div class="row" id="log-filter">
+        <button class="mc" type="button" data-kind="" aria-pressed="true">ทั้งหมด</button>
+        <button class="mc" type="button" data-kind="fanart" aria-pressed="false">🖼️ แฟนอาร์ต</button>
+        <button class="mc" type="button" data-kind="channel" aria-pressed="false">📺 ช่อง</button>
+        <button class="mc" type="button" data-kind="shop" aria-pressed="false">🛒 ร้านค้า</button>
+        <button class="mc" type="button" data-kind="admin" aria-pressed="false">⚙️ อื่น ๆ</button>
+        <button class="mc" type="button" id="log-refresh" style="margin-left:auto">🔄 รีเฟรช</button>
+      </div>
+      <p class="error" id="log-error" role="alert"></p>
+      <ol class="log-list" id="log-list"></ol>
+      <button class="mc" type="button" id="log-more" hidden>⬇️ โหลดเพิ่ม</button>
+    </section>
+
     <div class="gui savebar" id="savebar" hidden>
       <p class="error" id="save-error" role="alert"></p>
       <button class="mc green" type="button" id="save">💾 บันทึก</button>
@@ -150,6 +168,7 @@
     document.querySelectorAll("[data-panel]").forEach(p => p.hidden = p.dataset.panel !== name);
     $("savebar").hidden = !["settings", "channels"].includes(name); // ปุ่มบันทึกใช้กับ 2 แท็บนี้เท่านั้น
     localStorage.setItem("admin-tab", name);
+    if (name === "log") setTimeout(() => loadLog()); // รอสคริปต์ทั้งหน้าโหลดเสร็จก่อน (loadLog อยู่ด้านล่าง)
   };
   tabs.forEach(t => t.onclick = () => showTab(t.dataset.tab));
   showTab(localStorage.getItem("admin-tab"));
@@ -344,6 +363,7 @@
   const connect = async () => {
     $("gh-error").textContent = "";
     showPending(); showApps(); showShops(); // คิวรอตรวจอยู่ที่ API ไม่ต้องรอ GitHub
+    if (localStorage.getItem("admin-tab") === "log") loadLog();
     try {
       showFanAdmin((await readFanList()).list); $("gh-token").value = ""; $("gh-token").placeholder = "✅ เชื่อมต่อแล้ว";
       setLinked(true);
@@ -361,6 +381,32 @@
     if (!r.ok) throw new Error("API ตอบ " + r.status);
     return r.status === 204 ? null : r.json();
   };
+  // ---- ประวัติหลังบ้าน: อ่านจาก API ทีละ 100 รายการ ----
+  const LOG_ICON = { fanart: "🖼️", channel: "📺", shop: "🛒", admin: "⚙️" };
+  let logKind = "", logLast = 0, logSeq = 0;
+  async function loadLog(more = false) {
+    const seq = ++logSeq; // กดซ้ำ/โหลดซ้อนกัน = ใช้ผลของครั้งล่าสุดเท่านั้น
+    $("log-error").textContent = "";
+    if (!more) { logLast = 0; $("log-list").replaceChildren(); }
+    try {
+      const { log } = await api("GET", "/admin-log?kind=" + logKind + (logLast ? "&before=" + logLast : ""));
+      if (seq !== logSeq) return;
+      $("log-list").append(...log.map(x => el("li", { className: "log-item" },
+        el("span", { className: "log-icon", textContent: LOG_ICON[x.kind] ?? "•" }),
+        el("div", {}, el("b", { textContent: x.text }),
+          el("small", { textContent: new Date(x.at).toLocaleString("th-TH") + " · โดย " + x.who })))));
+      if (log.length) logLast = log.at(-1).id;
+      $("log-more").hidden = log.length < 100;
+      if (!$("log-list").children.length) $("log-list").append(el("li", { className: "status", textContent: "ยังไม่มีประวัติ" }));
+    } catch (err) { if (seq === logSeq) $("log-error").textContent = adminUser || localStorage.getItem(TOKEN_KEY) ? "โหลดประวัติไม่ได้: " + err.message : "เข้าหลังบ้านด้วย Discord ก่อน"; }
+  }
+  for (const b of $("log-filter").querySelectorAll("[data-kind]")) b.onclick = () => {
+    logKind = b.dataset.kind;
+    for (const x of $("log-filter").querySelectorAll("[data-kind]")) x.ariaPressed = String(x === b);
+    loadLog();
+  };
+  $("log-refresh").onclick = () => loadLog();
+  $("log-more").onclick = () => loadLog(true);
   const EXT = { "image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/webp": "webp" };
   const SITE_URL = "https://phuakphi.site"; // รูปโปรไฟล์ช่องต้องเป็นลิงก์ https เต็ม
   const GALLERY_NAMES = { "fanart.json": "แฟนอาร์ตโจ้", "fanart-earth.json": "แฟนอาร์ตเอิร์ธ" };
@@ -409,7 +455,7 @@
           el("button", { className: "mc red", type: "button", textContent: "❌ ไม่ผ่าน", onclick: async () => {
             if (!confirm(`ไม่อนุมัติรูปของ ${u.artist}? รูปจะถูกลบทิ้ง (กู้คืนไม่ได้)`)) return;
             btns.forEach(b => b.disabled = true);
-            try { await api("DELETE", "/uploads/" + u.id); done("ลบรูปออกจากคิวแล้ว"); }
+            try { await api("DELETE", "/uploads/" + u.id + "?r=reject"); done("ลบรูปออกจากคิวแล้ว"); }
             catch (err) { $("pending-error").textContent = "ลบไม่สำเร็จ: " + err.message; btns.forEach(b => b.disabled = false); }
           } }),
         ];
@@ -465,7 +511,7 @@
           el("button", { className: "mc red", type: "button", textContent: "❌ ไม่ผ่าน", onclick: async () => {
             if (!confirm(`ไม่อนุมัติช่อง ${d.name}? ใบสมัครจะถูกลบ (กู้คืนไม่ได้)`)) return;
             btns.forEach(b => b.disabled = true);
-            try { await api("DELETE", "/applications/" + a.id); done("ลบใบสมัครแล้ว"); }
+            try { await api("DELETE", "/applications/" + a.id + "?r=reject"); done("ลบใบสมัครแล้ว"); }
             catch (err) { $("apps-error").textContent = "ลบไม่สำเร็จ: " + err.message; btns.forEach(b => b.disabled = false); }
           } }),
         ];
@@ -558,7 +604,7 @@
           el("button", { className: "mc red", type: "button", textContent: "❌ ไม่ผ่าน", onclick: async () => {
             if (!confirm(`ไม่อนุมัติร้าน ${a.data.name}? คำขอจะถูกลบ (กู้คืนไม่ได้)`)) return;
             btns.forEach(b => b.disabled = true);
-            try { await api("DELETE", "/shop-requests/" + a.id); done("ลบคำขอแล้ว"); }
+            try { await api("DELETE", "/shop-requests/" + a.id + "?r=reject"); done("ลบคำขอแล้ว"); }
             catch (err) { $("shops-error").textContent = "ลบไม่สำเร็จ: " + err.message; btns.forEach(b => b.disabled = false); }
           } }),
         ];
