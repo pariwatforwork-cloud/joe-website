@@ -499,7 +499,14 @@ body.day .welcome > p { color:#1d3557; text-shadow:none; }
   background:#e0335a; border:2px solid #111; font-family:"Kanit",system-ui,sans-serif; }
 .hotbar.sub button { flex-basis:120px; padding:6px 8px; }
 .hotbar.sub button span { font-size:1.2rem; }
+/* กดแท็บให้ลื่น: ขยับเฉพาะ transform/opacity (การ์ดจอทำให้ เลยได้ 60fps) */
+.hotbar button { transition:transform .12s ease-out, background-color .15s; }
+.hotbar button span { transition:transform .2s cubic-bezier(.3,1.4,.6,1); }
+.hotbar button:hover span { transform:translateY(-3px) scale(1.12); }
+.hotbar button:active { transform:translateY(3px); transition-duration:.05s; }
 .panel { display:grid; gap:14px; align-content:start; }
+.panel:not([hidden]) { animation:place .25s cubic-bezier(.2,.8,.3,1) both; }
+@media (prefers-reduced-motion: reduce) { .hotbar button, .hotbar button span, .panel:not([hidden]) { transition:none; animation:none; } .hotbar button:hover span { transform:none; } }
 .panel[hidden] { display:none; }
 /* การ์ดรูปในหลังบ้าน */
 .gui .gallery figure { background:#8b8b8b; padding:10px; border:3px solid; border-color:#555 #fff #fff #555; display:grid; gap:6px; align-content:start; }
@@ -510,6 +517,7 @@ body.day .welcome > p { color:#1d3557; text-shadow:none; }
 /* ฟอร์มช่องยูทูปแต่ละช่อง = การ์ดเทาเข้มในหน้าต่าง */
 .panel .channel { background:#b3b3b3; border:3px solid; border-color:#555 #fff #fff #555; outline:none; box-shadow:none; padding:14px; margin:0 0 12px; }
 .panel .channel h2 { color:#2b2b2b; }
+.panel .channel { content-visibility:auto; contain-intrinsic-size:auto 1300px; } /* ฟอร์มช่องที่อยู่นอกจอยังไม่ต้องวาด แท็บเปิดไวขึ้น */
 .admin .form label { color:#373737; }
 /* แถบดาวน์โหลด data.js ติดขอบล่างจอ */
 .savebar { position:sticky; bottom:12px; z-index:5; display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:flex-end; padding:12px 16px; }
