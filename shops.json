@@ -1,5 +1,34 @@
 [
   {
+    "id": "5e00e371-8691-4dc2-b6af-22a1186feb0e",
+    "src": "shops/5e00e371-0.webp",
+    "images": [
+      "shops/5e00e371-0.webp",
+      "shops/5e00e371-1.webp",
+      "shops/5e00e371-2.webp",
+      "shops/5e00e371-3.webp",
+      "shops/5e00e371-4.webp"
+    ],
+    "name": "˚₊‧꒰ა Luk Mai Wai Shop ໒꒱ ‧₊˚",
+    "desc": "# ˚₊‧꒰ა Luk Mai Wai Shop ໒꒱ ‧₊˚\r\n\r\nกำลังมองหาร้านที่รวมความหลากหลายอยู่หรือเปล่า? มาที่นี่เลยสิ มา**ลุกไม่ไหว**ไปด้วยกัน(⁠｡⁠•̀⁠ᴗ⁠-⁠)⁠✧\r\n\r\n˚⋆𐙚｡ร้านเรามี𖦹.ᡣ𐭩˚\r\n* *Market for everyone* \r\n* *SKIN Minecraft* \r\n* *Figura & Model*\r\n* *CMS.ART* \r\n* *MODEL 3D-Blender* \r\n* *BOT Discord* \r\n* *Etc.*\r\n\r\nแล้วแวะมาชมกันได้นะเหล่าลูกแกะ\r\n(⁠人⁠*⁠´⁠∀⁠｀⁠)⁠｡⁠*ﾟ⁠+♡",
+    "links": [
+      {
+        "label": "ไปที่ร้าน",
+        "url": "https://discord.gg/8wHGJWK4MF"
+      }
+    ],
+    "owner": {
+      "name": "สิกีบีดี้ ชอบเลข 67",
+      "avatar": "https://cdn.discordapp.com/avatars/1387041255179157534/a_62916e05be2d5ef541b81933bb040788.png?size=64"
+    },
+    "cats": [
+      "skin",
+      "art",
+      "other"
+    ],
+    "added": "2026-12-05T17:42:20.634Z"
+  },
+  {
     "id": "5f7e91bd-1873-4abc-920a-d02bf31ad6e9",
     "src": "shops/5f7e91bd-0.jpg",
     "images": [
