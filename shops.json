@@ -1,5 +1,33 @@
 [
   {
+    "id": "d88a5885-e0c7-4279-a260-6252c60fd7fd",
+    "src": "shops/d88a5885-0.webp",
+    "images": [
+      "shops/d88a5885-0.webp"
+    ],
+    "name": "https://discord.com/invite/bS4zwtNJAu",
+    "desc": "“Every star has a story waiting to be told.”\r\nโลกที่ภายนอกดูเหมือนชีวิตนักเรียนธรรมดา แต่เบื้องหลังกลับเต็มไปด้วยความลับ พลังเวทมนตร์ และสิ่งผิดปกติจากอีกมิติหนึ่ง\r\nคุณจะได้เข้ามาใช้ชีวิตในโรงเรียน ทำความรู้จักเพื่อนใหม่ เข้าร่วมกิจกรรมต่าง ๆ และออกปฏิบัติภารกิจที่อาจเปลี่ยนแปลงโลกใบนี้ไปตลอดกาล",
+    "links": [
+      {
+        "label": "Discord",
+        "url": "https://discord.com/invite/bS4zwtNJAu"
+      },
+      {
+        "label": "Tiktok",
+        "url": "https://www.tiktok.com/@starlith_p"
+      }
+    ],
+    "owner": {
+      "name": "Waaaa",
+      "avatar": "https://cdn.discordapp.com/avatars/879617147557543948/7d985d6ed50735514384624a86178b7f.png?size=64"
+    },
+    "kind": "project",
+    "cats": [
+      "java"
+    ],
+    "added": "2026-12-05T22:59:13.013Z"
+  },
+  {
     "id": "6b0d2dd8-54fc-45f6-b521-5df8fe51c6b1",
     "src": "shops/8ae4229d-0.webp",
     "images": [
