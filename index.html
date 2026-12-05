@@ -11,9 +11,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <!-- Pixelify Sans = ตัวอังกฤษแบบพิกเซล, Kanit = ภาษาไทย (ฟอนต์พิกเซลไม่มีตัวไทย) -->
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Kanit:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261205j">
-<script src="data.js?v=20261205j"></script>
-<script src="site.js?v=20261205j"></script>
+<link rel="stylesheet" href="style.css?v=20261205k">
+<script src="data.js?v=20261205k"></script>
+<script src="site.js?v=20261205k"></script>
 </head>
 <body>
 <!-- สปอนเซอร์: โลโก้จาก sponsors.json (หลังบ้านอัปเอง) ลอยไปมาเป็นพื้นหลังทั้งเว็บ -->
@@ -354,19 +354,64 @@
   $("theme").onclick = () => setTheme(!document.body.classList.contains("day"));
   try { setTheme(localStorage.getItem("theme") === "day"); } catch {}
 
-  // คลิกปุ่ม/ลิงก์: เสียง "ป๊อก" 8-bit + เศษบล็อกกระเด็น (สร้างเสียงเองด้วย WebAudio ไม่ต้องมีไฟล์เสียง)
+  // คลิกปุ่ม/ลิงก์: เสียง "คลิก" แบบปุ่มเมนูมายคราฟ + เศษบล็อกกระเด็น (สร้างเสียงเองด้วย WebAudio ไม่ต้องมีไฟล์เสียง)
   let audio;
+  const tone = (type, f0, f1, at, len, vol) => {
+    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + at;
+    o.type = type;
+    o.frequency.setValueAtTime(f0, t);
+    o.frequency.exponentialRampToValueAtTime(f1, t + len);
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + len);
+    o.connect(g).connect(audio.destination);
+    o.start(t); o.stop(t + len);
+  };
   const pop = () => {
     audio ??= new AudioContext();
-    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
-    o.type = "square";
-    o.frequency.setValueAtTime(520, t);
-    o.frequency.exponentialRampToValueAtTime(180, t + 0.09);
-    g.gain.setValueAtTime(0.08, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
-    o.connect(g).connect(audio.destination);
-    o.start(t); o.stop(t + 0.12);
+    // เสียงคลิกมายคราฟ = เสียงซ่าสั้น ๆ ผ่านฟิลเตอร์ (ตัว "แก๊ก") + เสียงทุ้มสั้น ๆ (ตัว "ตึก")
+    const len = 0.045, buf = audio.createBuffer(1, Math.ceil(audio.sampleRate * len), audio.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 3;
+    const src = audio.createBufferSource(), bp = audio.createBiquadFilter(), g = audio.createGain();
+    bp.type = "bandpass"; bp.frequency.value = 2200; bp.Q.value = 0.9; g.gain.value = 0.5;
+    src.buffer = buf; src.connect(bp).connect(g).connect(audio.destination); src.start();
+    tone("triangle", 700, 260, 0, 0.05, 0.12);
   };
+  // ความสำเร็จ (Achievement Get!) เด้งมุมจอครั้งแรกที่ทำสิ่งนั้น จำไว้ในเบราว์เซอร์ ได้แล้วไม่เด้งซ้ำ
+  const ACH = {
+    welcome: ["🏡", "ยินดีต้อนรับ!", "เข้าเว็บ PhuakPhi ครั้งแรก"],
+    channel: ["📺", "นักสำรวจ", "เข้าดูช่องยูทูปครั้งแรก"],
+    heart: ["❤️", "แฟนตัวจริง", "กดหัวใจให้แฟนอาร์ตครั้งแรก"],
+    art10: ["🖼️", "นักสะสมภาพ", "ดูแฟนอาร์ตครบ 10 รูป"],
+    shop: ["🛒", "ไปตลาดกัน", "เปิดหน้าร้านค้าครั้งแรก"],
+  };
+  const achGot = (() => { try { return new Set(JSON.parse(localStorage.getItem("ach") ?? "[]")); } catch { return new Set(); } })();
+  const achQueue = [];
+  const achieve = key => {
+    if (!ACH[key] || achGot.has(key)) return;
+    achGot.add(key);
+    try { localStorage.setItem("ach", JSON.stringify([...achGot])); } catch {}
+    achQueue.push(key);
+    if (achQueue.length === 1) achShow();
+  };
+  const achShow = () => {
+    const [icon, title, desc] = ACH[achQueue[0]];
+    const box = el("div", { className: "ach", role: "status" },
+      el("span", { className: "ach-icon", textContent: icon }),
+      el("div", {}, el("b", { textContent: "ได้รับความสำเร็จ!" }), el("span", { textContent: title }), el("small", { textContent: desc })));
+    document.body.append(box);
+    try { audio ??= new AudioContext(); [523, 659, 784, 1047].forEach((f, i) => tone("square", f, f, i * 0.09, 0.16, 0.05)); } catch {}
+    setTimeout(() => {
+      box.classList.add("out");
+      setTimeout(() => { box.remove(); achQueue.shift(); if (achQueue.length) achShow(); }, 400);
+    }, 4000);
+  };
+  const achRoute = () => {
+    const slug = decodeURIComponent(location.hash.slice(1));
+    if (slug === "shops") achieve("shop");
+    else if (slug && document.querySelector(`#catalog-grid a[href="#${CSS.escape(slug)}"]`)) achieve("channel"); // หน้าแกลเลอรีแฟนอาร์ตไม่นับ
+  };
+  addEventListener("hashchange", achRoute);
+  setTimeout(() => { achieve("welcome"); achRoute(); }, 1200); // รอหน้าเว็บโหลดช่องเสร็จก่อน
   const colors = ["#5d9e34", "#3f7a1f", "#7a5232", "#5b3b22", "#7d7d7d"];
   const burst = (x, y) => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -494,7 +539,7 @@
       on ? likes.mine.add(src) : likes.mine.delete(src); // เปลี่ยนบนจอทันที ไม่ต้องรอเน็ต
       likes.counts[src] = Math.max(0, before + (on ? 1 : -1));
       paintHeart(src);
-      if (on) for (const b of hearts.get(src) ?? []) pop(b);
+      if (on) { for (const b of hearts.get(src) ?? []) pop(b); achieve("heart"); }
       try {
         const r = await fetch(API + "/like", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ src, voter: me, on }) });
         if (!r.ok) throw new Error(r.status);
@@ -522,7 +567,13 @@
         $("views").hidden = false;
       }).catch(() => {});
 
+    const seenArt = (() => { try { return new Set(JSON.parse(localStorage.getItem("seenArt") ?? "[]")); } catch { return new Set(); } })();
     const openViewer = f => {
+      if (!achGot.has("art10")) { // นับรูปที่ไม่ซ้ำกัน ครบ 10 = ได้ความสำเร็จ (ได้แล้วเลิกนับ)
+        seenArt.add(f.src);
+        try { localStorage.setItem("seenArt", JSON.stringify([...seenArt])); } catch {}
+        if (seenArt.size >= 10) { achieve("art10"); try { localStorage.removeItem("seenArt"); } catch {} }
+      }
       const cap = f.artist ? "วาดโดย " + f.artist : "";
       $("viewer-img").src = f.src; $("viewer-img").alt = cap; $("viewer-cap").textContent = cap;
       const vh = $("viewer-heart");
