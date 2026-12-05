@@ -499,6 +499,7 @@ body.day .welcome > p { color:#1d3557; text-shadow:none; }
   background:#e0335a; border:2px solid #111; font-family:"Kanit",system-ui,sans-serif; }
 .hotbar.sub button { flex-basis:120px; padding:6px 8px; }
 .hotbar.sub button span { font-size:1.2rem; }
+.block-icon { display:inline-block; vertical-align:-2px; width:1em; height:1em; background:url(textures/grass-side.svg) 0 0/100%; border:2px solid #111; image-rendering:pixelated; }
 /* กดแท็บให้ลื่น: ขยับเฉพาะ transform/opacity (การ์ดจอทำให้ เลยได้ 60fps) */
 .hotbar button { transition:transform .12s ease-out, background-color .15s; }
 .hotbar button span { transition:transform .2s cubic-bezier(.3,1.4,.6,1); }
