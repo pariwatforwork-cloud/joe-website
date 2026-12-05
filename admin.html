@@ -11,9 +11,9 @@
 <title>หลังบ้าน</title>
 <link rel="icon" type="image/svg+xml" href="/textures/grass-side.svg">
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Kanit:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261206d">
+<link rel="stylesheet" href="style.css?v=20261206e">
 <script src="data.js?v=20261206b"></script>
-<script src="site.js?v=20261206c"></script>
+<script src="site.js?v=20261206e"></script>
 </head>
 <body>
 <nav><a href="./" target="_blank" rel="noopener">👀 ดูหน้าเว็บ</a></nav>
@@ -49,7 +49,7 @@
       <button type="button" role="tab" data-tab="music"><span>🎵</span>เพลง</button>
       <button type="button" role="tab" data-tab="sponsors"><span>🤝</span>สปอนเซอร์</button>
       <button type="button" role="tab" data-tab="settings"><span>⚙️</span>ตั้งค่าเว็บ</button>
-      <button type="button" role="tab" data-tab="channels"><span>📺</span>ช่องยูทูป</button>
+      <button type="button" role="tab" data-tab="channels"><span>📺</span>ครีเอเตอร์</button>
       <button type="button" role="tab" data-tab="log"><span>📜</span>ประวัติ</button>
     </div>
 
@@ -57,7 +57,7 @@
       <!-- หมวดย่อยของรอตรวจ: ดูทีละหมวด ตัวเลขแดง = จำนวนที่รออยู่ -->
       <div class="hotbar sub" role="tablist" aria-label="หมวดรอตรวจ">
         <button type="button" role="tab" data-sub="up"><span>🖼️</span>แฟนอาร์ต<b class="badge" id="sub-up" hidden></b></button>
-        <button type="button" role="tab" data-sub="ap"><span>📺</span>ช่องยูทูป<b class="badge" id="sub-ap" hidden></b></button>
+        <button type="button" role="tab" data-sub="ap"><span>📺</span>ครีเอเตอร์<b class="badge" id="sub-ap" hidden></b></button>
         <button type="button" role="tab" data-sub="sh"><span>📢</span>ร้านที่ส่งมา<b class="badge" id="sub-sh" hidden></b></button>
         <button type="button" role="tab" data-sub="pj"><span>🚀</span>โปรเจคที่ส่งมา<b class="badge" id="sub-pj" hidden></b></button>
         <button type="button" role="tab" data-sub="live"><span>🛒</span>ร้านบนเว็บ</button>
@@ -78,8 +78,8 @@
         <div class="gallery" id="pending"></div>
       </div>
       <div class="panel" data-subpanel="ap" hidden>
-        <h2>📺 ช่องยูทูปที่สมัครเข้ามา</h2>
-        <p class="hint">คนกดปุ่ม ➕ เพิ่มช่องยูทูป ที่หน้าแรก กด ✅ อนุมัติ = เพิ่มช่องลงเว็บและบันทึกให้ทันที (แก้รายละเอียดต่อได้ในแท็บ 📺 ช่องยูทูป)</p>
+        <h2>📺 ช่องที่สมัครเข้ามา (YouTube / TikTok)</h2>
+        <p class="hint">คนกดปุ่ม เพิ่มช่องของคุณ ที่หน้าแรก กด ✅ อนุมัติ = เพิ่มช่องลงเว็บและบันทึกให้ทันที (แก้รายละเอียดต่อได้ในแท็บ 📺 ครีเอเตอร์)</p>
         <p class="status" id="apps-now"></p>
         <p class="error" id="apps-error" role="alert"></p>
         <div class="apps" id="apps"></div>
@@ -145,7 +145,7 @@
 
     <section class="gui panel form" data-panel="settings" role="tabpanel" hidden>
       <h2>⚙️ ตั้งค่าเว็บ</h2>
-      <p class="hint">แท็บนี้กับแท็บ 📺 ช่องยูทูป: แก้เสร็จกด <b>💾 บันทึก</b> ด้านล่าง เว็บอัปเดตเองภายใน ~1 นาที</p>
+      <p class="hint">แท็บนี้กับแท็บ 📺 ครีเอเตอร์: แก้เสร็จกด <b>💾 บันทึก</b> ด้านล่าง เว็บอัปเดตเองภายใน ~1 นาที</p>
       <label>📢 ประกาศ (แถบบนสุดของเว็บ) <small>เว้นว่าง = ไม่แสดง เช่น "ไลฟ์คืนนี้ 2 ทุ่ม!"</small>
         <input id="announcement" maxlength="300"></label>
       <label>หัวข้อหน้าแรก <input id="welcomeTitle" maxlength="80"></label>
@@ -161,7 +161,7 @@
     </section>
 
     <section class="gui panel form" data-panel="channels" role="tabpanel" hidden>
-      <div class="row"><h2>📺 ช่องยูทูป</h2><button class="mc" type="button" id="add" style="margin-left:auto">➕ เพิ่มช่อง</button></div>
+      <div class="row"><h2>📺 ครีเอเตอร์ (YouTube / TikTok)</h2><button class="mc" type="button" id="add" style="margin-left:auto">➕ เพิ่มช่อง</button></div>
       <div id="channels"></div>
     </section>
 
@@ -240,7 +240,7 @@
   const videoId = s => s.match(/(?:v=|youtu\.be\/|shorts\/|live\/|embed\/)([\w-]{11})/)?.[1] ?? s;
   const listId = s => s.match(/[?&]list=([\w-]+)/)?.[1] ?? s;
   const channelId = s => s.match(/channel\/(UC[\w-]{22})/)?.[1] ?? s;
-  const handle = s => { s = s.match(/youtube\.com\/(@[\w.\-]+)/)?.[1] ?? s; return s && !s.startsWith("@") ? "@" + s : s; };
+  const handle = s => { s = s.match(/(?:youtube|tiktok)\.com\/(@[\w.\-]+)/)?.[1] ?? s; return s && !s.startsWith("@") ? "@" + s : s; };
   const lines = s => s.split("\n").map(l => l.trim()).filter(Boolean);
   const parts = l => l.split("|").map(p => p.trim());
   // "ชื่อ | ลิงก์": ตัดที่ | ตัวสุดท้าย เพราะชื่อเพลย์ลิสต์/ลิงก์มี | ได้ (เช่น "DeathLine | Lù Fēi") แต่ลิงก์/ID ไม่มี
@@ -283,8 +283,10 @@
         el("button", { className: "mc red", type: "button", textContent: "🗑️ ลบช่องนี้", style: "margin-left:auto",
           onclick: () => confirm("ลบช่องนี้ออกจากเว็บ? (ยังไม่หายจริงจนกว่าจะกดบันทึก)") && box.remove() })),
       field("ชื่อช่อง *", "name", c.name),
-      field("Handle *", "handle", c.handle, "เช่น @PEarthZz หรือวางลิงก์ช่อง youtube.com/@..."),
-      field("Channel ID *", "id", c.id, "ขึ้นต้นด้วย UC... ดูได้ที่ youtube.com/account_advanced"),
+      el("label", {}, "แพลตฟอร์ม *", el("select", { name: "platform" },
+        ...Object.entries(PLATFORMS).map(([v, p]) => el("option", { value: v, textContent: p.name, selected: v === (c.platform ?? "youtube") })))),
+      field("Handle *", "handle", c.handle, "เช่น @PEarthZz หรือวางลิงก์ช่อง youtube.com/@... / tiktok.com/@..."),
+      field("Channel ID (YouTube เท่านั้น)", "id", c.id, "ขึ้นต้นด้วย UC... ดูได้ที่ youtube.com/account_advanced · ช่อง TikTok เว้นว่าง"),
       field("ลิงก์รูปโปรไฟล์", "avatar", c.avatar, "ต้องขึ้นต้นด้วย https://"),
       field("คำอธิบายสั้น", "tagline", c.tagline),
       field("อีเมลติดต่องาน", "contact", c.contact, "เว้นว่าง = ไม่แสดง"),
@@ -311,7 +313,7 @@
   const readChannel = box => {
     const v = n => box.querySelector(`[name="${n}"]`).value.trim();
     return {
-      name: v("name"), handle: handle(v("handle")), id: channelId(v("id")), avatar: v("avatar"),
+      name: v("name"), platform: v("platform"), handle: handle(v("handle")), id: v("platform") === "tiktok" ? "" : channelId(v("id")), avatar: v("avatar"),
       tagline: v("tagline"), contact: v("contact"), about: v("about"),
       featured: [], // เลิกใช้คลิปปักหมุดแล้ว (หน้าเว็บไม่มีส่วนคลิปแนะนำ)
       playlists: lines(v("playlists")).map(l => { const [title, id] = nameAndLink(l); return { title, id: listId(id) }; }),
@@ -330,7 +332,8 @@
       const n = c.name || `ช่องที่ ${i + 1}`;
       if (!c.name) out.push(`${n}: ยังไม่ได้ใส่ชื่อช่อง`);
       if (!RX.handle.test(c.handle)) out.push(`${n}: Handle ไม่ถูกต้อง`);
-      if (!RX.channel.test(c.id)) out.push(`${n}: Channel ID ต้องขึ้นต้นด้วย UC และยาว 24 ตัว`);
+      if (c.platform !== "tiktok" && !RX.channel.test(c.id)) out.push(`${n}: Channel ID ต้องขึ้นต้นด้วย UC และยาว 24 ตัว`);
+      if (c.platform === "tiktok" && !c.avatar) out.push(`${n}: ช่อง TikTok ต้องใส่ลิงก์รูปโปรไฟล์`);
       if (c.avatar && !/^https:\/\//i.test(c.avatar)) out.push(`${n}: ลิงก์รูปต้องขึ้นต้นด้วย https://`);
       c.featured.filter(v => !RX.video.test(v)).forEach(v => out.push(`${n}: ลิงก์คลิปไม่ถูกต้อง "${v}"`));
       c.playlists.filter(p => !RX.list.test(p.id)).forEach(p => out.push(`${n}: เพลย์ลิสต์ "${p.title}" ลิงก์ไม่ถูกต้อง`));
@@ -595,8 +598,9 @@
         const card = el("article", { className: "gui app-card" },
           el("div", { className: "row" }, img, el("div", {},
             el("strong", { textContent: d.name }), el("br"),
-            el("a", { href: "https://www.youtube.com/" + d.handle, target: "_blank", rel: "noopener", textContent: d.handle + " ↗" }),
-            el("small", { textContent: " · YouTube: " + d.ytName }))),
+            el("img", { className: "plat-logo", src: "icons/" + (d.platform ?? "youtube") + ".svg", alt: "" }),
+            el("a", { href: PLATFORMS[d.platform ?? "youtube"].url(d.handle), target: "_blank", rel: "noopener", textContent: d.handle + " ↗" }),
+            el("small", { textContent: ` · ${PLATFORMS[d.platform ?? "youtube"].name}: ` + d.ytName }))),
           d.tagline ? el("p", { textContent: d.tagline }) : "",
           d.links.length ? el("p", {}, "🔗 ", ...d.links.flatMap((l, i) => [i ? " · " : "", el("a", { href: l.url, target: "_blank", rel: "noopener", textContent: l.label })])) : "",
           d.playlists.length ? el("p", { textContent: "🎬 เพลย์ลิสต์: " + d.playlists.map(p => p.title).join(", ") }) : "",
@@ -615,7 +619,8 @@
                 if (!(await gh("GET", path))) await gh("PUT", path, { message: "รูปโปรไฟล์ช่อง " + d.handle, content: custom.data });
                 avatar = SITE_URL + "/" + path;
               }
-              channelForm({ name: d.name, handle: d.handle, id: d.id, avatar, tagline: d.tagline, links: d.links, playlists: d.playlists });
+              if (!avatar && d.platform === "tiktok") throw new Error("ช่อง TikTok นี้ไม่มีรูปโปรไฟล์");
+              channelForm({ name: d.name, platform: d.platform ?? "youtube", handle: d.handle, id: d.id, avatar, tagline: d.tagline, links: d.links, playlists: d.playlists });
               if (!(await saveSite("หลังบ้าน: เพิ่มช่อง " + d.handle + " (สมัครผ่านเว็บ)"))) {
                 $("channels").lastElementChild.remove(); // บันทึกไม่ผ่าน = เอาฟอร์มที่เพิ่งเพิ่มออก
                 throw new Error([...$("save-error").childNodes].map(n => n.textContent).join(" ") || "บันทึกไม่สำเร็จ");

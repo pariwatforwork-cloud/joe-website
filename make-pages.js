@@ -18,12 +18,12 @@ const img = (u) => (/^https:\/\/\S+$/.test(u ?? "") ? u : "");
 
 const site = data.welcomeTitle || "PhuakPhi Project";
 const channels = (data.channels ?? []).filter((c) => /^@[\w.\-]{3,30}$/.test(c.handle ?? ""));
-const avatarOf = (c) => img(avatars[c.handle.slice(1)]) || img(c.avatar);
+const avatarOf = (c) => (c.platform !== "tiktok" && img(avatars[c.handle.slice(1)])) || img(c.avatar); // avatars.json = รูปจาก YouTube
 const cover = channels[0] ? avatarOf(channels[0]) : "";
 
 const pages = [
-  ...channels.map((c) => ({ slug: c.handle.slice(1), title: `${c.name} · ${site}`, desc: clip(c.tagline || `ช่อง YouTube ของ ${c.name} คลิปไลฟ์ แฟนอาร์ต และลิงก์ติดตาม`, 200), image: avatarOf(c), type: "profile" })),
-  { slug: "channels", title: `ช่องยูทูป · ${site}`, desc: `รวมช่อง YouTube ${channels.length} ช่องในคอมมูนิตี้ ${site}` },
+  ...channels.map((c) => ({ slug: c.handle.slice(1), title: `${c.name} · ${site}`, desc: clip(c.tagline || `ช่อง ${c.platform === "tiktok" ? "TikTok" : "YouTube"} ของ ${c.name} คลิป แฟนอาร์ต และลิงก์ติดตาม`, 200), image: avatarOf(c), type: "profile" })),
+  { slug: "channels", title: `ครีเอเตอร์ · ${site}`, desc: `รวมช่อง YouTube และ TikTok ${channels.length} ช่องในคอมมูนิตี้ ${site}` },
   { slug: "fanarts", title: `แฟนอาร์ต · ${site}`, desc: "แกลเลอรีแฟนอาร์ตจากคนในคอมมู กดหัวใจให้รูปที่ชอบได้" },
   { slug: "fanart", title: `แฟนอาร์ตโจ้ · ${site}`, desc: "แกลเลอรีแฟนอาร์ต P'JOE ツ กดหัวใจให้รูปที่ชอบได้" },
   { slug: "fanart-earth", title: `แฟนอาร์ตเอิร์ธ · ${site}`, desc: "แกลเลอรีแฟนอาร์ต P'EarthZz กดหัวใจให้รูปที่ชอบได้" },
@@ -82,7 +82,7 @@ for (const d of fs.readdirSync(ROOT, { withFileTypes: true })) {
 // หน้าแรก: เขียนป้าย og: ลงระหว่าง <!-- og --> ... <!-- /og --> ใน index.html (รูป = รูปช่องแรก ตามรูปล่าสุดจาก YouTube)
 const idx = path.join(ROOT, "index.html");
 const home = fs.readFileSync(idx, "utf8");
-const homeDesc = clip(`${data.welcomeText || ""} · ช่อง YouTube แฟนอาร์ต ร้านค้า และโปรเจคของคนในคอมมู`, 200);
+const homeDesc = clip(`${data.welcomeText || ""} · ช่อง YouTube/TikTok แฟนอาร์ต ร้านค้า และโปรเจคของคนในคอมมู`, 200);
 const og = `<!-- og -->
 <meta name="description" content="${esc(homeDesc)}">
 <meta property="og:site_name" content="${esc(site)}">

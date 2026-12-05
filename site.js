@@ -42,7 +42,8 @@ window.cleanSite = raw => {
       .map(c => ({
         name: str(c?.name, 60),
         tagline: str(c?.tagline, 300),
-        id: RX.channel.test(c?.id) ? c.id : "",
+        platform: c?.platform === "tiktok" ? "tiktok" : "youtube", // ไม่ระบุ = YouTube (ช่องเก่าทั้งหมด)
+        id: c?.platform !== "tiktok" && RX.channel.test(c?.id) ? c.id : "", // Channel ID มีแค่ YouTube
         handle: RX.handle.test(c?.handle) ? c.handle : "",
         avatar: /^https:\/\//i.test(str(c?.avatar)) ? str(c.avatar) : "",
         contact: str(c?.contact, 120),
@@ -52,8 +53,13 @@ window.cleanSite = raw => {
         links: arr(c?.links).map(l => ({ label: str(l?.label, 40), url: safeUrl(l?.url) })).filter(l => l.label && l.url),
         schedule: arr(c?.schedule).map(s => ({ day: str(s?.day, 30), time: str(s?.time, 30), what: str(s?.what, 100) })).filter(s => s.day || s.what),
       }))
-      .filter(c => c.name && c.id && c.handle),
+      .filter(c => c.name && c.handle && (c.id || c.platform === "tiktok")),
   };
+};
+// แพลตฟอร์มของช่อง: ชื่อ + ไอคอน (icons/*.svg) + ลิงก์หน้าช่อง
+window.PLATFORMS = {
+  youtube: { name: "YouTube", url: h => "https://www.youtube.com/" + h },
+  tiktok: { name: "TikTok", url: h => "https://www.tiktok.com/" + h },
 };
 
 // รหัสหลังบ้าน: เก็บแค่ค่าแฮช (PBKDF2) ไม่เก็บรหัสจริง ใช้ได้ทั้งในเบราว์เซอร์และ Node

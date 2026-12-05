@@ -4,17 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- กันแฮก: เว็บโหลดสคริปต์/ส่งข้อมูลได้เฉพาะที่ที่อนุญาตไว้ตรงนี้ (เพิ่มบริการใหม่ต้องมาเพิ่มที่นี่ด้วย) -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https: data: blob:; media-src 'self' blob:; connect-src 'self' https://phuakphi-api.phuakphi.workers.dev https://www.youtube.com https://api.github.com http://127.0.0.1:8790; frame-src https://www.youtube-nocookie.com https://www.youtube.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https: data: blob:; media-src 'self' blob:; connect-src 'self' https://phuakphi-api.phuakphi.workers.dev https://www.youtube.com https://api.github.com http://127.0.0.1:8790; frame-src https://www.youtube-nocookie.com https://www.youtube.com https://www.tiktok.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <!-- YouTube embed ต้องได้รับ referrer ไม่งั้นขึ้น Error 153 -->
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>PhuakPhi Project</title>
 <!-- ป้ายพรีวิวลิงก์ (Discord/Facebook) make-pages.js เขียนส่วนนี้ให้ ไม่ต้องแก้เอง -->
 <!-- og -->
-<meta name="description" content="รวมคลิปไลฟ์ และ คอมมูนิตี้ · ช่อง YouTube แฟนอาร์ต ร้านค้า และโปรเจคของคนในคอมมู">
+<meta name="description" content="รวมคลิปไลฟ์ และ คอมมูนิตี้ · ช่อง YouTube/TikTok แฟนอาร์ต ร้านค้า และโปรเจคของคนในคอมมู">
 <meta property="og:site_name" content="PhuakPhi Project">
 <meta property="og:type" content="website">
 <meta property="og:title" content="PhuakPhi Project">
-<meta property="og:description" content="รวมคลิปไลฟ์ และ คอมมูนิตี้ · ช่อง YouTube แฟนอาร์ต ร้านค้า และโปรเจคของคนในคอมมู">
+<meta property="og:description" content="รวมคลิปไลฟ์ และ คอมมูนิตี้ · ช่อง YouTube/TikTok แฟนอาร์ต ร้านค้า และโปรเจคของคนในคอมมู">
 <meta property="og:url" content="https://phuakphi.site/">
 <meta property="og:image" content="https://yt3.googleusercontent.com/9lDZFmQQgQtA1_LKUlc1VrF93xQXeWXhWtggeU3KYciHqXQE71mTUPKetnxxkGmXW8WbRAwB=s900-c-k-c0x00ffffff-no-rj">
 <meta name="twitter:card" content="summary">
@@ -24,9 +24,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <!-- Pixelify Sans = ตัวอังกฤษแบบพิกเซล, Kanit = ภาษาไทย (ฟอนต์พิกเซลไม่มีตัวไทย) -->
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Kanit:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261206d">
+<link rel="stylesheet" href="style.css?v=20261206e">
 <script src="data.js?v=20261206b"></script>
-<script src="site.js?v=20261206c"></script>
+<script src="site.js?v=20261206e"></script>
 </head>
 <body>
 <div class="announce" id="announce" hidden></div>
@@ -38,7 +38,7 @@
   </details>
   <!-- แคตตาล็อกช่อง: กดแล้วเปิดหน้าต่างเลือกช่อง (ช่องเยอะแค่ไหนแถบเมนูก็ไม่ยาว) -->
   <details class="catalog" id="catalog">
-    <summary class="mc">📺 ช่องยูทูป ▾</summary>
+    <summary class="mc">📺 ครีเอเตอร์ ▾</summary>
     <div class="catalog-box"><strong>เลือกช่อง</strong><div class="catalog-grid" id="catalog-grid"></div></div>
   </details>
   <a href="#shops">🛒 ร้านค้า</a>
@@ -61,8 +61,8 @@
         <a class="mc" href="#fanarts">แฟนอาร์ต<small>ดูแกลเลอรี</small></a>
         <a class="mc" href="#shops">ร้านค้า<small>ดูร้านของสมาชิก</small></a>
         <a class="mc" href="#projects">โปรเจค<small>ดูโปรเจคของสมาชิก</small></a>
-        <a class="mc" href="#channels">ช่องยูทูป<small>ดูช่อง</small></a>
-        <button class="mc" type="button" id="apply-btn">เพิ่มช่องยูทูป<small>สมัครเอาช่องมาลงเว็บ</small></button>
+        <a class="mc" href="#channels">ครีเอเตอร์<small>ช่อง YouTube · TikTok</small></a>
+        <button class="mc" type="button" id="apply-btn">เพิ่มช่องของคุณ<small>YouTube หรือ TikTok</small></button>
         <button class="mc red" type="button" id="quit-btn">ออกจากเว็บ<small>ปิดหน้านี้</small></button>
       </div>
     </div>
@@ -200,16 +200,18 @@
     <form class="form" id="apply-form">
       <h2>📝 สมัครเอาช่องมาลงเว็บ</h2>
       <p class="up-who" id="ap-who"></p>
-      <label>ลิงก์ช่องยูทูป * <small>เช่น https://www.youtube.com/@ชื่อช่อง</small>
+      <label>ช่องอยู่ที่ *
+        <select id="ap-platform"><option value="youtube">▶ YouTube</option><option value="tiktok">♪ TikTok</option></select></label>
+      <label><span id="ap-handle-label">ลิงก์ช่องยูทูป *</span> <small id="ap-handle-hint">เช่น https://www.youtube.com/@ชื่อช่อง</small>
         <input id="ap-handle" required maxlength="200" placeholder="https://www.youtube.com/@..." autocomplete="url"></label>
-      <label>ชื่อช่องที่จะโชว์ <small>เว้นว่าง = ใช้ชื่อจาก YouTube</small><input id="ap-name" maxlength="60"></label>
+      <label>ชื่อช่องที่จะโชว์ <small id="ap-name-hint">เว้นว่าง = ใช้ชื่อจาก YouTube</small><input id="ap-name" maxlength="60"></label>
       <label>คำอธิบายสั้น ๆ <input id="ap-tagline" maxlength="300" placeholder="แนะนำช่องหน่อย"></label>
-      <label>รูปโปรไฟล์ <small>เว้นว่าง = ใช้รูปช่องจาก YouTube</small>
+      <label>รูปโปรไฟล์ <small id="ap-avatar-hint">เว้นว่าง = ใช้รูปช่องจาก YouTube</small>
         <input type="file" id="ap-avatar" accept="image/png,image/jpeg,image/gif,image/webp"></label>
       <img id="ap-preview" class="ap-preview" alt="ตัวอย่างรูปโปรไฟล์" hidden>
       <label>ลิงก์โซเชียล <small>บรรทัดละ 1 อัน: วางลิงก์ได้เลย หรือ ชื่อ | ลิงก์</small>
         <textarea id="ap-links" rows="3" placeholder="Discord | https://discord.gg/...&#10;TikTok | https://tiktok.com/@..."></textarea></label>
-      <label>เพลย์ลิสต์ <small>บรรทัดละ 1 อัน: ชื่อ | ลิงก์เพลย์ลิสต์</small>
+      <label id="ap-playlists-box">เพลย์ลิสต์ <small>บรรทัดละ 1 อัน: ชื่อ | ลิงก์เพลย์ลิสต์</small>
         <textarea id="ap-playlists" rows="3" placeholder="Minecraft | https://www.youtube.com/playlist?list=..."></textarea></label>
       <button class="mc" type="button" id="ap-fetch-pl">🎬 ดึงเพลย์ลิสต์จากช่องอัตโนมัติ</button>
       <label class="check"><input type="checkbox" id="ap-ok" required> ฉันเป็นเจ้าของช่อง หรือเจ้าของช่องอนุญาตแล้ว</label>
@@ -332,16 +334,19 @@
   };
 
   const renderChannel = c => {
-    const url = "https://www.youtube.com/" + c.handle;
+    const plat = PLATFORMS[c.platform], tiktok = c.platform === "tiktok";
+    const url = plat.url(c.handle);
     const slug = c.handle.slice(1);
     const rest = c.id.slice(2);
     // ติ๊กถูกสีฟ้า = ช่องที่แอดมินยืนยันแล้ว (กดปุ่มในหลังบ้าน)
     // ซ่อนไว้ก่อน แล้วโชว์เมื่อ verified.json บอกว่าช่องนี้ยืนยันแล้ว
     const tick = () => { const t = el("span", { className: "verified", title: "ช่องที่แอดมินยืนยันแล้ว", ariaLabel: "ยืนยันแล้ว", textContent: "✔", hidden: true }); t.dataset.handle = c.handle; return t; };
-    const slot = el("a", { href: "#" + slug, className: "slot", title: c.name },
-      el("img", { src: c.avatar, alt: "" }), el("span", {}, c.name, tick()));
+    // โลโก้แพลตฟอร์มหน้าชื่อช่อง (YouTube / TikTok)
+    const logo = () => el("img", { className: "plat-logo", src: "icons/" + c.platform + ".svg", alt: plat.name, title: "ช่อง " + plat.name });
+    const slot = el("a", { href: "#" + slug, className: "slot", title: c.name + " · " + plat.name },
+      el("img", { src: c.avatar, alt: "" }), el("span", {}, logo(), c.name, tick()));
     const pick = el("a", { href: "#" + slug, className: "channel" },
-      avatar(c.avatar, ""), el("strong", {}, c.name, tick()),
+      avatar(c.avatar, ""), el("strong", {}, logo(), c.name, tick()),
       el("small", { textContent: c.tagline }), el("span", { textContent: "▶ เข้าช่องนี้" }));
     $("catalog-grid").append(slot);
     $("pick").append(pick);
@@ -354,13 +359,15 @@
     const sec = el("section", { className: "channel", id: slug, hidden: true },
       el("div", { className: "head" },
         avatar(c.avatar, c.name),
-        el("div", {}, el("h1", {}, c.name, tick()), el("p", { textContent: c.tagline })),
+        el("div", {}, el("h1", {}, logo(), c.name, tick()), el("p", { textContent: c.tagline })),
         el("div", { className: "row", style: "margin-left:auto" },
           el("button", { className: "mc", type: "button", textContent: "🔗 แชร์", onclick: () => share(c) }),
-          el("a", { className: "btn", href: url + "?sub_confirmation=1", target: "_blank", rel: "noopener", textContent: "▶ Subscribe" }))),
+          tiktok ? el("a", { className: "btn", href: url, target: "_blank", rel: "noopener", textContent: "♪ Follow" })
+            : el("a", { className: "btn", href: url + "?sub_confirmation=1", target: "_blank", rel: "noopener", textContent: "▶ Subscribe" }))),
       el("h2", { textContent: "คลิปล่าสุด" }),
-      // UC... -> UU... = รายการอัปโหลดทั้งหมดของช่อง อัปเดตเองเมื่อลงคลิปใหม่
-      player("คลิปล่าสุดของ " + c.name, embed("UU" + rest), c.avatar));
+      // TikTok: กรอบโปรไฟล์ของ TikTok เอง (โชว์คลิปล่าสุดของช่อง) / YouTube: UC... -> UU... = รายการอัปโหลดทั้งหมดของช่อง
+      tiktok ? el("iframe", { className: "tt-embed", src: "https://www.tiktok.com/embed/" + c.handle, title: "คลิปล่าสุดของ " + c.name + " บน TikTok", loading: "lazy", allow: "encrypted-media; fullscreen" })
+        : player("คลิปล่าสุดของ " + c.name, embed("UU" + rest), c.avatar));
     liveEls[slug] = [slot, pick, sec.querySelector(".head")];
 
     if (c.playlists.length) sec.append(el("h2", { textContent: "เพลย์ลิสต์" }),
@@ -373,7 +380,7 @@
 
     if (c.about) sec.append(el("h2", { textContent: "เกี่ยวกับฉัน" }), el("p", { className: "about", textContent: c.about }));
 
-    const links = el("div", { className: "links" }, ...[{ label: "YouTube", url }, ...c.links].map(l => {
+    const links = el("div", { className: "links" }, ...[{ label: plat.name, url }, ...c.links.filter(l => l.url.replace(/\/+$/, "") !== url)].map(l => {
       const s = linkSite(l.url), label = !l.label || l.label === "ลิงก์" ? s.name : l.label; // ชื่อ "ลิงก์" เฉย ๆ = ใช้ชื่อเว็บแทน
       return el("a", { href: l.url, target: "_blank", rel: "noopener" }, el("img", { className: "ico", src: "icons/" + s.icon + ".svg", alt: "" }), label);
     }));
@@ -465,7 +472,7 @@
   // ความสำเร็จ (Achievement Get!) เด้งมุมจอครั้งแรกที่ทำสิ่งนั้น จำไว้ในเบราว์เซอร์ ได้แล้วไม่เด้งซ้ำ
   const ACH = {
     welcome: ["🏡", "ยินดีต้อนรับ!", "เข้าเว็บ PhuakPhi ครั้งแรก"],
-    channel: ["📺", "นักสำรวจ", "เข้าดูช่องยูทูปครั้งแรก"],
+    channel: ["📺", "นักสำรวจ", "เข้าดูช่องครีเอเตอร์ครั้งแรก"],
     heart: ["❤️", "แฟนตัวจริง", "กดหัวใจให้แฟนอาร์ตครั้งแรก"],
     art10: ["🖼️", "นักสะสมภาพ", "ดูแฟนอาร์ตครบ 10 รูป"],
     shop: ["🛒", "ไปตลาดกัน", "เปิดหน้าร้านค้าครั้งแรก"],
@@ -752,7 +759,7 @@
     // รูปโปรไฟล์ช่อง: บอท Frost อ่านจาก YouTube แล้วเขียน avatars.json = { "ส่วนหลัง @": "ลิงก์รูป" } (เช็กทุก 6 ชม.)
     // ช่องเปลี่ยนรูปเมื่อไร = แทนรูปเดิมทุกที่บนหน้า (ปกแกลเลอรีแฟนอาร์ต เมนู หน้าช่อง) รับเฉพาะลิงก์รูปของ YouTube
     fetch("avatars.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : {}).catch(() => ({})).then(av => {
-      for (const c of site.channels) {
+      for (const c of site.channels.filter(c => c.platform === "youtube")) { // รูปจาก YouTube ใช้กับช่อง YouTube เท่านั้น
         const url = av?.[c.handle.replace(/^@/, "")];
         if (typeof url !== "string" || !/^https:\/\/yt3\.(googleusercontent|ggpht)\.com\//.test(url) || url === c.avatar) continue;
         for (const img of document.querySelectorAll("img")) if (img.getAttribute("src") === c.avatar) img.src = url;
@@ -1152,6 +1159,22 @@
       URL.revokeObjectURL($("ap-preview").src);
       Object.assign($("ap-preview"), f ? { src: URL.createObjectURL(f), hidden: false } : { hidden: true });
     };
+    // เลือกแพลตฟอร์ม: TikTok ไม่มีเพลย์ลิสต์ และต้องอัปรูปโปรไฟล์เอง (รูปจาก TikTok เป็นลิงก์ที่หมดอายุ)
+    const paintPlatform = () => {
+      const tt = $("ap-platform").value === "tiktok", name = tt ? "TikTok" : "YouTube";
+      $("ap-handle-label").textContent = `ลิงก์ช่อง ${name} *`;
+      $("ap-handle-hint").textContent = `เช่น https://www.${tt ? "tiktok" : "youtube"}.com/@ชื่อช่อง`;
+      $("ap-handle").placeholder = `https://www.${tt ? "tiktok" : "youtube"}.com/@...`;
+      $("ap-name-hint").textContent = "เว้นว่าง = ใช้ชื่อจาก " + name;
+      $("ap-avatar-hint").textContent = tt ? "* จำเป็นสำหรับช่อง TikTok" : "เว้นว่าง = ใช้รูปช่องจาก YouTube";
+      $("ap-avatar").required = tt;
+      $("ap-playlists-box").hidden = $("ap-fetch-pl").hidden = tt;
+    };
+    $("ap-platform").onchange = paintPlatform;
+    $("ap-handle").oninput = () => { // วางลิงก์ TikTok/YouTube มา = สลับแพลตฟอร์มให้เอง
+      const m = $("ap-handle").value.match(/(tiktok|youtube)\.com/i);
+      if (m && $("ap-platform").value !== m[1].toLowerCase()) { $("ap-platform").value = m[1].toLowerCase(); paintPlatform(); }
+    };
     $("ap-fetch-pl").onclick = async () => {
       if (!$("ap-handle").value.trim()) return apMsg("ใส่ลิงก์ช่องยูทูปก่อนนะ");
       $("ap-fetch-pl").disabled = true; apMsg("กำลังดึงเพลย์ลิสต์จาก YouTube...");
@@ -1163,16 +1186,17 @@
     };
     $("apply-form").onsubmit = async e => {
       e.preventDefault();
-      $("ap-send").disabled = true; apMsg("กำลังส่ง... (เช็กช่องใน YouTube)");
+      const tt = $("ap-platform").value === "tiktok";
+      $("ap-send").disabled = true; apMsg(`กำลังส่ง... (เช็กช่องใน ${tt ? "TikTok" : "YouTube"})`);
       try {
         const fd = new FormData();
-        for (const k of ["handle", "name", "tagline", "links", "playlists"]) fd.append(k, $("ap-" + k).value.trim());
+        for (const k of ["platform", "handle", "name", "tagline", "links", ...(tt ? [] : ["playlists"])]) fd.append(k, $("ap-" + k).value.trim());
         if ($("ap-avatar").files[0]) fd.append("avatar", await shrinkAvatar($("ap-avatar").files[0]));
         const r = await fetch(API + "/apply", { method: "POST", body: fd, headers: { Authorization: "Bearer " + sessionToken() } });
         const d = await r.json().catch(() => ({}));
         if (r.status === 401) { localStorage.removeItem("ppSession"); account = null; paintMe(); }
         if (!r.ok) throw new Error(d.error || "ส่งไม่สำเร็จ (" + r.status + ")");
-        $("apply-form").reset(); $("ap-avatar").onchange();
+        $("apply-form").reset(); $("ap-avatar").onchange(); paintPlatform();
         apMsg(`ส่งใบสมัครช่อง "${d.name}" แล้ว! 🎉 รอแอดมินตรวจนะ`, true);
       } catch (err) {
         apMsg(err.message === "Failed to fetch" ? "ต่อเน็ตไม่ได้ ลองใหม่อีกครั้ง" : err.message);

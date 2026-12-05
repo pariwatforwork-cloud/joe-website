@@ -56,6 +56,9 @@ const id = () => crypto.randomUUID();
           res.writeHead(u ? 200 : 401).end(JSON.stringify(u ?? {}));
         } else if (req.url === "/@testchan") { // หน้าช่อง YouTube ปลอม
           res.writeHead(200).end(`<meta property="og:title" content="Test Chan"><meta property="og:image" content="https://yt3.googleusercontent.com/abc=s900-c-k">"externalId":"UCaaaaaaaaaaaaaaaaaaaaaa"`);
+        } else if (req.url.startsWith("/oembed?url=")) { // oEmbed ของ TikTok ปลอม: มีแค่ @ttchan
+          const u = decodeURIComponent(req.url.slice(12));
+          res.writeHead(u === "https://www.tiktok.com/@ttchan" ? 200 : 400).end(JSON.stringify(u === "https://www.tiktok.com/@ttchan" ? { author_url: u, author_name: "TT Chan" } : { code: 400 }));
         } else res.writeHead(404).end();
       });
     }).listen(8791);
@@ -145,6 +148,14 @@ const id = () => crypto.randomUUID();
     assert.deepEqual(mineAp.data.playlists, [{ title: "เกม", id: "PLabcdefghij" }]);
     assert.match(mineAp.data.ytAvatar, /=s240-/);
     assert.equal((await (await fetch(API + "/applications/" + mineAp.id, { headers: auth(admin.token) })).json()).mime, "image/png");
+    // ช่อง TikTok: เช็กว่ามีจริงผ่าน oEmbed, ต้องอัปรูปเอง, ไม่มีเพลย์ลิสต์ / Channel ID
+    assert.equal((await ap({ handle: "https://www.tiktok.com/@nope404" })).status, 404);
+    assert.equal((await ap({ handle: "@ttchan", platform: "tiktok" })).status, 400); // ไม่มีรูป
+    const tt = await ap({ handle: "https://www.tiktok.com/@ttchan?lang=th", playlists: "เกม | PLabcdefghij", avatar: new Blob([png]) });
+    assert.equal(tt.status, 200, await tt.clone().text());
+    const ttAp = (await (await fetch(API + "/applications", { headers: auth(admin.token) })).json()).applications.find((a) => a.data.handle === "@ttchan");
+    assert.deepEqual([ttAp.data.platform, ttAp.data.id, ttAp.data.name, ttAp.data.playlists], ["tiktok", "", "TT Chan", []]);
+    assert.equal((await fetch(API + "/applications/" + ttAp.id + "?r=reject", { method: "DELETE", headers: auth(admin.token) })).status, 204);
     assert.equal((await fetch(API + "/applications/" + mineAp.id + "?r=reject", { method: "DELETE", headers: auth(admin.token) })).status, 204);
     const log0 = (await (await fetch(API + "/admin-log?kind=channel", { headers: auth(admin.token) })).json()).log;
     assert.ok(log0.some((x) => x.text === "ไม่ผ่าน: ใบสมัครช่อง Test Chan ของ fan" && x.who === "บอส"), JSON.stringify(log0)); // กดไม่ผ่าน = บันทึก
