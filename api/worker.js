@@ -4,7 +4,7 @@
 //   POST /like  { src, voter, on } -> { src, n, on }
 //   POST /view  { visitor }        -> { total, today }
 //   GET /auth/login?return=<url>, /auth/callback, /auth/me, POST /auth/logout -> ล็อกอินด้วย Discord
-//   POST /upload (form: file, gallery) -> เข้าคิวรออนุมัติ (ต้องล็อกอิน Discord)
+//   POST /upload (form: file, gallery, style, nsfw) -> เข้าคิวรออนุมัติ (ต้องล็อกอิน Discord)
 //   GET /uploads, GET|DELETE /uploads/<id>   -> หลังบ้าน (แอดมิน)
 //   POST /shop (form: name, desc, links, image x5, edit?) -> โฆษณาร้านเข้าคิวรออนุมัติ / GET /my-shops -> ร้านของฉัน
 //   GET /shop-requests, GET|DELETE /shop-requests/<id> -> หลังบ้าน
@@ -59,6 +59,8 @@ async function overLimit(env, request) {
 // ---- ส่งแฟนอาร์ตผ่านเว็บ: เข้าคิวรอแอดมินอนุมัติก่อน ไม่ขึ้นเว็บทันที (กันรูปสแปม/รูปไม่เหมาะสม) ----
 // fanart-show.json = "อวดผลงาน" รูปวาดอะไรก็ได้ของคนในคอมมู (ต้องตรงกับ GALLERY_NAMES ใน admin.html)
 const GALLERIES = new Set(["fanart.json", "fanart-earth.json", "fanart-show.json"]);
+// แนวรูป (ต้องตรงกับ ART_STYLES ใน site.js) ไม่เลือก/ส่งมั่ว = "other"
+const ART_STYLES = new Set(["anime", "chibi", "realistic", "pixel", "minecraft", "sketch", "3d", "other"]);
 const UPLOAD_MAX = 1400 * 1024; // base64 แล้วยังไม่เกินขนาดแถวของ D1 (2MB) หน้าเว็บย่อรูปให้ก่อนส่งอยู่แล้ว
 const UPLOADS_PER_HOUR = 5; // ต่อ IP
 const QUEUE_MAX = 200; // คิวเต็ม = ไม่รับเพิ่มจนกว่าแอดมินจะเคลียร์
@@ -230,6 +232,8 @@ async function upload(request, env, allow) {
   const file = form?.get("file");
   const artist = user.name.slice(0, 60); // ชื่อคนวาด = ชื่อบัญชี Discord ที่ล็อกอิน (แอดมินแก้ได้ตอนอนุมัติ)
   const gallery = String(form?.get("gallery") ?? "");
+  const style = ART_STYLES.has(String(form?.get("style"))) ? String(form.get("style")) : "other";
+  const nsfw = form?.get("nsfw") === "1" ? 1 : 0; // คนส่งติ๊กเอง แอดมินแก้ได้ตอนอนุมัติ
   if (!file || typeof file === "string" || !artist || !GALLERIES.has(gallery)) return json({ error: "ใส่รูปและเลือกแกลเลอรีให้ครบ" }, 400, allow);
   if (file.size > UPLOAD_MAX) return json({ error: "รูปใหญ่เกินไป" }, 413, allow);
   const bytes = new Uint8Array(await file.arrayBuffer());
@@ -245,9 +249,9 @@ async function upload(request, env, allow) {
   if (all >= QUEUE_MAX) return json({ error: "คิวรอตรวจเต็มแล้ว ลองใหม่ภายหลังนะ" }, 503, allow);
 
   const id = crypto.randomUUID();
-  await env.DB.prepare("INSERT INTO uploads (id, gallery, artist, mime, data, ip, at, user_id, user_name) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
-    .bind(id, gallery, artist, mime, toB64(bytes), ip, now, user.id, user.name).run();
-  await logEvent(env, user.name, "fanart", `ส่งแฟนอาร์ตเข้าคิว (${gallery}) วาดโดย ${artist}`);
+  await env.DB.prepare("INSERT INTO uploads (id, gallery, artist, mime, data, ip, at, user_id, user_name, style, nsfw) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+    .bind(id, gallery, artist, mime, toB64(bytes), ip, now, user.id, user.name, style, nsfw).run();
+  await logEvent(env, user.name, "fanart", `ส่งแฟนอาร์ตเข้าคิว (${gallery}${nsfw ? ", NSFW" : ""}) วาดโดย ${artist}`);
   return json({ ok: true, id }, 200, allow);
 }
 
@@ -661,7 +665,7 @@ export default {
         if (!(await isAdmin(request, env))) return json({ error: "ต้องเป็นแอดมิน" }, 401, allow);
         const id = pathname.slice("/uploads/".length);
         if (request.method === "GET" && pathname === "/uploads") {
-          const { results } = await env.DB.prepare("SELECT id, gallery, artist, mime, at, user_id, user_name FROM uploads ORDER BY at").all();
+          const { results } = await env.DB.prepare("SELECT id, gallery, artist, mime, at, user_id, user_name, style, nsfw FROM uploads ORDER BY at").all();
           return json({ uploads: results }, 200, allow);
         }
         if (request.method === "GET" && id) {

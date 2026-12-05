@@ -99,10 +99,11 @@ const id = () => crypto.randomUUID();
     assert.equal((await fetch(API + "/admin/gh/fanart/x.webp", { headers: auth(admin.token) })).status, 503);
 
     const png = Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000000" + "1f15c4890000000d49444154789c6360000002000154a24f5d0000000049454e44ae426082", "hex");
-    const up = (file, artist = "ทดสอบ", gallery = "fanart.json", origin = O.Origin, token = fan.token) => {
+    const up = (file, artist = "ทดสอบ", gallery = "fanart.json", origin = O.Origin, token = fan.token, extra = {}) => {
       const fd = new FormData();
       if (file) fd.append("file", new Blob([file]), "a.png");
       fd.append("artist", artist); fd.append("gallery", gallery);
+      for (const [k, v] of Object.entries(extra)) fd.append(k, v);
       return fetch(API + "/upload", { method: "POST", body: fd, headers: { Origin: origin, ...(token ? auth(token) : {}) } });
     };
     assert.equal((await up(png, "x", "fanart.json", O.Origin, null)).status, 401); // ไม่ล็อกอิน = ส่งไม่ได้
@@ -111,7 +112,7 @@ const id = () => crypto.randomUUID();
     assert.equal((await up(png, "x", "hack.json")).status, 400); // แกลเลอรีมั่ว
     assert.equal((await up(Buffer.alloc(1500 * 1024))).status, 413);
     let codes = [];
-    for (let i = 0; i < 7; i++) codes.push((await up(png, "ทดสอบ", i ? "fanart.json" : "fanart-show.json")).status); // รูปแรกลง "อวดผลงาน"
+    for (let i = 0; i < 7; i++) codes.push((await up(png, "ทดสอบ", i ? "fanart.json" : "fanart-show.json", O.Origin, fan.token, i ? { style: "hack" } : { style: "chibi", nsfw: "1" })).status); // รูปแรกลง "อวดผลงาน"
     assert.ok(codes.includes(200) && codes.at(-1) === 429, "ส่งเกินชั่วโมงละ 5 ต้องโดนบล็อก: " + codes);
     // หลังบ้าน: ไม่มี token / token ปลอม / คนทั่วไป = เข้าไม่ได้, แอดมิน Discord เห็นว่าใครส่ง
     assert.equal((await fetch(API + "/uploads")).status, 401);
@@ -119,7 +120,8 @@ const id = () => crypto.randomUUID();
     assert.equal((await fetch(API + "/uploads", { headers: auth(fan.token) })).status, 401);
     const q = await (await fetch(API + "/uploads", { headers: auth(admin.token) })).json();
     assert.ok(q.uploads.some((u) => u.user_id === "222222222222222222" && u.user_name === "fan"));
-    assert.ok(q.uploads.some((u) => u.gallery === "fanart-show.json"));
+    assert.ok(q.uploads.some((u) => u.gallery === "fanart-show.json" && u.style === "chibi" && u.nsfw === 1)); // แนวรูป + NSFW
+    assert.ok(q.uploads.some((u) => u.gallery === "fanart.json" && u.style === "other" && u.nsfw === 0)); // แนวมั่ว = other
     assert.ok(q.uploads.every((u) => u.artist === u.user_name), "ชื่อคนวาดต้องเป็นชื่อบัญชี Discord"); // ส่ง artist มาเองก็ไม่สน
     // สมัครลงช่อง: ต้องล็อกอิน, ช่องต้องมีจริง, ลิงก์ต้อง https, แอดมินเห็นในคิว
     const ap = (fields, token = fan.token) => {

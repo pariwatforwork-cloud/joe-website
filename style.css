@@ -624,7 +624,9 @@ body.day .horizon::after { background:#4c8a2f; }
 .shop-actions .mc { font-size:1.05rem; padding:10px 20px; }
 #shop-edit-btn { background:#d69a1e; box-shadow:inset -3px -4px 0 #8a5f0d, inset 3px 3px 0 #ffd36b; }
 .shop-card .shop-edit { margin-top:10px; width:100%; background:#d69a1e; box-shadow:inset -3px -4px 0 #8a5f0d, inset 3px 3px 0 #ffd36b; font-family:"Kanit",system-ui,sans-serif; }
-.shops { display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:24px; text-align:left; }
+/* หน้าร้านค้า/โปรเจคกว้างกว่าหน้าอื่น: แถวละไม่เกิน 5 ช่อง (10 ร้านต่อหน้า = 2 แถวเต็ม) จอแคบก็ลดจำนวนช่องเอง */
+main:has(> #shops:not([hidden]), > #projects:not([hidden])) { max-width:1400px; }
+.shops { display:grid; grid-template-columns:repeat(auto-fill, minmax(max(190px, calc((100% - 4 * 20px) / 5)), 1fr)); gap:20px; text-align:left; }
 .shop-card { display:flex; flex-direction:column; background:#2b2b2bee; border:4px solid #111;
   box-shadow:inset 0 0 0 3px #5a5a5a, inset 6px 6px 0 #ffffff14, 6px 6px 0 #0008; padding:12px; }
 .shop-card img { width:100%; aspect-ratio:16/10; object-fit:cover; border:3px solid #111; background:#222; }
@@ -742,3 +744,13 @@ a.sp-card:hover { transform:translateY(-2px); box-shadow:inset -2px -2px 0 #000,
 @keyframes page-in-r { from { opacity:0; transform:translateX(60px) scale(.94); } }
 @keyframes page-in-l { from { opacity:0; transform:translateX(-60px) scale(.94); } }
 @media (prefers-reduced-motion: reduce) { .shops.page-next > .shop-card, .shops.page-prev > .shop-card { animation:none; } }
+
+/* ---- แฟนอาร์ต: รูป NSFW เบลอไว้ + ป้ายแนวรูป + กฎการส่ง ---- */
+.frame.nsfw img { filter:blur(18px) brightness(.6); clip-path:inset(0); } /* clip-path = เบลอไม่ล้นออกนอกกรอบ */
+.nsfw-tag { position:absolute; inset:50% 8px auto; transform:translateY(-50%); text-align:center; padding:6px 8px;
+  background:#b3261ee6; color:#fff; font-weight:700; font-size:.85rem; border:3px solid #111; text-shadow:1px 1px 0 #000; pointer-events:none; }
+.frame:not(.nsfw) .nsfw-tag { display:none; }
+.art-style { flex-basis:100%; font-weight:400; font-size:.8rem; opacity:.85; }
+.up-rules { background:#fff8; border:3px solid #555; padding:6px 10px; font-weight:400; }
+.up-rules summary { font-weight:700; cursor:pointer; }
+.up-rules ol { margin:6px 0 0; padding-left:20px; display:grid; gap:4px; font-size:.9rem; }

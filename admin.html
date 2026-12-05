@@ -11,9 +11,9 @@
 <title>หลังบ้าน</title>
 <link rel="icon" type="image/svg+xml" href="/textures/grass-side.svg">
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Kanit:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261206b">
+<link rel="stylesheet" href="style.css?v=20261206c">
 <script src="data.js?v=20261206b"></script>
-<script src="site.js?v=20261206b"></script>
+<script src="site.js?v=20261206c"></script>
 </head>
 <body>
 <nav><a href="./" target="_blank" rel="noopener">👀 ดูหน้าเว็บ</a></nav>
@@ -389,7 +389,23 @@
   const showFanAdmin = list => $("fan-admin").replaceChildren(...list.map(f => {
     const fig = el("figure", {},
       el("div", { className: "frame" }, el("img", { src: f.src, alt: f.artist, loading: "lazy" })),
-      el("figcaption", { textContent: f.artist || "ไม่ระบุชื่อ" }),
+      el("figcaption", { textContent: (f.nsfw ? "🔞 " : "") + (f.artist || "ไม่ระบุชื่อ") }),
+      // ติด/เอาป้าย NSFW ออกจากรูปที่ขึ้นเว็บแล้ว (หน้าเว็บจะเบลอรูปไว้)
+      el("button", { className: "mc", type: "button", textContent: f.nsfw ? "🔞 เอาป้าย NSFW ออก" : "🔞 ติดป้าย NSFW", style: "width:100%;margin-top:6px",
+        onclick: async e => {
+          if (busy) return;
+          busy = $("gh-list").disabled = true; e.target.disabled = true;
+          const on = !f.nsfw;
+          try {
+            await editList($("gh-list").value, `หลังบ้าน: ${on ? "ติด" : "เอา"}ป้าย NSFW ${f.src}`,
+              list => list.map(x => x.src === f.src ? { ...x, nsfw: on || undefined } : x)); // undefined = ไม่เขียนลงไฟล์
+            f.nsfw = on;
+            e.target.textContent = on ? "🔞 เอาป้าย NSFW ออก" : "🔞 ติดป้าย NSFW";
+            fig.querySelector("figcaption").textContent = (on ? "🔞 " : "") + (f.artist || "ไม่ระบุชื่อ");
+            toast((on ? "ติดป้าย NSFW แล้ว" : "เอาป้าย NSFW ออกแล้ว") + " เว็บจะอัปเดตภายใน ~1 นาที");
+          } catch (err) { $("gh-error").textContent = "แก้ไม่สำเร็จ: " + err.message; }
+          e.target.disabled = false; busy = $("gh-list").disabled = false;
+        } }),
       el("button", { className: "mc red", type: "button", textContent: "🗑️ ลบรูปนี้", style: "width:100%;margin-top:6px",
         onclick: async e => {
           if (busy || !confirm(`ลบรูปของ ${f.artist || "ไม่ระบุชื่อ"} ออกจากเว็บ? (กู้คืนไม่ได้)`)) return;
@@ -487,9 +503,13 @@
         const artist = el("input", { value: u.artist, maxLength: 60, ariaLabel: "ชื่อคนวาด" });
         const gallery = el("select", { ariaLabel: "แกลเลอรี" },
           ...Object.entries(GALLERY_NAMES).map(([v, t]) => el("option", { value: v, textContent: t, selected: v === u.gallery })));
+        const style = el("select", { ariaLabel: "แนวรูป" },
+          ...Object.entries(ART_STYLES).map(([v, t]) => el("option", { value: v, textContent: t, selected: v === (u.style ?? "other") })));
+        const nsfw = el("input", { type: "checkbox", checked: !!u.nsfw });
         const fig = el("figure", {},
           el("div", { className: "frame" }, img),
-          el("figcaption", { textContent: "ส่งเมื่อ " + new Date(u.at).toLocaleString("th-TH") + (u.user_name ? " · โดย Discord: " + u.user_name : "") }), artist, gallery);
+          el("figcaption", { textContent: "ส่งเมื่อ " + new Date(u.at).toLocaleString("th-TH") + (u.user_name ? " · โดย Discord: " + u.user_name : "") }), artist, gallery, style,
+          el("label", { className: "check" }, nsfw, " 🔞 NSFW (เบลอไว้บนเว็บ)"));
         const done = msg => { fig.remove(); toast(msg); setPending($("pending").children.length); };
         const btns = [
           el("button", { className: "mc green", type: "button", textContent: "✅ อนุมัติ", onclick: async () => {
@@ -500,7 +520,7 @@
             try {
               const src = `fanart/web-${u.id}.${EXT[u.mime] ?? "webp"}`;
               if (!(await gh("GET", src))) await gh("PUT", src, { message: "แฟนอาร์ตจากเว็บ โดย " + name, content: data });
-              const entry = { id: "web-" + u.id, src, artist: name, added: new Date().toISOString() };
+              const entry = { id: "web-" + u.id, src, artist: name, added: new Date().toISOString(), style: style.value, ...(nsfw.checked && { nsfw: true }) };
               await editList(gallery.value, "เพิ่มแฟนอาร์ตจากเว็บ โดย " + name, list => [entry, ...list]);
               await api("DELETE", "/uploads/" + u.id);
               done("อนุมัติแล้ว รูปจะขึ้นเว็บภายใน ~1 นาที");

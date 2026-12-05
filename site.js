@@ -18,6 +18,8 @@ window.RX = {
   music: /^music\/[\w.\-]+\.(mp3|m4a|ogg|wav)$/i, // ไฟล์เพลงที่อัปโหลดจากหลังบ้าน (music.json)
   fanart: /^(fanart\/[\w.\-]+\.(png|jpe?g|gif|webp)|https:\/\/\S+)$/i,
 };
+// แนวรูปแฟนอาร์ต (ต้องตรงกับ ART_STYLES ใน api/worker.js) รูปเก่า/รูปจากบอทไม่มีแนว = ไม่ติดป้าย
+window.ART_STYLES = { anime: "🌸 อนิเมะ", chibi: "🧸 ชิบิ", realistic: "🖼️ เหมือนจริง", pixel: "👾 พิกเซล", minecraft: "⛏️ มายคราฟ", sketch: "✏️ ลายเส้น", "3d": "🧊 3D", other: "🎨 อื่น ๆ" };
 const str = (v, max = 500) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 const arr = v => (Array.isArray(v) ? v : []);
 const safeUrl = v => (/^(https?:\/\/|mailto:)/i.test(str(v)) ? str(v) : "");
@@ -33,7 +35,8 @@ window.cleanSite = raw => {
     // แฟนอาร์ต: รูปต้องอยู่ในโฟลเดอร์ fanart/ ของเว็บ หรือเป็นลิงก์ https
     fanartLink: /^https:\/\//i.test(str(raw?.fanartLink)) ? str(raw.fanartLink) : "",
     fanart: arr(raw?.fanart ?? d.fanart)
-      .map(f => ({ src: str(f?.src), artist: str(f?.artist, 60), added: str(f?.added, 40) })) // added = วันที่บอทเอาขึ้น (ใช้ทำป้าย "ใหม่")
+      .map(f => ({ src: str(f?.src), artist: str(f?.artist, 60), added: str(f?.added, 40), // added = วันที่บอทเอาขึ้น (ใช้ทำป้าย "ใหม่")
+        nsfw: f?.nsfw === true, style: Object.hasOwn(ART_STYLES, f?.style ?? "") ? f.style : "" })) // nsfw = เบลอไว้ กดดูต้องยืนยันก่อน
       .filter(f => RX.fanart.test(f.src)).slice(0, 2000),
     channels: (Array.isArray(raw?.channels) ? raw.channels : d.channels)
       .map(c => ({

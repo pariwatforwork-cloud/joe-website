@@ -24,9 +24,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <!-- Pixelify Sans = ตัวอังกฤษแบบพิกเซล, Kanit = ภาษาไทย (ฟอนต์พิกเซลไม่มีตัวไทย) -->
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Kanit:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261206b">
+<link rel="stylesheet" href="style.css?v=20261206c">
 <script src="data.js?v=20261206b"></script>
-<script src="site.js?v=20261206b"></script>
+<script src="site.js?v=20261206c"></script>
 </head>
 <body>
 <div class="announce" id="announce" hidden></div>
@@ -166,7 +166,20 @@
       <img id="up-preview" alt="ตัวอย่างรูป" hidden>
       <label>ลงให้ใคร
         <select id="up-gallery"><option value="fanart.json">แฟนอาร์ตโจ้</option><option value="fanart-earth.json">แฟนอาร์ตเอิร์ธ</option><option value="fanart-show.json">อวดผลงาน (วาดอะไรก็ได้)</option></select></label>
-      <label class="check"><input type="checkbox" id="up-ok" required> เป็นรูปที่ฉันวาดเอง (ขึ้นเว็บในชื่อบัญชี Discord ของฉัน)</label>
+      <label>แนวรูป
+        <select id="up-style" required><option value="">— เลือกแนวรูป —</option></select></label>
+      <label class="check"><input type="checkbox" id="up-nsfw"> 🔞 รูปนี้มีเนื้อหา 18+ / NSFW (วาบหวิว เลือด น่ากลัว) — เว็บจะเบลอไว้ คนดูต้องกดยืนยันก่อน</label>
+      <details class="up-rules" open>
+        <summary>📜 กฎการส่งรูป (อ่านก่อนส่ง)</summary>
+        <ol>
+          <li>ส่งเฉพาะรูปที่<b>วาดเอง</b> ห้ามเอางานคนอื่นหรือรูป AI มาอ้างว่าวาดเอง</li>
+          <li>รูปที่มีเนื้อหา 18+ วาบหวิว เลือด หรือน่ากลัว <b>ต้องติ๊ก NSFW</b></li>
+          <li>ห้ามภาพลามกโจ่งแจ้ง และห้ามเนื้อหาทางเพศที่เกี่ยวกับเด็กเด็ดขาด</li>
+          <li>ห้ามรูปด่าทอ เหยียด ล้อเลียนให้คนอื่นเสียหาย สแปม หรือโฆษณา</li>
+          <li>แอดมินตรวจทุกรูปก่อนขึ้นเว็บ และเห็นว่าบัญชี Discord ไหนส่ง — ทำผิดกฎ = ไม่อนุมัติ และอาจโดนลงโทษในดิสคอร์ด</li>
+        </ol>
+      </details>
+      <label class="check"><input type="checkbox" id="up-ok" required> เป็นรูปที่ฉันวาดเอง (ขึ้นเว็บในชื่อบัญชี Discord ของฉัน) และอ่านกฎแล้ว</label>
       <p class="up-note">รูปจะขึ้นเว็บหลังแอดมินตรวจแล้ว 💌</p>
       <p class="error" id="up-msg" role="status"></p>
       <div class="row">
@@ -664,9 +677,37 @@
     const isNew = f => Date.now() - (Date.parse(f.added) || 0) < NEW_MS;
     const shown = {}; // แกลเลอรี → รายการล่าสุด (ไว้เรียงใหม่ตอนกดปุ่มสลับการเรียง)
     const byHearts = (a, b) => (likes.counts[b.src] ?? 0) - (likes.counts[a.src] ?? 0);
+    // รูป NSFW: เบลอไว้ กดแล้วต้องยืนยันก่อน ยืนยันแล้วเปิดได้เลยจนกว่าจะรีเฟรชหน้า
+    const revealed = new Set();
+    const viewArt = (f, btn) => {
+      if (f.nsfw && !revealed.has(f.src)) {
+        if (!confirm("⚠️ รูปนี้ติดป้าย NSFW (18+ / วาบหวิว / เลือด / น่ากลัว)\nเหมาะสำหรับผู้ที่อายุ 18 ปีขึ้นไป\n\nต้องการดูรูปนี้ใช่ไหม?")) return;
+        revealed.add(f.src);
+        btn.classList.remove("nsfw");
+      }
+      openViewer(f);
+    };
+    // ปุ่มกรองแนวรูปเหนือแกลเลอรี (โชว์เฉพาะแนวที่มีรูป ไม่มีรูปไหนระบุแนว = ซ่อน)
+    const styleBar = gallery => $(gallery + "-styles") ?? (() => {
+      const bar = el("div", { className: "shop-cats", id: gallery + "-styles", role: "group", ariaLabel: "กรองตามแนวรูป" });
+      $(gallery).before(bar);
+      return bar;
+    })();
     const showFanart = (list, gallery = "gallery", empty = "fanart-empty") => {
-      shown[gallery] = { list, empty };
+      const s = shown[gallery] = { list, empty, style: shown[gallery]?.style ?? "" };
       $(empty).hidden = list.length > 0;
+      const styles = Object.keys(ART_STYLES).filter(k => list.some(f => f.style === k));
+      if (!styles.includes(s.style)) s.style = "";
+      const bar = styleBar(gallery);
+      bar.hidden = !styles.length;
+      bar.replaceChildren(...["", ...styles].map(k => {
+        const n = k ? list.filter(f => f.style === k).length : list.length;
+        const b = el("button", { type: "button", className: "mc", textContent: (k ? ART_STYLES[k] : "ทั้งหมด") + ` (${n})`,
+          onclick: () => { s.style = k; showFanart(list, gallery, empty); } });
+        b.setAttribute("aria-pressed", String(s.style === k));
+        return b;
+      }));
+      if (s.style) list = list.filter(f => f.style === s.style);
       // ปกติ: รูปล่าสุดขึ้นก่อน (รูปที่ใส่เองในหลังบ้านไม่มีวันที่ = ต่อท้าย) / กด "หัวใจมากที่สุด": เรียงตามหัวใจ
       // (เท่ากัน = ลำดับเดิม) เรียงตอนโหลดหน้า/กดปุ่มเท่านั้น กดหัวใจแล้วรูปไม่กระโดดหนี
       const hearts = document.querySelector(`[data-sort="${gallery}"]`)?.getAttribute("aria-pressed") === "true";
@@ -674,10 +715,13 @@
       $(gallery).replaceChildren(...list.map(f => {
         const cap = f.artist ? "วาดโดย " + f.artist : "";
         return el("figure", {},
-          el("button", { type: "button", className: frameCls(f.src), ariaLabel: (isNew(f) ? "รูปใหม่ " : "") + "ดูรูปใหญ่ " + cap, onclick: () => openViewer(f) },
+          el("button", { type: "button", className: frameCls(f.src) + (f.nsfw && !revealed.has(f.src) ? " nsfw" : ""),
+            ariaLabel: (f.nsfw ? "รูป NSFW กดแล้วต้องยืนยันก่อนดู " : "") + (isNew(f) ? "รูปใหม่ " : "") + "ดูรูปใหญ่ " + cap, onclick: e => viewArt(f, e.currentTarget) },
             el("img", { src: f.src, alt: cap, loading: "lazy" }),
+            ...(f.nsfw ? [el("span", { className: "nsfw-tag", textContent: "🔞 NSFW · กดเพื่อดู" })] : []),
             ...(isNew(f) ? [el("b", { className: "new-badge", textContent: "ใหม่!" })] : [])),
-          el("figcaption", {}, el("span", { textContent: cap }), heart(f)));
+          el("figcaption", {}, el("span", { textContent: cap }), heart(f),
+            ...(f.style ? [el("small", { className: "art-style", textContent: ART_STYLES[f.style] })] : [])));
       }));
     };
     // ปุ่มสลับการเรียง: ป้ายบอกว่ากดแล้วจะได้อะไร — "♥ หัวใจมากที่สุด" ⇄ "รูปล่าสุด"
@@ -744,7 +788,7 @@
         ariaLabel: f.artist ? "ดูรูปใหญ่ วาดโดย " + f.artist : "ดูรูปใหญ่", onclick: () => openViewer(f) },
         el("img", { src: f.src, alt: "", loading: "lazy" }));
       // แฟนอาร์ตประจำวัน: เอาวันที่ (เวลาไทย) มาแปลงเป็นเลขแล้วเลือกรูป คนทั้งเว็บจึงเห็นรูปเดียวกัน
-      const all = [...joe.map(f => ({ ...f, who: "แฟนอาร์ตโจ้" })), ...earth.map(f => ({ ...f, who: "แฟนอาร์ตเอิร์ธ" })), ...show.map(f => ({ ...f, who: "อวดผลงาน" }))];
+      const all = [...joe.map(f => ({ ...f, who: "แฟนอาร์ตโจ้" })), ...earth.map(f => ({ ...f, who: "แฟนอาร์ตเอิร์ธ" })), ...show.map(f => ({ ...f, who: "อวดผลงาน" }))].filter(f => !f.nsfw); // หน้าแรกไม่โชว์รูป NSFW
       if (!all.length) return;
       let h = 2166136261;
       for (const ch of today) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
@@ -816,6 +860,7 @@
       $("ap-who").replaceChildren(...(account ? ["สมัครในชื่อบัญชี ", el("img", { src: account.avatar, alt: "" }), " ", el("b", { textContent: account.name })] : []));
       $("up-who").replaceChildren(...(account ? ["ส่งในชื่อบัญชี ", el("img", { src: account.avatar, alt: "" }), " ", el("b", { textContent: account.name })] : []));
     };
+    $("up-style").append(...Object.entries(ART_STYLES).map(([v, t]) => el("option", { value: v, textContent: t })));
     const openUpload = gallery => { $("up-gallery").value = gallery; upMsg(""); paintMe(); $("upload").showModal(); };
     const loadMe = () => !sessionToken() ? Promise.resolve() :
       fetch(API + "/auth/me", { headers: { Authorization: "Bearer " + sessionToken() } })
@@ -1165,11 +1210,13 @@
         const fd = new FormData();
         fd.append("file", await shrink($("up-file").files[0]));
         fd.append("gallery", $("up-gallery").value);
+        fd.append("style", $("up-style").value);
+        if ($("up-nsfw").checked) fd.append("nsfw", "1");
         const r = await fetch(API + "/upload", { method: "POST", body: fd, headers: { Authorization: "Bearer " + sessionToken() } });
         const d = await r.json().catch(() => ({}));
         if (r.status === 401) { localStorage.removeItem("ppSession"); account = null; paintMe(); } // session หมดอายุ = ล็อกอินใหม่
         if (!r.ok) throw new Error(d.error || "ส่งไม่สำเร็จ (" + r.status + ")");
-        $("up-file").value = ""; $("up-ok").checked = false; $("up-file").onchange();
+        $("up-file").value = ""; $("up-ok").checked = $("up-nsfw").checked = false; $("up-style").value = ""; $("up-file").onchange();
         upMsg("ส่งแล้ว ขอบคุณมาก! 💖 รูปจะขึ้นเว็บหลังแอดมินตรวจ", true);
       } catch (err) {
         upMsg(err.message === "Failed to fetch" ? "ต่อเน็ตไม่ได้ ลองใหม่อีกครั้ง" : err.message);

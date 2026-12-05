@@ -6,6 +6,9 @@ require(dir + "/data.js"); require(dir + "/site.js");
 // ฐานข้อมูลว่าง -> ใช้ข้อมูลเริ่มต้น
 assert.equal(cleanSite({}).channels.length, 2);
 assert.equal(cleanSite(null).channels.length, 2);
+// แฟนอาร์ต: nsfw ต้องเป็น true จริง ๆ, แนวรูปต้องอยู่ในรายการ
+const fx = cleanSite({ fanart: [{ src: "fanart/a.png", nsfw: "yes", style: "hack" }, { src: "fanart/b.png", nsfw: true, style: "chibi" }] }).fanart;
+assert.deepEqual(fx.map(f => [f.nsfw, f.style]), [[false, ""], [true, "chibi"]]);
 // ข้อมูลอันตราย/ผิดรูปแบบถูกกรองทิ้ง
 const s = cleanSite({ announcement: "  hi ", channels: [
   { name: "A", handle: "@abc", id: "UC" + "x".repeat(22), avatar: "javascript:alert(1)",
