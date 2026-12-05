@@ -1,7 +1,10 @@
 // ใช้ร่วมกันระหว่างหน้าเว็บ (index.html) และหลังบ้าน (admin.html)
 
 window.el = (tag, props = {}, ...kids) => {
-  const e = Object.assign(document.createElement(tag), props);
+  const e = document.createElement(tag);
+  // loading ต้องตั้งก่อน src ไม่งั้นรูปเริ่มโหลดทันที (lazy ไม่ทำงาน = โหลดแฟนอาร์ตทุกรูปตอนเปิดเว็บ → GitHub Pages ขึ้น Rate limit)
+  if ("loading" in props) e.loading = props.loading;
+  Object.assign(e, props);
   e.append(...kids);
   return e;
 };
