@@ -24,9 +24,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <!-- Pixelify Sans = ตัวอังกฤษแบบพิกเซล, Kanit = ภาษาไทย (ฟอนต์พิกเซลไม่มีตัวไทย) -->
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Kanit:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261206f">
+<link rel="stylesheet" href="style.css?v=20261206g">
 <script src="data.js?v=20261206b"></script>
-<script src="site.js?v=20261206f"></script>
+<script src="site.js?v=20261206g"></script>
 </head>
 <body>
 <div class="announce" id="announce" hidden></div>
@@ -39,7 +39,9 @@
   <!-- แคตตาล็อกช่อง: กดแล้วเปิดหน้าต่างเลือกช่อง (ช่องเยอะแค่ไหนแถบเมนูก็ไม่ยาว) -->
   <details class="catalog" id="catalog">
     <summary class="mc">📺 ครีเอเตอร์ ▾</summary>
-    <div class="catalog-box"><strong>เลือกช่อง</strong><div class="catalog-grid" id="catalog-grid"></div></div>
+    <div class="catalog-box"><strong>เลือกช่อง</strong>
+      <b class="plat-group"><img class="plat-logo" src="icons/youtube.svg" alt=""> YouTube</b><div class="catalog-grid" id="catalog-youtube"></div>
+      <b class="plat-group"><img class="plat-logo" src="icons/tiktok.svg" alt=""> TikTok</b><div class="catalog-grid" id="catalog-tiktok"></div></div>
   </details>
   <a href="#shops">🛒 ร้านค้า</a>
   <a href="#projects">🚀 โปรเจค</a>
@@ -79,7 +81,9 @@
   </section>
   <section class="welcome" id="channels" hidden>
     <h1 class="pick-title">เลือกช่องที่อยากดู</h1>
-    <div class="pick" id="pick"></div>
+    <!-- แยกหมวดตามแพลตฟอร์ม หมวดที่ไม่มีช่อง = ซ่อนหัวข้อเอง (CSS :has) -->
+    <h2 class="plat-group"><img class="plat-logo" src="icons/youtube.svg" alt=""> YouTube</h2><div class="pick" id="pick-youtube"></div>
+    <h2 class="plat-group"><img class="plat-logo" src="icons/tiktok.svg" alt=""> TikTok</h2><div class="pick" id="pick-tiktok"></div>
   </section>
   <section class="welcome" id="fanarts" hidden>
     <h1 class="pick-title">เลือกแกลเลอรีแฟนอาร์ต</h1>
@@ -369,8 +373,8 @@
     const pick = el("a", { href: "#" + slug, className: "channel" },
       avatar(c.avatar, ""), el("strong", {}, logo(), c.name, tick()),
       el("small", { textContent: c.tagline }), el("span", { textContent: "▶ เข้าช่องนี้" }));
-    $("catalog-grid").append(slot);
-    $("pick").append(pick);
+    $("catalog-" + c.platform).append(slot);
+    $("pick-" + c.platform).append(pick);
     // Discord ของทุกช่องรวมอยู่ในหน้า #discords (ไม่มีปุ่มบนหน้าแรกแล้ว ปุ่ม Discord อยู่ในหน้าช่องแต่ละช่อง)
     for (const l of c.links.filter(l => /discord/i.test(l.url))) {
       $("discord-pick").append(el("a", { href: l.url, target: "_blank", rel: "noopener", className: "channel" },
@@ -521,7 +525,7 @@
   const achRoute = () => {
     const slug = slugNow();
     if (slug === "shops") achieve("shop");
-    else if (slug && document.querySelector(`#catalog-grid a[href="#${CSS.escape(slug)}"]`)) achieve("channel"); // หน้าแกลเลอรีแฟนอาร์ตไม่นับ
+    else if (slug && document.querySelector(`#catalog a[href="#${CSS.escape(slug)}"]`)) achieve("channel"); // หน้าแกลเลอรีแฟนอาร์ตไม่นับ
   };
   addEventListener("pp-route", achRoute);
   setTimeout(() => { achieve("welcome"); achRoute(); }, 1200); // รอหน้าเว็บโหลดช่องเสร็จก่อน
