@@ -776,7 +776,44 @@ window.DEFAULT_SITE = {
       "contact": "",
       "about": "",
       "featured": [],
-      "playlists": [],
+      "playlists": [
+        {
+          "title": "Ego X Protocol | Zane D. Kuro",
+          "id": "PLF90Qf2p4PcY"
+        },
+        {
+          "title": "jormjon | artkung",
+          "id": "PLAfyB5DnJgvY"
+        },
+        {
+          "title": "DEKRAIZEN | โฮชิมิยะ อาซาฮิ (Asahi)",
+          "id": "PLWejXuwH545M"
+        },
+        {
+          "title": "Wizardry Academy | Eni (เอมิ)",
+          "id": "PLY5su1VGuHc-84vuOmn_4LrBuj2F8H-eh"
+        },
+        {
+          "title": "Kampanarth | Kael (คาเอล)",
+          "id": "PLY5su1VGuHc-mYKfWp07jf27jhG8cTa9M"
+        },
+        {
+          "title": "LOPSANGHAN | ArtKung Stories",
+          "id": "PLY5su1VGuHc_yjzNXde0R0w41zicW8Tq5"
+        },
+        {
+          "title": "รวมปฐมบท FriendsCraft SMP SS7 : The Pirate Age (ยุคแห่งโจรสลัด)",
+          "id": "PLY5su1VGuHc-pvFbAxumFVODvB3_kE5LZ"
+        },
+        {
+          "title": "Katha Academy : Athur Robain",
+          "id": "PLY5su1VGuHc-iazNfIvnEERKMeMRaaw_u"
+        },
+        {
+          "title": "รวมปฐมบท FriendsCraft SMP SS6 : Garden of Eden (The Unknown)",
+          "id": "PLY5su1VGuHc_XOgagPrXB5btGFKWoyfqu"
+        }
+      ],
       "links": [
         {
           "label": "ลิงก์",
@@ -794,7 +831,12 @@ window.DEFAULT_SITE = {
       "contact": "",
       "about": "",
       "featured": [],
-      "playlists": [],
+      "playlists": [
+        {
+          "title": "Killcode Academy",
+          "id": "PLBbpRmamv1BM"
+        }
+      ],
       "links": [
         {
           "label": "Discord",
