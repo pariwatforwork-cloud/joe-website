@@ -164,10 +164,9 @@
       <label>รูป <small>png, jpg, gif, webp</small>
         <input type="file" id="up-file" accept="image/png,image/jpeg,image/gif,image/webp" required></label>
       <img id="up-preview" alt="ตัวอย่างรูป" hidden>
-      <label>ชื่อคนวาด (username) <input id="up-artist" maxlength="60" required autocomplete="nickname"></label>
       <label>ลงให้ใคร
         <select id="up-gallery"><option value="fanart.json">แฟนอาร์ตโจ้</option><option value="fanart-earth.json">แฟนอาร์ตเอิร์ธ</option><option value="fanart-show.json">อวดผลงาน (วาดอะไรก็ได้)</option></select></label>
-      <label class="check"><input type="checkbox" id="up-ok" required> เป็นรูปที่ฉันวาดเอง หรือคนวาดอนุญาตให้ลงแล้ว</label>
+      <label class="check"><input type="checkbox" id="up-ok" required> เป็นรูปที่ฉันวาดเอง (ขึ้นเว็บในชื่อบัญชี Discord ของฉัน)</label>
       <p class="up-note">รูปจะขึ้นเว็บหลังแอดมินตรวจแล้ว 💌</p>
       <p class="error" id="up-msg" role="status"></p>
       <div class="row">
@@ -816,7 +815,6 @@
       $("sh-who").replaceChildren(...(account ? ["ส่งในชื่อบัญชี ", el("img", { src: account.avatar, alt: "" }), " ", el("b", { textContent: account.name })] : []));
       $("ap-who").replaceChildren(...(account ? ["สมัครในชื่อบัญชี ", el("img", { src: account.avatar, alt: "" }), " ", el("b", { textContent: account.name })] : []));
       $("up-who").replaceChildren(...(account ? ["ส่งในชื่อบัญชี ", el("img", { src: account.avatar, alt: "" }), " ", el("b", { textContent: account.name })] : []));
-      if (account && !$("up-artist").value) $("up-artist").value = account.name; // ส่วนใหญ่คนวาดคือเจ้าของบัญชี แก้ได้
     };
     const openUpload = gallery => { $("up-gallery").value = gallery; upMsg(""); paintMe(); $("upload").showModal(); };
     const loadMe = () => !sessionToken() ? Promise.resolve() :
@@ -1166,7 +1164,6 @@
       try {
         const fd = new FormData();
         fd.append("file", await shrink($("up-file").files[0]));
-        fd.append("artist", $("up-artist").value.trim());
         fd.append("gallery", $("up-gallery").value);
         const r = await fetch(API + "/upload", { method: "POST", body: fd, headers: { Authorization: "Bearer " + sessionToken() } });
         const d = await r.json().catch(() => ({}));

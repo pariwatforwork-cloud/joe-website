@@ -108,7 +108,6 @@ const id = () => crypto.randomUUID();
     assert.equal((await up(png, "x", "fanart.json", O.Origin, null)).status, 401); // ไม่ล็อกอิน = ส่งไม่ได้
     assert.equal((await up(png, "x", "fanart.json", "https://evil.example")).status, 403);
     assert.equal((await up(Buffer.from("<svg/>"))).status, 415); // ไม่ใช่รูปจริง
-    assert.equal((await up(png, "")).status, 400); // ไม่ใส่ชื่อ
     assert.equal((await up(png, "x", "hack.json")).status, 400); // แกลเลอรีมั่ว
     assert.equal((await up(Buffer.alloc(1500 * 1024))).status, 413);
     let codes = [];
@@ -121,6 +120,7 @@ const id = () => crypto.randomUUID();
     const q = await (await fetch(API + "/uploads", { headers: auth(admin.token) })).json();
     assert.ok(q.uploads.some((u) => u.user_id === "222222222222222222" && u.user_name === "fan"));
     assert.ok(q.uploads.some((u) => u.gallery === "fanart-show.json"));
+    assert.ok(q.uploads.every((u) => u.artist === u.user_name), "ชื่อคนวาดต้องเป็นชื่อบัญชี Discord"); // ส่ง artist มาเองก็ไม่สน
     // สมัครลงช่อง: ต้องล็อกอิน, ช่องต้องมีจริง, ลิงก์ต้อง https, แอดมินเห็นในคิว
     const ap = (fields, token = fan.token) => {
       const fd = new FormData();

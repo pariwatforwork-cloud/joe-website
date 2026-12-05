@@ -4,7 +4,7 @@
 //   POST /like  { src, voter, on } -> { src, n, on }
 //   POST /view  { visitor }        -> { total, today }
 //   GET /auth/login?return=<url>, /auth/callback, /auth/me, POST /auth/logout -> ล็อกอินด้วย Discord
-//   POST /upload (form: file, artist, gallery) -> เข้าคิวรออนุมัติ (ต้องล็อกอิน Discord)
+//   POST /upload (form: file, gallery) -> เข้าคิวรออนุมัติ (ต้องล็อกอิน Discord)
 //   GET /uploads, GET|DELETE /uploads/<id>   -> หลังบ้าน (แอดมิน)
 //   POST /shop (form: name, desc, links, image x5, edit?) -> โฆษณาร้านเข้าคิวรออนุมัติ / GET /my-shops -> ร้านของฉัน
 //   GET /shop-requests, GET|DELETE /shop-requests/<id> -> หลังบ้าน
@@ -228,9 +228,9 @@ async function upload(request, env, allow) {
   if (Number(request.headers.get("Content-Length") ?? 0) > UPLOAD_MAX + 64 * 1024) return json({ error: "รูปใหญ่เกินไป" }, 413, allow);
   const form = await request.formData().catch(() => null);
   const file = form?.get("file");
-  const artist = String(form?.get("artist") ?? "").trim().slice(0, 60);
+  const artist = user.name.slice(0, 60); // ชื่อคนวาด = ชื่อบัญชี Discord ที่ล็อกอิน (แอดมินแก้ได้ตอนอนุมัติ)
   const gallery = String(form?.get("gallery") ?? "");
-  if (!file || typeof file === "string" || !artist || !GALLERIES.has(gallery)) return json({ error: "ใส่รูป ชื่อคนวาด และเลือกแกลเลอรีให้ครบ" }, 400, allow);
+  if (!file || typeof file === "string" || !artist || !GALLERIES.has(gallery)) return json({ error: "ใส่รูปและเลือกแกลเลอรีให้ครบ" }, 400, allow);
   if (file.size > UPLOAD_MAX) return json({ error: "รูปใหญ่เกินไป" }, 413, allow);
   const bytes = new Uint8Array(await file.arrayBuffer());
   const mime = sniff(bytes);
