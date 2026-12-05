@@ -58,9 +58,9 @@
   },
   {
     "id": "f45105b3-ebed-4576-a78d-ad3b24b80be0",
-    "src": "shops/092d3b2b-0.webp",
+    "src": "shops/00e7937f-0.webp",
     "images": [
-      "shops/092d3b2b-0.webp"
+      "shops/00e7937f-0.webp"
     ],
     "name": "Phuakphi Project",
     "desc": "ที่นี่คือบ้านของชาว PhuakPhi คอมมูนิตี้คนชอบ Minecraft\r\nมาเล่นด้วยกัน คุยด้วยกัน สร้างโลกในฝันไปด้วยกัน 🌷",
@@ -79,8 +79,11 @@
       "avatar": "https://cdn.discordapp.com/avatars/385956823007494174/b6fccea8bfcf30182e6c5272bdc478b6.png?size=64"
     },
     "kind": "project",
+    "cats": [
+      "java"
+    ],
     "added": "2026-12-05T01:31:44.425Z",
-    "edited": "2026-12-05T01:48:47.643Z",
+    "edited": "2026-12-05T03:11:12.351Z",
     "verified": true
   },
   {
