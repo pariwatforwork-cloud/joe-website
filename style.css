@@ -620,6 +620,10 @@ body.day .horizon::after { background:#4c8a2f; }
 .sh-cats legend { padding:0 6px; }
 .sh-cats .check { margin:0; }
 .sh-cats label:has(input:disabled) { opacity:.5; }
+.shop-edit-form { display:grid; gap:8px; margin-top:12px; }
+.shop-edit-form .sh-cats { grid-template-columns:repeat(auto-fill, minmax(130px, 1fr)); }
+.shop-edit-form .check { display:flex; align-items:center; gap:6px; }
+.shop-edit-form .check input { width:auto; margin:0; flex:none; }
 .shop-card p { margin:0 0 12px; flex:1; font-family:"Kanit",system-ui,sans-serif; white-space:pre-line; word-break:break-word; color:#e8e8e8; }
 .shop-links { display:flex; flex-wrap:wrap; gap:8px; }
 /* หลายรูป: ปัด/กดเลื่อนทีละรูป + ป้ายเลขรูป */

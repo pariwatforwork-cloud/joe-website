@@ -10,9 +10,9 @@
 <meta name="robots" content="noindex">
 <title>หลังบ้าน</title>
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Kanit:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261205q">
-<script src="data.js?v=20261205q"></script>
-<script src="site.js?v=20261205q"></script>
+<link rel="stylesheet" href="style.css?v=20261205r">
+<script src="data.js?v=20261205r"></script>
+<script src="site.js?v=20261205r"></script>
 </head>
 <body>
 <nav><a href="index.html" target="_blank" rel="noopener">👀 ดูหน้าเว็บ</a></nav>
@@ -556,9 +556,45 @@
         } catch (err) { $("shops-error").textContent = "ไม่สำเร็จ: " + err.message; }
         tick.disabled = false;
       } });
+      // แก้ร้านจากหลังบ้าน: ชื่อ / รายละเอียด / ลิงก์ / หมวดหมู่ (รูปกับคนโพสคงเดิม)
+      const edit = el("button", { className: "mc", type: "button", textContent: "✏️ แก้ไข", onclick: () => {
+        if (card.querySelector(".shop-edit-form")) return card.querySelector(".shop-edit-form").remove();
+        const name = el("input", { value: s.name, maxLength: 60, required: true });
+        const desc = el("textarea", { value: s.desc ?? "", rows: 4, maxLength: 400, required: true });
+        const links = el("textarea", { value: (s.links ?? []).map(l => l.label + " | " + l.url).join("\n"), rows: 3, required: true });
+        const cur = Array.isArray(s.cats) && s.cats.length ? s.cats : ["other"];
+        const boxes = Object.entries(SHOP_CATS).map(([k, t]) => el("input", { type: "checkbox", value: k, checked: cur.includes(k) }));
+        const cap = () => { const n = boxes.filter(b => b.checked).length; boxes.forEach(b => b.disabled = !b.checked && n >= 3); }; // สูงสุด 3 หมวดเหมือนหน้าเว็บ
+        boxes.forEach(b => b.onchange = cap); cap();
+        const msg = el("p", { className: "error" });
+        const form = el("form", { className: "shop-edit-form" },
+          el("label", {}, "ชื่อร้าน ", name), el("label", {}, "รายละเอียด ", desc),
+          el("label", {}, "ลิงก์ (บรรทัดละ 1 อัน: ชื่อ | https://...) ", links),
+          el("fieldset", { className: "sh-cats" }, el("legend", { textContent: "หมวดหมู่ (สูงสุด 3)" }),
+            ...boxes.map((b, i) => el("label", { className: "check" }, b, " " + Object.values(SHOP_CATS)[i]))),
+          msg, el("div", { className: "row" }, el("button", { className: "mc green", textContent: "💾 บันทึก" }),
+            el("button", { className: "mc", type: "button", textContent: "ยกเลิก", onclick: () => form.remove() })));
+        form.onsubmit = async e => {
+          e.preventDefault();
+          const ls = links.value.split("\n").map(l => l.trim()).filter(Boolean).slice(0, 5).map(l => {
+            const i = l.indexOf("|"), url = (i < 0 ? l : l.slice(i + 1)).trim(), label = i < 0 ? "" : l.slice(0, i).trim();
+            return { label: label.slice(0, 30) || "ไปที่ร้าน", url };
+          });
+          if (!ls.length || ls.some(l => !/^https:\/\/\S+$/i.test(l.url))) return msg.textContent = "ลิงก์ต้องขึ้นต้นด้วย https:// และมีอย่างน้อย 1 อัน";
+          const cats = boxes.filter(b => b.checked).map(b => b.value);
+          const upd = { name: name.value.trim(), desc: desc.value.trim(), links: ls, cats: cats.length ? cats : ["other"] };
+          form.querySelector("button").disabled = true;
+          try {
+            await editList("shops.json", "หลังบ้าน: แก้ร้าน " + upd.name, list => list.map(x => x.id === s.id ? { ...x, ...upd, edited: new Date().toISOString() } : x));
+            toast("บันทึกร้านแล้ว 💾 เว็บอัปเดตภายใน ~1 นาที");
+            showLiveShops();
+          } catch (err) { msg.textContent = "บันทึกไม่สำเร็จ: " + err.message; form.querySelector("button").disabled = false; }
+        };
+        card.append(form); name.focus();
+      } });
       const card = shopCard(s, el("span", { className: "row" }, ...shopSrcs(s).map(src => el("img", { src: SITE_URL + "/" + src, alt: "" }))),
         el("div", {}, el("small", { textContent: "อนุมัติเมื่อ " + new Date(s.added).toLocaleString("th-TH") + (s.owner?.name ? " · โพสโดย " + s.owner.name : "") }), el("br"),
-          el("div", { className: "row", style: "margin-top:8px" }, tick, del)));
+          el("div", { className: "row", style: "margin-top:8px" }, edit, tick, del)));
       return card;
     }) : [el("p", { className: "status", textContent: "ยังไม่มีร้านบนเว็บ" })]));
   };
