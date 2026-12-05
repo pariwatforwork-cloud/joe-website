@@ -475,9 +475,9 @@ async function myShopImages(request, env, allow, id) {
 }
 
 // ---- บอทอนุมัติเอง: คำขอที่รอเกิน AUTO_WAIT แล้วแอดมินยังไม่กด = บอทตรวจแล้วอนุมัติให้ (cron ทุก 1 นาที ใน wrangler.toml) ----
-// เฉพาะช่องยูทูป + ร้าน/โปรเจค (แฟนอาร์ตเป็นรูปล้วน บอทดูเนื้อหาไม่ได้ = ต้องให้คนดูเสมอ)
+// เฉพาะช่อง (YouTube/TikTok) + ร้าน/โปรเจค (แฟนอาร์ตเป็นรูปล้วน บอทดูเนื้อหาไม่ได้ = ต้องให้คนดูเสมอ)
 // ตรวจไม่ผ่าน = ไม่ลบ ไม่อนุมัติ เขียนเหตุผลไว้ใน data.bot แล้วรอแอดมินตัดสินเอง (หลังบ้านโชว์เหตุผล)
-const AUTO_WAIT = 3 * 60e3;
+const AUTO_WAIT = 60e3;
 const BOT = "🤖 บอท";
 const githubApi = (env) => env.GITHUB_API ?? "https://api.github.com"; // เปลี่ยนได้เฉพาะตอนทดสอบในเครื่อง (bot.check.js)
 // คำที่เจอบ่อยในโฆษณาพนัน/เว็บโป๊/สแปม เจอ = ให้แอดมินดูเอง (บอทเลือกไม่อนุมัติดีกว่าปล่อยหลุด)
@@ -518,13 +518,13 @@ async function botChannel(env, row) {
     await env.DB.prepare("UPDATE applications SET data = ? WHERE id = ?").bind(JSON.stringify({ ...d, bot: reason }), row.id).run();
     await logEvent(env, BOT, "channel", `ไม่อนุมัติอัตโนมัติ (รอแอดมิน): ช่อง ${d.name} (${d.handle}) เพราะ${reason}`);
   };
-  if (d.platform === "tiktok") return hold("ช่อง TikTok ให้แอดมินตรวจเอง (บอทเช็กได้แค่ช่อง YouTube)");
-  const yt = await lookupChannel(d.handle, env);
-  if (!yt || yt.id !== d.id) return hold("หาช่องนี้ใน YouTube ไม่เจอ หรือ Channel ID ไม่ตรง");
+  const tiktok = d.platform === "tiktok";
+  const yt = tiktok ? await tiktokProfile(d.handle, env) : await lookupChannel(d.handle, env);
+  if (tiktok ? !yt : !yt || yt.id !== d.id) return hold(tiktok ? "หาช่องนี้ใน TikTok ไม่เจอ" : "หาช่องนี้ใน YouTube ไม่เจอ หรือ Channel ID ไม่ตรง");
   const file = await ghFile(env, "GET", "data.js");
   const parsed = file && parseDataJs(fromB64(file.content));
   if (!parsed) throw new Error("อ่าน data.js ไม่ได้");
-  const same = (c) => c.id === d.id || String(c.handle).toLowerCase() === d.handle.toLowerCase();
+  const same = (c) => (!tiktok && c.id === d.id) || String(c.handle).toLowerCase() === d.handle.toLowerCase();
   if (parsed.site.channels.some(same)) { // แอดมินเพิ่มไปแล้ว หรือสมัครซ้ำ = ลบใบสมัครทิ้งเฉย ๆ
     await env.DB.prepare("DELETE FROM applications WHERE id = ?").bind(row.id).run();
     return logEvent(env, BOT, "channel", `ลบใบสมัครช่อง ${d.name} (${d.handle}) เพราะมีบนเว็บแล้ว`);
@@ -537,8 +537,16 @@ async function botChannel(env, row) {
     const owner = String(o?.author_url ?? "").toLowerCase().endsWith("/" + d.handle.toLowerCase()) || (o && o.author_name === yt.name);
     if (!owner) return hold(`เพลย์ลิสต์ "${p.title}" เปิดไม่ได้หรือไม่ใช่ของช่องนี้`);
   }
-  // รูปโปรไฟล์ใช้ของ YouTube เสมอ (รูปที่คนสมัครอัปมาเอง บอทดูไม่ได้ว่าเหมาะสมไหม แอดมินเปลี่ยนทีหลังได้)
-  parsed.site.channels.push({ name: d.name, tagline: d.tagline, id: yt.id, handle: d.handle, avatar: yt.avatar || d.ytAvatar || "",
+  // รูปโปรไฟล์ใช้ของแพลตฟอร์มเสมอ (รูปที่คนสมัครอัปมาเอง บอทดูไม่ได้ว่าเหมาะสมไหม แอดมินเปลี่ยนทีหลังได้)
+  let avatar = yt.avatar || d.ytAvatar || "";
+  if (tiktok) { // ลิงก์รูป TikTok หมดอายุเอง = เอารูปขึ้น avatars/ ของเว็บ
+    const a = await tiktokAvatar(yt.avatarUrl);
+    if (!a) return hold("ดึงรูปโปรไฟล์จาก TikTok ไม่ได้");
+    const path = `avatars/${d.handle.slice(1).replace(/[^\w-]/g, "")}-${row.id.slice(0, 8)}.${EXT[a.mime] ?? "webp"}`;
+    if (!(await ghFile(env, "GET", path))) await ghFile(env, "PUT", path, { message: "บอท: รูปโปรไฟล์ช่อง " + d.handle, content: a.b64 });
+    avatar = SITE + "/" + path;
+  }
+  parsed.site.channels.push({ name: d.name, tagline: d.tagline, ...(tiktok ? { platform: "tiktok" } : { id: yt.id }), handle: d.handle, avatar,
     contact: "", about: "", featured: [], playlists: d.playlists, links: d.links, schedule: [] });
   await putText(env, "data.js", dataJsText(parsed), file.sha, `บอท: เพิ่มช่อง ${d.handle} (อนุมัติอัตโนมัติ)`);
   await env.DB.prepare("DELETE FROM applications WHERE id = ?").bind(row.id).run();

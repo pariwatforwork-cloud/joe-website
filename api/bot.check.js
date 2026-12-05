@@ -6,7 +6,7 @@ const fs = require("fs");
 const path = require("path");
 const { spawn, execSync } = require("child_process");
 
-const MOCK = 8792, PORT = 8788, REPO = "pariwatforwork-cloud/joe-website";
+const MOCK = 8792, PORT = Number(process.env.PORT ?? 8788), REPO = "pariwatforwork-cloud/joe-website";
 const API = `http://127.0.0.1:${PORT}`;
 const b64 = (s) => Buffer.from(s).toString("base64");
 const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
@@ -39,6 +39,11 @@ const mock = http.createServer((req, res) => {
       if (req.method === "DELETE" && f) { files.delete(gh); return res.writeHead(200).end("{}"); }
       return res.writeHead(404).end("{}");
     }
+    if (u.pathname === "/embed/@ttgood") { // TikTok ปลอม: หน้า embed ของช่อง + รูปโปรไฟล์
+      const state = { source: { data: { "/embed/@ttgood": { userInfo: { uniqueId: "ttgood", nickname: "TT Good", avatarThumbUrl: `http://127.0.0.1:${MOCK}/ttav.png` }, videoList: [] } } } };
+      return res.writeHead(200).end(`<script id="__FRONTITY_CONNECT_STATE__" type="application/json">${JSON.stringify(state)}</script>`);
+    }
+    if (u.pathname === "/ttav.png") return res.writeHead(200).end(Buffer.from(PNG, "base64"));
     const handle = u.pathname.slice(2);
     if (u.pathname.startsWith("/@") && CH[handle]) {
       return res.writeHead(200).end(`<meta property="og:title" content="${handle} ch"><meta property="og:image" content="https://yt3.googleusercontent.com/${handle}=s900-c-k">"externalId":"${CH[handle]}"`);
@@ -72,7 +77,8 @@ const q = (s) => "'" + String(s).replace(/'/g, "''") + "'";
     app("a1", old + 1, ch("goodchan")),
     app("a2", old + 2, ch("thiefchan", { playlists: [{ title: "ขโมยมา", id: "PLotherother01" }] })),
     app("a3", old + 3, ch("joeyhardyx")),
-    app("a4", Date.now(), ch("goodchan", { handle: "@newchan" })), // เพิ่งส่ง = ยังไม่ถึง 3 นาที
+    app("a4", Date.now(), ch("goodchan", { handle: "@newchan" })), // เพิ่งส่ง = ยังไม่ถึง 1 นาที
+    app("a5", old + 3.5, { handle: "@ttgood", platform: "tiktok", id: "", ytName: "TT Good", ytAvatar: "", name: "ttgood", tagline: "ช่อง TikTok", links: [], playlists: [] }),
     shop(S1, old + 4, sd("goodshop")),
     `INSERT INTO shop_images (req_id, idx, image, mime) VALUES (${q(S1)}, 0, '${PNG}', 'image/png')`,
     shop(S2, old + 5, sd("casino", { desc: "เว็บบาคาร่า ฝากถอนไว" })),
@@ -82,7 +88,7 @@ const q = (s) => "'" + String(s).replace(/'/g, "''") + "'";
   ].join("; "));
 
   const dev = spawn("npx", ["wrangler", "dev", "--local", "--port", PORT, "--test-scheduled",
-    "--var", `GITHUB_API:http://127.0.0.1:${MOCK}`, "--var", "GITHUB_TOKEN:test-token", "--var", `YOUTUBE:http://127.0.0.1:${MOCK}`],
+    "--var", `GITHUB_API:http://127.0.0.1:${MOCK}`, "--var", "GITHUB_TOKEN:test-token", "--var", `YOUTUBE:http://127.0.0.1:${MOCK}`, "--var", `TIKTOK:http://127.0.0.1:${MOCK}`],
   { cwd: __dirname, shell: true, stdio: ["ignore", "pipe", "pipe"] });
   let devLog = ""; dev.stdout.on("data", (c) => (devLog += c)); dev.stderr.on("data", (c) => (devLog += c));
   try {
@@ -92,7 +98,7 @@ const q = (s) => "'" + String(s).replace(/'/g, "''") + "'";
       await new Promise((r) => setTimeout(r, 500));
     }
     const tick = async () => assert.equal((await fetch(API + "/__scheduled?cron=*+*+*+*+*")).status, 200);
-    for (let i = 0; i < 6; i++) await tick(); // คำขอเก่า 6 อัน = รอบละอัน
+    for (let i = 0; i < 7; i++) await tick(); // คำขอเก่า 7 อัน = รอบละอัน
 
     // ช่อง: ตัวดีขึ้นเว็บ (รูปจาก YouTube) / เพลย์ลิสต์ของคนอื่น = รอแอดมิน / ซ้ำ = ลบใบสมัคร / เพิ่งส่ง = ยังไม่แตะ
     const chans = site().channels;
@@ -101,6 +107,12 @@ const q = (s) => "'" + String(s).replace(/'/g, "''") + "'";
     assert.equal(good.id, CH.goodchan);
     assert.equal(good.avatar, "https://yt3.googleusercontent.com/goodchan=s240-c-k");
     assert.deepEqual(good.playlists, [{ title: "เกม | ภาค 1", id: "PLgoodgoodgood1" }]);
+    const tt = chans.find((c) => c.handle === "@ttgood"); // TikTok: บอทอนุมัติเอง รูปขึ้น avatars/ ของเว็บ
+    assert.ok(tt, "ttgood ต้องขึ้นเว็บ");
+    assert.equal(tt.platform, "tiktok");
+    assert.equal(tt.id, undefined);
+    assert.equal(tt.avatar, "https://phuakphi.site/avatars/ttgood-a5.png");
+    assert.equal(files.get("avatars/ttgood-a5.png").content, PNG);
     assert.ok(!chans.some((c) => c.handle === "@thiefchan" || c.handle === "@newchan"));
     assert.equal(chans.filter((c) => c.handle === "@joeyhardyx").length, 1);
     assert.match(text("data.js"), /^\/\/ ข้อมูลทั้งหมดของเว็บ[\s\S]*window\.ADMIN_PASS = \{"salt":"[0-9a-f]{32}","hash":"[0-9a-f]{64}"\};\n$/);
@@ -129,7 +141,7 @@ const q = (s) => "'" + String(s).replace(/'/g, "''") + "'";
     assert.equal(d1("SELECT count(*) AS n FROM admin_log")[0].n, logN);
     assert.equal(files.get("data.js").sha, sha);
     const log = d1("SELECT who, kind, text FROM admin_log ORDER BY id").map((r) => `${r.kind}: ${r.text}`);
-    assert.equal(log.length, 6, log.join("\n"));
+    assert.equal(log.length, 7, log.join("\n"));
     console.log("bot.check ok\n" + log.join("\n"));
   } finally {
     dev.kill(); mock.close();
