@@ -156,6 +156,8 @@
 </main>
 
 <script>
+  // phuakphi.site/admin.html -> /admin (GitHub Pages เปิดหน้าเดียวกันได้ ไม่ต้องมี .html)
+  if (location.pathname.endsWith("/admin.html")) history.replaceState(null, "", location.pathname.slice(0, -5) + location.search + location.hash);
   const loginResult = takeLogin(); // กลับมาจากหน้าล็อกอิน Discord
   let adminUser = null; // แอดมินที่ล็อกอิน Discord = ใช้ API เขียน repo แทน GitHub token
   const $ = id => document.getElementById(id);
