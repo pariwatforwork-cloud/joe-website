@@ -24,7 +24,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <!-- Pixelify Sans = ตัวอังกฤษแบบพิกเซล, Kanit = ภาษาไทย (ฟอนต์พิกเซลไม่มีตัวไทย) -->
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Kanit:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261206c">
+<link rel="stylesheet" href="style.css?v=20261206d">
 <script src="data.js?v=20261206b"></script>
 <script src="site.js?v=20261206c"></script>
 </head>
@@ -66,11 +66,10 @@
         <button class="mc red" type="button" id="quit-btn">ออกจากเว็บ<small>ปิดหน้านี้</small></button>
       </div>
     </div>
-    <!-- แฟนอาร์ตประจำวัน: ทุกคนเห็นรูปเดียวกันทั้งวัน เปลี่ยนตอนเที่ยงคืน (เวลาไทย) -->
-    <div class="daily" id="daily" hidden>
-      <h2 class="daily-title" id="daily-title">แฟนอาร์ตประจำวัน</h2>
-      <div id="daily-frame"></div>
-      <p class="daily-by" id="daily-by"></p>
+    <!-- แฟนอาร์ตล่าสุด: รูปใหม่สุดจากทุกแกลเลอรี (ไม่รวม NSFW) แบบรูปโพลารอยด์แปะบอร์ด -->
+    <div class="latest" id="latest" hidden>
+      <h2 class="latest-title">✨ แฟนอาร์ตล่าสุด ✨</h2>
+      <div class="latest-grid" id="latest-grid"></div>
     </div>
     <!-- ผู้สนับสนุน: แถบบล็อกทองเตี้ย ๆ โลโก้วิ่งวนไม่หยุด อยู่ใต้แฟนอาร์ตจะได้ไม่ดันแฟนอาร์ตลง (ข้อมูลจาก sponsors.json) -->
     <div class="sponsors" id="sponsors" hidden>
@@ -786,34 +785,17 @@
       // ปก "อวดผลงาน" = รูปล่าสุดที่ไม่ใช่ NSFW (ยังไม่มีรูป = บล็อกทอง)
       const cover = [...show].sort((a, b) => (Date.parse(b.added) || 0) - (Date.parse(a.added) || 0)).find(f => !f.nsfw);
       if (cover) for (const a of galleries[2].links) a.querySelector("img").src = cover.src;
-      const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" }); // ใช้เลือกแฟนอาร์ตประจำวันด้านล่าง
-      const tile = f => el("button", { type: "button", className: frameCls(f.src),
-        ariaLabel: f.artist ? "ดูรูปใหญ่ วาดโดย " + f.artist : "ดูรูปใหญ่", onclick: () => openViewer(f) },
-        el("img", { src: f.src, alt: "", loading: "lazy" }));
-      // แฟนอาร์ตประจำวัน: เอาวันที่ (เวลาไทย) มาแปลงเป็นเลขแล้วเลือกรูป คนทั้งเว็บจึงเห็นรูปเดียวกัน
-      const all = [...joe.map(f => ({ ...f, who: "แฟนอาร์ตโจ้" })), ...earth.map(f => ({ ...f, who: "แฟนอาร์ตเอิร์ธ" })), ...show.map(f => ({ ...f, who: "อวดผลงาน" }))].filter(f => !f.nsfw); // หน้าแรกไม่โชว์รูป NSFW
-      if (!all.length) return;
-      let h = 2166136261;
-      for (const ch of today) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
-      const by = f => (f.artist ? "วาดโดย " + f.artist : "ไม่ทราบชื่อคนวาด") + " · " + f.who;
-      const daily = all[h % all.length];
-      $("daily-frame").replaceChildren(tile(daily));
-      $("daily-by").replaceChildren(by(daily), " ", heart(daily));
-      $("daily").hidden = false;
-      // มีคนกดหัวใจแล้ว = หน้าแรกโชว์แท่นรางวัล 5 อันดับหัวใจเยอะสุดแทนรูปประจำวัน (เท่ากัน = รูปใหม่กว่าชนะ)
-      likesLoaded.then(() => {
-        const top = all.filter(f => likes.counts[f.src] > 0)
-          .sort((a, b) => likes.counts[b.src] - likes.counts[a.src]).slice(0, 5);
-        if (!top.length) return;
-        $("daily-title").textContent = "แฟนอาร์ตยอดนิยม";
-        $("daily").classList.add("has-podium");
-        // ป้ายชื่อบรรทัดเดียว (ชื่อเต็ม + แกลเลอรีอยู่ใน title) เลขอันดับอยู่บนเสาบล็อกแล้ว ไม่ต้องมีเหรียญซ้ำ
-        $("daily-frame").replaceChildren(el("div", { className: "podium" }, ...top.map((f, i) =>
-          el("div", { className: "podium-card rank" + (i + 1), title: "อันดับ " + (i + 1) + " · " + by(f) },
-            tile(f),
-            el("p", { className: "podium-by" }, el("span", { className: "podium-name", textContent: f.artist || "ไม่ทราบชื่อ" }), heart(f))))));
-        $("daily-by").replaceChildren();
-      });
+      // หน้าแรก: แฟนอาร์ตล่าสุด 10 รูปจากทุกแกลเลอรี ใหม่สุดก่อน (ไม่รวม NSFW, รูปในหลังบ้านไม่มีวันที่ = ไม่เอา)
+      const latest = [...joe.map(f => ({ ...f, who: "แฟนอาร์ตโจ้" })), ...earth.map(f => ({ ...f, who: "แฟนอาร์ตเอิร์ธ" })), ...show.map(f => ({ ...f, who: "อวดผลงาน" }))]
+        .filter(f => !f.nsfw && Date.parse(f.added)).sort((a, b) => Date.parse(b.added) - Date.parse(a.added)).slice(0, 10);
+      if (!latest.length) return;
+      $("latest-grid").replaceChildren(...latest.map(f => el("figure", { className: "latest-card", title: (f.artist ? "วาดโดย " + f.artist : "ไม่ทราบชื่อคนวาด") + " · " + f.who },
+        el("button", { type: "button", className: frameCls(f.src), ariaLabel: (isNew(f) ? "รูปใหม่ " : "") + "ดูรูปใหญ่" + (f.artist ? " วาดโดย " + f.artist : ""), onclick: () => openViewer(f) },
+          el("img", { src: f.src, alt: "", loading: "lazy" }),
+          ...(isNew(f) ? [el("b", { className: "new-badge", textContent: "ใหม่!" })] : [])),
+        el("figcaption", {}, el("span", { className: "latest-name", textContent: f.artist || "ไม่ทราบชื่อ" }), heart(f)),
+        el("small", { className: "latest-who", textContent: f.who }))));
+      $("latest").hidden = false;
     });
     $("viewer").onclick = e => { if (e.target === $("viewer")) $("viewer").close(); }; // กดนอกรูป = ปิด
 
@@ -1236,7 +1218,7 @@
   }
   // กันขโมยรูปแบบง่าย ๆ: ปิดคลิกขวา/ลากรูปแฟนอาร์ต (คนตั้งใจจริงยังแคปจอได้ แต่กันการเซฟเล่น ๆ)
   for (const ev of ["contextmenu", "dragstart"])
-    document.addEventListener(ev, e => { if (e.target.tagName === "IMG" && e.target.closest(".frame, .gallery, .strip, .viewer, .podium, #daily")) e.preventDefault(); });
+    document.addEventListener(ev, e => { if (e.target.tagName === "IMG" && e.target.closest(".frame, .gallery, .strip, .viewer, #latest")) e.preventDefault(); });
 </script>
 </body>
 </html>
