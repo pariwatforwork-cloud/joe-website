@@ -24,9 +24,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <!-- Pixelify Sans = ตัวอังกฤษแบบพิกเซล, Kanit = ภาษาไทย (ฟอนต์พิกเซลไม่มีตัวไทย) -->
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Kanit:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261206e">
+<link rel="stylesheet" href="style.css?v=20261206f">
 <script src="data.js?v=20261206b"></script>
-<script src="site.js?v=20261206e"></script>
+<script src="site.js?v=20261206f"></script>
 </head>
 <body>
 <div class="announce" id="announce" hidden></div>
@@ -322,6 +322,27 @@
   // รูปช่อง + ป้าย LIVE (โผล่เมื่อกล่องแม่มีคลาส is-live)
   const avatar = (src, alt) => el("div", { className: "avatar" }, el("img", { src, alt }), el("b", { className: "live-badge", textContent: "● LIVE" }));
   const liveEls = {}; // ส่วนหลัง @ ของช่อง -> กล่องที่ต้องขึ้นกรอบแดงตอนไลฟ์
+  // API กลาง (api/worker.js บน Cloudflare): หัวใจ ยอดเข้าชม ล็อกอิน คลิป TikTok ฯลฯ
+  const API = location.hostname === "localhost" ? "http://127.0.0.1:8790" : "https://phuakphi-api.phuakphi.workers.dev";
+  // คลิป TikTok ของช่อง: โหลดตอนเปิดหน้าช่องครั้งแรก (API อ่านคลิปล่าสุด ~10 คลิปจาก TikTok) โหลดไม่ได้/ไม่มีคลิป = กรอบโปรไฟล์ของ TikTok แทน
+  const tiktokClips = c => {
+    const box = el("div", { className: "tt-grid" }, el("p", { className: "tt-loading", textContent: "กำลังโหลดคลิป TikTok..." }));
+    const card = () => el("iframe", { className: "tt-embed", src: "https://www.tiktok.com/embed/" + c.handle, title: "คลิปล่าสุดของ " + c.name + " บน TikTok", loading: "lazy", allow: "encrypted-media; fullscreen" });
+    let started = false;
+    const load = async () => {
+      if (started || !box.isConnected || box.closest("section").hidden) return; // โหลดตอนหน้าช่องนี้เปิดอยู่เท่านั้น
+      started = true;
+      removeEventListener("pp-route", load);
+      const d = await fetch(API + "/tiktok?handle=" + encodeURIComponent(c.handle)).then(r => r.ok ? r.json() : null).catch(() => null);
+      const vids = (d?.videos ?? []).filter(v => /^\d{10,25}$/.test(v.id));
+      if (!vids.length) return box.replaceWith(card());
+      box.replaceChildren(...vids.map(v => el("iframe", { src: `https://www.tiktok.com/player/v1/${v.id}?description=1&rel=0`,
+        title: v.desc || "คลิป TikTok ของ " + c.name, loading: "lazy", allow: "encrypted-media; fullscreen; picture-in-picture" })));
+    };
+    addEventListener("pp-route", load); // เปลี่ยนหน้า (route ซ่อน/โชว์ section ก่อน listener นี้)
+    setTimeout(load); // เปิดลิงก์หน้าช่องนี้ตรง ๆ
+    return box;
+  };
 
   // โลโก้พิกเซลของลิงก์ (icons/*.svg) ดูจากชื่อเว็บในลิงก์ ไม่รู้จัก = รูปโซ่
   const LINK_SITES = [[/(^|\.)(youtube\.com|youtu\.be)$/, "youtube", "YouTube"], [/(^|\.)tiktok\.com$/, "tiktok", "TikTok"],
@@ -365,9 +386,8 @@
           tiktok ? el("a", { className: "btn", href: url, target: "_blank", rel: "noopener", textContent: "♪ Follow" })
             : el("a", { className: "btn", href: url + "?sub_confirmation=1", target: "_blank", rel: "noopener", textContent: "▶ Subscribe" }))),
       el("h2", { textContent: "คลิปล่าสุด" }),
-      // TikTok: กรอบโปรไฟล์ของ TikTok เอง (โชว์คลิปล่าสุดของช่อง) / YouTube: UC... -> UU... = รายการอัปโหลดทั้งหมดของช่อง
-      tiktok ? el("iframe", { className: "tt-embed", src: "https://www.tiktok.com/embed/" + c.handle, title: "คลิปล่าสุดของ " + c.name + " บน TikTok", loading: "lazy", allow: "encrypted-media; fullscreen" })
-        : player("คลิปล่าสุดของ " + c.name, embed("UU" + rest), c.avatar));
+      // TikTok: คลิปล่าสุดของช่องเป็นตาราง / YouTube: UC... -> UU... = รายการอัปโหลดทั้งหมดของช่อง
+      tiktok ? tiktokClips(c) : player("คลิปล่าสุดของ " + c.name, embed("UU" + rest), c.avatar));
     liveEls[slug] = [slot, pick, sec.querySelector(".head")];
 
     if (c.playlists.length) sec.append(el("h2", { textContent: "เพลย์ลิสต์" }),
@@ -599,8 +619,7 @@
     // ปุ่มส่งแฟนอาร์ตเอิร์ธ = ลิงก์ Discord ในช่อง EarthZz (ลิงก์โซเชียลในหลังบ้าน)
     const earthDiscord = site.channels.find(c => /earth/i.test(c.handle))?.links.find(l => /discord/i.test(l.url))?.url;
     if (earthDiscord) Object.assign($("fanart-earth-send"), { href: earthDiscord, hidden: false });
-    // ❤ หัวใจแฟนอาร์ต + ยอดเข้าชม: ตัวเลขเก็บที่ API กลาง (api/worker.js บน Cloudflare)
-    const API = location.hostname === "localhost" ? "http://127.0.0.1:8790" : "https://phuakphi-api.phuakphi.workers.dev";
+    // ❤ หัวใจแฟนอาร์ต + ยอดเข้าชม: ตัวเลขเก็บที่ API กลาง (API ประกาศไว้ด้านบน ก่อน renderChannel)
     const me = localStorage.ppId ||= crypto.randomUUID(); // รหัสสุ่มของเบราว์เซอร์นี้ กันกดหัวใจซ้ำ
     const likes = { counts: {}, mine: new Set() };
     const hearts = new Map(); // src -> ปุ่มหัวใจทุกปุ่มของรูปนั้น
@@ -1154,26 +1173,46 @@
     const openApply = () => { apMsg(""); paintMe(); $("apply").showModal(); };
     $("apply-btn").onclick = openApply;
     for (const b of document.querySelectorAll("[data-close-apply]")) b.onclick = () => $("apply").close();
+    let ttPreview = ""; // รูปโปรไฟล์ที่ดึงจาก TikTok (โชว์เมื่อไม่ได้อัปรูปเอง)
     $("ap-avatar").onchange = () => {
       const f = $("ap-avatar").files[0];
-      URL.revokeObjectURL($("ap-preview").src);
-      Object.assign($("ap-preview"), f ? { src: URL.createObjectURL(f), hidden: false } : { hidden: true });
+      if ($("ap-preview").src.startsWith("blob:")) URL.revokeObjectURL($("ap-preview").src);
+      const own = $("ap-platform").value === "tiktok" && ttPreview;
+      Object.assign($("ap-preview"), f ? { src: URL.createObjectURL(f), hidden: false } : own ? { src: ttPreview, hidden: false } : { hidden: true });
     };
-    // เลือกแพลตฟอร์ม: TikTok ไม่มีเพลย์ลิสต์ และต้องอัปรูปโปรไฟล์เอง (รูปจาก TikTok เป็นลิงก์ที่หมดอายุ)
+    // เลือกแพลตฟอร์ม: TikTok ไม่มีเพลย์ลิสต์ รูป/ชื่อดึงจาก TikTok ให้เอง (อัปรูปเองแทนได้)
     const paintPlatform = () => {
       const tt = $("ap-platform").value === "tiktok", name = tt ? "TikTok" : "YouTube";
       $("ap-handle-label").textContent = `ลิงก์ช่อง ${name} *`;
       $("ap-handle-hint").textContent = `เช่น https://www.${tt ? "tiktok" : "youtube"}.com/@ชื่อช่อง`;
       $("ap-handle").placeholder = `https://www.${tt ? "tiktok" : "youtube"}.com/@...`;
       $("ap-name-hint").textContent = "เว้นว่าง = ใช้ชื่อจาก " + name;
-      $("ap-avatar-hint").textContent = tt ? "* จำเป็นสำหรับช่อง TikTok" : "เว้นว่าง = ใช้รูปช่องจาก YouTube";
-      $("ap-avatar").required = tt;
+      $("ap-avatar-hint").textContent = `เว้นว่าง = ใช้รูปช่องจาก ${name}`;
       $("ap-playlists-box").hidden = $("ap-fetch-pl").hidden = tt;
+      $("ap-avatar").onchange();
     };
-    $("ap-platform").onchange = paintPlatform;
+    $("ap-platform").onchange = () => { paintPlatform(); lookTikTok(); };
+    // ใส่ลิงก์ช่อง TikTok = ดึงรูปโปรไฟล์ + ชื่อมาโชว์ทันที (หยุดพิมพ์ 0.6 วิ ค่อยถาม API)
+    let ttTimer, ttAsked = "";
+    const lookTikTok = () => {
+      clearTimeout(ttTimer);
+      const h = $("ap-handle").value.match(/@([\w.\-]{3,30})/)?.[1];
+      if ($("ap-platform").value !== "tiktok" || !h || h === ttAsked) return;
+      ttTimer = setTimeout(async () => {
+        ttAsked = h;
+        apMsg("กำลังดึงรูปโปรไฟล์จาก TikTok...");
+        const d = await fetch(API + "/tiktok?avatar&handle=@" + encodeURIComponent(h)).then(r => r.json()).catch(() => null);
+        if (ttAsked !== h) return; // พิมพ์ช่องอื่นไปแล้ว
+        ttPreview = d?.avatar ?? "";
+        $("ap-name").placeholder = d?.name ?? "";
+        apMsg(d?.name ? `เจอช่อง ${d.name} บน TikTok ✔` : (d?.error ?? "หาช่องนี้ใน TikTok ไม่เจอ"), !!d?.name);
+        $("ap-avatar").onchange();
+      }, 600);
+    };
     $("ap-handle").oninput = () => { // วางลิงก์ TikTok/YouTube มา = สลับแพลตฟอร์มให้เอง
       const m = $("ap-handle").value.match(/(tiktok|youtube)\.com/i);
       if (m && $("ap-platform").value !== m[1].toLowerCase()) { $("ap-platform").value = m[1].toLowerCase(); paintPlatform(); }
+      lookTikTok();
     };
     $("ap-fetch-pl").onclick = async () => {
       if (!$("ap-handle").value.trim()) return apMsg("ใส่ลิงก์ช่องยูทูปก่อนนะ");
@@ -1196,7 +1235,7 @@
         const d = await r.json().catch(() => ({}));
         if (r.status === 401) { localStorage.removeItem("ppSession"); account = null; paintMe(); }
         if (!r.ok) throw new Error(d.error || "ส่งไม่สำเร็จ (" + r.status + ")");
-        $("apply-form").reset(); $("ap-avatar").onchange(); paintPlatform();
+        $("apply-form").reset(); ttPreview = ttAsked = $("ap-name").placeholder = ""; paintPlatform();
         apMsg(`ส่งใบสมัครช่อง "${d.name}" แล้ว! 🎉 รอแอดมินตรวจนะ`, true);
       } catch (err) {
         apMsg(err.message === "Failed to fetch" ? "ต่อเน็ตไม่ได้ ลองใหม่อีกครั้ง" : err.message);

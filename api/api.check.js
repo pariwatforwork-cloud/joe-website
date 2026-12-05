@@ -56,9 +56,12 @@ const id = () => crypto.randomUUID();
           res.writeHead(u ? 200 : 401).end(JSON.stringify(u ?? {}));
         } else if (req.url === "/@testchan") { // หน้าช่อง YouTube ปลอม
           res.writeHead(200).end(`<meta property="og:title" content="Test Chan"><meta property="og:image" content="https://yt3.googleusercontent.com/abc=s900-c-k">"externalId":"UCaaaaaaaaaaaaaaaaaaaaaa"`);
-        } else if (req.url.startsWith("/oembed?url=")) { // oEmbed ของ TikTok ปลอม: มีแค่ @ttchan
-          const u = decodeURIComponent(req.url.slice(12));
-          res.writeHead(u === "https://www.tiktok.com/@ttchan" ? 200 : 400).end(JSON.stringify(u === "https://www.tiktok.com/@ttchan" ? { author_url: u, author_name: "TT Chan" } : { code: 400 }));
+        } else if (req.url === "/embed/@ttchan") { // หน้า embed ของ TikTok ปลอม: มีแค่ @ttchan
+          const state = { source: { data: { "/embed/@ttchan": { userInfo: { uniqueId: "ttchan", nickname: "TT Chan", avatarThumbUrl: "http://127.0.0.1:8791/ttav.png" },
+            videoList: [{ id: "7000000000000000001", desc: "คลิปแรก" }, { id: "<bad>" }] } } } };
+          res.writeHead(200).end(`<script id="__FRONTITY_CONNECT_STATE__" type="application/json">${JSON.stringify(state)}</script>`);
+        } else if (req.url === "/ttav.png") { // รูปโปรไฟล์ TikTok ปลอม (png 1x1)
+          res.writeHead(200).end(Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000000" + "1f15c4890000000d49444154789c6360000002000154a24f5d0000000049454e44ae426082", "hex"));
         } else res.writeHead(404).end();
       });
     }).listen(8791);
@@ -148,13 +151,15 @@ const id = () => crypto.randomUUID();
     assert.deepEqual(mineAp.data.playlists, [{ title: "เกม", id: "PLabcdefghij" }]);
     assert.match(mineAp.data.ytAvatar, /=s240-/);
     assert.equal((await (await fetch(API + "/applications/" + mineAp.id, { headers: auth(admin.token) })).json()).mime, "image/png");
-    // ช่อง TikTok: เช็กว่ามีจริงผ่าน oEmbed, ต้องอัปรูปเอง, ไม่มีเพลย์ลิสต์ / Channel ID
+    // ช่อง TikTok: อ่านหน้า embed ของช่อง = ชื่อ + รูปโปรไฟล์ + คลิปล่าสุด, ไม่อัปรูป = เก็บรูปจาก TikTok, ไม่มีเพลย์ลิสต์ / Channel ID
+    const tp = await (await fetch(API + "/tiktok?avatar&handle=@ttchan", { headers: { Origin: O.Origin } })).json(); // พรีวิวในฟอร์ม + คลิปในหน้าช่อง
+    assert.deepEqual([tp.name, tp.videos, tp.avatar.slice(0, 22)], ["TT Chan", [{ id: "7000000000000000001", desc: "คลิปแรก" }], "data:image/png;base64,"]);
+    assert.equal((await fetch(API + "/tiktok?handle=@nope404", { headers: { Origin: O.Origin } })).status, 404);
     assert.equal((await ap({ handle: "https://www.tiktok.com/@nope404" })).status, 404);
-    assert.equal((await ap({ handle: "@ttchan", platform: "tiktok" })).status, 400); // ไม่มีรูป
-    const tt = await ap({ handle: "https://www.tiktok.com/@ttchan?lang=th", playlists: "เกม | PLabcdefghij", avatar: new Blob([png]) });
+    const tt = await ap({ handle: "https://www.tiktok.com/@ttchan?lang=th", playlists: "เกม | PLabcdefghij" });
     assert.equal(tt.status, 200, await tt.clone().text());
     const ttAp = (await (await fetch(API + "/applications", { headers: auth(admin.token) })).json()).applications.find((a) => a.data.handle === "@ttchan");
-    assert.deepEqual([ttAp.data.platform, ttAp.data.id, ttAp.data.name, ttAp.data.playlists], ["tiktok", "", "TT Chan", []]);
+    assert.deepEqual([ttAp.data.platform, ttAp.data.id, ttAp.data.name, ttAp.data.playlists, ttAp.avatar_mime], ["tiktok", "", "TT Chan", [], "image/png"]);
     assert.equal((await fetch(API + "/applications/" + ttAp.id + "?r=reject", { method: "DELETE", headers: auth(admin.token) })).status, 204);
     assert.equal((await fetch(API + "/applications/" + mineAp.id + "?r=reject", { method: "DELETE", headers: auth(admin.token) })).status, 204);
     const log0 = (await (await fetch(API + "/admin-log?kind=channel", { headers: auth(admin.token) })).json()).log;

@@ -723,3 +723,6 @@ a.sp-card:hover { transform:translateY(-2px); box-shadow:inset -2px -2px 0 #000,
 .head img.plat-logo, .pick img.plat-logo, .slot img.plat-logo, img.plat-logo { width:1.1em; height:1.1em; margin:0 .3em 0 0; vertical-align:-.18em;
   border:0; box-shadow:none; background:none; object-fit:contain; image-rendering:auto; flex:none; }
 .tt-embed { display:block; width:100%; max-width:640px; height:400px; margin:0 auto; border:4px solid #111; background:#fff; box-shadow:6px 6px 0 #0008; }
+.tt-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:16px; }
+.tt-grid iframe { width:100%; aspect-ratio:9/16; border:4px solid #111; background:#000; box-shadow:6px 6px 0 #0008; }
+.tt-loading { grid-column:1/-1; text-align:center; }

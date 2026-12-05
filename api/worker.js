@@ -292,11 +292,38 @@ async function channelPlaylists(handle, env) {
   return out.slice(0, 30);
 }
 
-// ช่อง TikTok: ถาม oEmbed ของ TikTok (ไม่ต้องมี key) เจอ = ช่องมีจริง ได้ชื่อช่องมา (ไม่มี Channel ID / รูปที่ใช้ได้ถาวร)
+// ช่อง TikTok: อ่านหน้า embed ของช่อง (กรอบโปรไฟล์ที่ TikTok ให้เว็บอื่นฝัง ไม่ต้องมี key) ได้ชื่อ + ลิงก์รูปโปรไฟล์ + คลิปล่าสุด ~10 คลิป
+// shortcut: TikTok ให้แค่คลิปล่าสุดชุดแรก (ดึงทั้งช่องต้องใช้ API ที่มีลายเซ็น) ถ้า TikTok เปลี่ยนหน้า embed = หาช่องไม่เจอ/ไม่มีคลิป
+// เก็บผลไว้ใน cache 30 นาที (หน้าช่องบนเว็บเรียกทุกครั้งที่มีคนเปิด)
+async function tiktokProfile(handle, env) {
+  const key = new Request("https://cache.phuakphi/tiktok/" + handle.toLowerCase());
+  const hit = await caches.default.match(key).catch(() => null);
+  if (hit) return hit.json();
+  const r = await fetch(`${env.TIKTOK ?? "https://www.tiktok.com"}/embed/${handle}`, { headers: { "User-Agent": "Mozilla/5.0", "Accept-Language": "th,en" } }).catch(() => null);
+  let out = null;
+  try {
+    const state = JSON.parse((await r.text()).match(/<script id="__FRONTITY_CONNECT_STATE__"[^>]*>([\s\S]*?)<\/script>/)[1]);
+    const d = Object.values(state.source.data).find((x) => x?.userInfo);
+    const u = d.userInfo;
+    if (String(u.uniqueId).toLowerCase() === handle.slice(1).toLowerCase()) out = {
+      name: String(u.nickname ?? "").slice(0, 60),
+      avatarUrl: /^https:\/\/[\w.-]+\.(tiktokcdn|tiktokcdn-us|tiktokcdn-eu)\.com\//.test(u.avatarThumbUrl ?? "") || (env.TIKTOK && String(u.avatarThumbUrl).startsWith(env.TIKTOK)) ? u.avatarThumbUrl : "", // env.TIKTOK = TikTok ปลอมตอนทดสอบ
+      videos: (d.videoList ?? []).filter((v) => /^\d{10,25}$/.test(v?.id)).slice(0, 30).map((v) => ({ id: v.id, desc: String(v.desc ?? "").slice(0, 150) })),
+    };
+  } catch {} // หน้าไม่มีข้อมูล = ไม่มีช่องนี้ (หรือ TikTok เปลี่ยนหน้าเว็บ)
+  if (out) await caches.default.put(key, new Response(JSON.stringify(out), { headers: { "Cache-Control": "max-age=1800" } })).catch(() => {});
+  return out;
+}
+// ดาวน์โหลดรูปโปรไฟล์ TikTok มาเก็บเอง (ลิงก์ของ TikTok หมดอายุ) ได้ { mime, b64 } หรือ null
+async function tiktokAvatar(url) {
+  const r = url && await fetch(url).catch(() => null);
+  const bytes = r?.ok && new Uint8Array(await r.arrayBuffer());
+  const mime = bytes && bytes.length <= AVATAR_MAX && sniff(bytes);
+  return mime ? { mime, b64: toB64(bytes) } : null;
+}
 async function lookupTikTok(handle, env) {
-  const o = await fetch(`${env.TIKTOK ?? "https://www.tiktok.com"}/oembed?url=${encodeURIComponent("https://www.tiktok.com/" + handle)}`)
-    .then((r) => (r.ok ? r.json() : null)).catch(() => null);
-  return String(o?.author_url ?? "").toLowerCase().endsWith("/" + handle.toLowerCase()) && { id: "", name: String(o.author_name ?? "").slice(0, 60), avatar: "" };
+  const p = await tiktokProfile(handle, env);
+  return p && { id: "", name: p.name, avatar: "", avatarUrl: p.avatarUrl };
 }
 
 async function apply(request, env, allow) {
@@ -328,8 +355,12 @@ async function apply(request, env, allow) {
     if (!mime) return json({ error: "รูปต้องเป็น png, jpg, gif, webp" }, 415, allow);
     avatar = toB64(bytes);
   }
-  // รูปโปรไฟล์ TikTok เป็นลิงก์ที่หมดอายุ = เอามาใช้บนเว็บไม่ได้ คนสมัครต้องอัปรูปเอง
-  if (tiktok && !avatar) return json({ error: "ช่อง TikTok ต้องอัปรูปโปรไฟล์ด้วยนะ" }, 400, allow);
+  // ไม่อัปรูปเอง = ดาวน์โหลดรูปโปรไฟล์จาก TikTok มาเก็บแทน (ลิงก์ของ TikTok หมดอายุ เลยต้องเก็บตัวรูป)
+  if (tiktok && !avatar) {
+    const a = await tiktokAvatar(yt.avatarUrl);
+    if (!a) return json({ error: "ดึงรูปโปรไฟล์จาก TikTok ไม่ได้ อัปรูปเองแทนนะ" }, 400, allow);
+    [avatar, mime] = [a.b64, a.mime];
+  }
   const data = {
     ...(tiktok && { platform: "tiktok" }),
     handle, id: yt.id, ytName: yt.name, ytAvatar: yt.avatar,
@@ -487,7 +518,7 @@ async function botChannel(env, row) {
     await env.DB.prepare("UPDATE applications SET data = ? WHERE id = ?").bind(JSON.stringify({ ...d, bot: reason }), row.id).run();
     await logEvent(env, BOT, "channel", `ไม่อนุมัติอัตโนมัติ (รอแอดมิน): ช่อง ${d.name} (${d.handle}) เพราะ${reason}`);
   };
-  if (d.platform === "tiktok") return hold("ช่อง TikTok ใช้รูปโปรไฟล์ที่คนสมัครอัปมาเอง บอทดูรูปไม่ได้"); // แอดมินต้องดูเอง
+  if (d.platform === "tiktok") return hold("ช่อง TikTok ให้แอดมินตรวจเอง (บอทเช็กได้แค่ช่อง YouTube)");
   const yt = await lookupChannel(d.handle, env);
   if (!yt || yt.id !== d.id) return hold("หาช่องนี้ใน YouTube ไม่เจอ หรือ Channel ID ไม่ตรง");
   const file = await ghFile(env, "GET", "data.js");
@@ -613,6 +644,17 @@ export default {
         if (!/^@[\w.\-]{3,30}$/.test(handle)) return json({ error: "ใส่ลิงก์ช่องแบบ youtube.com/@ชื่อช่อง ก่อนนะ" }, 400, allow);
         const playlists = await channelPlaylists(handle, env);
         return playlists ? json({ playlists }, 200, allow) : json({ error: "หาช่อง " + handle + " ใน YouTube ไม่เจอ" }, 404, allow);
+      }
+
+      // ช่อง TikTok: ?handle=@ช่อง → { name, avatar (data: URL), videos: [{ id, desc }] } ใช้พรีวิวในฟอร์มสมัคร + คลิปในหน้าช่อง
+      if (request.method === "GET" && pathname === "/tiktok") {
+        if (!ORIGINS.has(origin)) return json({ error: "origin" }, 403, allow);
+        const handle = "@" + (searchParams.get("handle") ?? "").replace(/^@/, "");
+        if (!/^@[\w.\-]{3,30}$/.test(handle)) return json({ error: "ใส่ลิงก์ช่องแบบ tiktok.com/@ชื่อช่อง ก่อนนะ" }, 400, allow);
+        const p = await tiktokProfile(handle, env);
+        if (!p) return json({ error: "หาช่อง " + handle + " ใน TikTok ไม่เจอ" }, 404, allow);
+        const a = searchParams.has("avatar") ? await tiktokAvatar(p.avatarUrl) : null; // รูปเฉพาะตอนขอ (ฟอร์มสมัคร)
+        return json({ name: p.name, avatar: a ? `data:${a.mime};base64,${a.b64}` : "", videos: p.videos }, 200, allow);
       }
 
       // หลังบ้าน: ดูคิว / ดูรูป / ลบออกจากคิว (อนุมัติ = หลังบ้านเอารูปขึ้น GitHub เองแล้วค่อยลบจากคิว)
