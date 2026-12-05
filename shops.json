@@ -1,5 +1,33 @@
 [
   {
+    "id": "f66c02d0-569d-4063-80fb-fc502dfa11d3",
+    "src": "shops/f66c02d0-0.webp",
+    "images": [
+      "shops/f66c02d0-0.webp"
+    ],
+    "name": "Haru's Den",
+    "desc": "🎉โปรโมชั่นเปิดร้าน!🎉\r\nรับวาด ครึ่งตัว + ลงสี จากปกติ 50 บาท\r\nเหลือเพียง 40 บาทเท่านั้น!✨\r\n\r\n🎨ครึ่งตัว ลงสี — 40 บาท\r\n✨เพิ่มรายละเอียด — +10–20 บาท\r\n👨‍🎨เพิ่มตัวละคร — +20 บาท/ตัว\r\n♻️แก้ไขได้ไม่เกิน 3 ครั้ง\r\n\r\n🎁โปรโมชั่นนี้สำหรับ 5 คิวแรกเท่านั้น!\r\nหมด 5 คิวแล้วกลับเป็นราคาปกติ 50 บาท\r\nรับเติมเกมRobloxด้วยนะ แค่คนละร้าน",
+    "links": [
+      {
+        "label": "Robux",
+        "url": "https://www.facebook.com/share/1Jbpur8c1k/"
+      },
+      {
+        "label": "Commission",
+        "url": "https://www.facebook.com/share/1G7BJZrPog/"
+      }
+    ],
+    "owner": {
+      "name": "𐀔 ͜͡𝒦 ᴜ𝓝🪽𓂃 ࣪˖ ִֶָ",
+      "avatar": "https://cdn.discordapp.com/avatars/1517248811381162258/8da8f4e50e013158cd33f26e76c22b02.png?size=64"
+    },
+    "cats": [
+      "art",
+      "other"
+    ],
+    "added": "2026-12-05T11:04:39.630Z"
+  },
+  {
     "id": "b826e57b-031d-445f-b880-8ae1555c58cf",
     "src": "shops/b826e57b-0.webp",
     "images": [
