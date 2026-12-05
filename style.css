@@ -730,6 +730,9 @@ a.sp-card:hover { transform:translateY(-2px); box-shadow:inset -2px -2px 0 #000,
 .plat-tabs { display:flex; justify-content:center; gap:10px; margin:0 0 14px; flex-wrap:wrap; }
 .plat-tabs.big { margin-bottom:28px; }
 .plat-tabs.big .mc { font-size:1.2rem; padding:10px 22px; }
-.plat-tabs .mc small { display:inline; margin-left:4px; opacity:.8; }
-.plat-tabs .mc.on { background:var(--grass); box-shadow:inset -3px -4px 0 var(--grass-dark), inset 3px 3px 0 #8fce5f; }
 .pick[hidden], .catalog-grid[hidden], .plat-tabs[hidden], .plat-tabs .mc[hidden] { display:none; }
+/* ปุ่มแท็บ: ตัวขาว Kanit อ่านง่าย (ในกล่องแคตตาล็อกตัวหนังสือเทาเข้ม = มองไม่เห็น) เลือกอยู่ = สีแพลตฟอร์ม */
+.plat-tabs .mc { color:#fff; font-family:Kanit, sans-serif; font-weight:600; text-shadow:2px 2px 0 #000; background:#5b5b6e; box-shadow:inset -3px -4px 0 #3a3a48, inset 3px 3px 0 #8a8aa0; }
+.plat-tabs .mc small { display:inline-block; margin-left:6px; padding:0 7px; background:#0006; border-radius:8px; font-size:.85em; color:#fff; }
+.plat-tabs .mc.on[data-plat="youtube"] { background:#d9252a; box-shadow:inset -3px -4px 0 #8f1418, inset 3px 3px 0 #ff6b6f; outline:3px solid #ffe066; }
+.plat-tabs .mc.on[data-plat="tiktok"] { background:#161823; box-shadow:inset -3px -4px 0 #fe2c55, inset 3px 3px 0 #25f4ee; outline:3px solid #ffe066; }
