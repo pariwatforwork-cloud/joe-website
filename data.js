@@ -300,20 +300,62 @@ window.DEFAULT_SITE = {
       "about": "",
       "featured": [],
       "playlists": [
-        { "title": "Nokrit Kara", "id": "PLBGIrOSLsfUk" },
-        { "title": "Madiwa เซเรน่า", "id": "PLAWETlRptxIY" },
-        { "title": "Matsuri | ไวน์น่า คิมิโกะ", "id": "PLgmt1kis1uRy9sWNdqfDsfGWSSTkaRKRi" },
-        { "title": "animalyacademyไวน์น่าฮัสกี้", "id": "PLgmt1kis1uRwFxXsNcpIIv3dGYQDe8L2_" },
-        { "title": "Monstersawakeเซเรน่า?", "id": "PLgmt1kis1uRyZX5VsZMeXJeFpz8AURwh5" },
-        { "title": "Lopsanghanเลลิท", "id": "PLgmt1kis1uRwy3qrZQPDsHQhQjxN5FVbK" },
-        { "title": "Dreamstagemcrp ไวน์น่า", "id": "PLgmt1kis1uRwSoaO4E58UfZJseFVkLrlV" },
-        { "title": "WisteriaHighSchool ไวน์น่า", "id": "PLgmt1kis1uRz1pjCsnAwuxoKTxWHnlidT" },
-        { "title": "wizardryacademy ไดอาน่า", "id": "PLgmt1kis1uRx9JEvY5wSyW9KRERBoweOu" },
-        { "title": "FriendsCraft RP SS1 เอลดิส", "id": "PLgmt1kis1uRwPE8IpGb-knYvhkG-bgUu8" },
-        { "title": "THE SURVIVAL ENIGMA น่าจัง", "id": "PLgmt1kis1uRxFRTkTN838bYBzvEwSrsp_" },
-        { "title": "【Death Vote】วีน่า", "id": "PLgmt1kis1uRwcEeW2OuZwD2nFXTW3kyGu" },
-        { "title": "Asterisk school ไวน์น่า", "id": "PLgmt1kis1uRzEMNAjnn8ODUCGW3flt7lz" },
-        { "title": "♡˚SkyRealms˚♡ selena", "id": "PLgmt1kis1uRzgvHC-HRshm_q48rwbGKq2" }
+        {
+          "title": "Nokrit Kara",
+          "id": "PLBGIrOSLsfUk"
+        },
+        {
+          "title": "Madiwa เซเรน่า",
+          "id": "PLAWETlRptxIY"
+        },
+        {
+          "title": "Matsuri | ไวน์น่า คิมิโกะ",
+          "id": "PLgmt1kis1uRy9sWNdqfDsfGWSSTkaRKRi"
+        },
+        {
+          "title": "animalyacademyไวน์น่าฮัสกี้",
+          "id": "PLgmt1kis1uRwFxXsNcpIIv3dGYQDe8L2_"
+        },
+        {
+          "title": "Monstersawakeเซเรน่า?",
+          "id": "PLgmt1kis1uRyZX5VsZMeXJeFpz8AURwh5"
+        },
+        {
+          "title": "Lopsanghanเลลิท",
+          "id": "PLgmt1kis1uRwy3qrZQPDsHQhQjxN5FVbK"
+        },
+        {
+          "title": "Dreamstagemcrp ไวน์น่า",
+          "id": "PLgmt1kis1uRwSoaO4E58UfZJseFVkLrlV"
+        },
+        {
+          "title": "WisteriaHighSchool ไวน์น่า",
+          "id": "PLgmt1kis1uRz1pjCsnAwuxoKTxWHnlidT"
+        },
+        {
+          "title": "wizardryacademy ไดอาน่า",
+          "id": "PLgmt1kis1uRx9JEvY5wSyW9KRERBoweOu"
+        },
+        {
+          "title": "FriendsCraft RP SS1 เอลดิส",
+          "id": "PLgmt1kis1uRwPE8IpGb-knYvhkG-bgUu8"
+        },
+        {
+          "title": "THE SURVIVAL ENIGMA น่าจัง",
+          "id": "PLgmt1kis1uRxFRTkTN838bYBzvEwSrsp_"
+        },
+        {
+          "title": "【Death Vote】วีน่า",
+          "id": "PLgmt1kis1uRwcEeW2OuZwD2nFXTW3kyGu"
+        },
+        {
+          "title": "Asterisk school ไวน์น่า",
+          "id": "PLgmt1kis1uRzEMNAjnn8ODUCGW3flt7lz"
+        },
+        {
+          "title": "♡˚SkyRealms˚♡ selena",
+          "id": "PLgmt1kis1uRzgvHC-HRshm_q48rwbGKq2"
+        }
       ],
       "links": [
         {
@@ -325,6 +367,318 @@ window.DEFAULT_SITE = {
           "url": "https://www.tiktok.com/@senavir.ch"
         }
       ],
+      "schedule": []
+    },
+    {
+      "name": "Noctilune",
+      "tagline": "ยืนดีต้อนรับนะครับ เหล่ามันม่วงทั้งหลายยยย",
+      "id": "UCuX0c5aQfAXcUhGQ23mjenA",
+      "handle": "@NoctisLunar",
+      "avatar": "https://yt3.googleusercontent.com/tlQu6QrnVEf9go9IRXQHP0R84ArzCSpzShHJpIS8GOoL7OL1DjKieXTna3wjhwJsMvUPh5MXhA=s240-c-k-c0x00ffffff-no-rj",
+      "contact": "",
+      "about": "",
+      "featured": [],
+      "playlists": [
+        {
+          "title": "Summer SS2",
+          "id": "PLRZ6ae-rZrYc"
+        },
+        {
+          "title": "Protocol",
+          "id": "PLZmTME7hRxeY"
+        },
+        {
+          "title": "Raekroem",
+          "id": "PLGGf9ut28y7c"
+        },
+        {
+          "title": "INSOUL 1990S",
+          "id": "PL7h4xyxfWVmBfyXPX4bQ4xrtwrEVI_jub"
+        },
+        {
+          "title": "Kampanarth",
+          "id": "PL7h4xyxfWVmChbN1A7P-o-6onIiiPXwgk"
+        }
+      ],
+      "links": [],
+      "schedule": []
+    },
+    {
+      "name": "KiwSoHardZ",
+      "tagline": "",
+      "id": "UCSk0NVjgoW6MWJ1gZRW1_sQ",
+      "handle": "@kiwsohardzz",
+      "avatar": "https://yt3.googleusercontent.com/9H4HhTRQT5X3v9KuX7JRSJ_0QcJhla528jUk0yzPToBxOrMGzWXXJbnD-NSTfHQvTzWnMifd=s240-c-k-c0x00ffffff-no-rj",
+      "contact": "",
+      "about": "",
+      "featured": [],
+      "playlists": [
+        {
+          "title": "Blight Academy SS3",
+          "id": "PLABXccTKYdt8"
+        },
+        {
+          "title": "Senyear",
+          "id": "PLJ_1I_d2yENc"
+        },
+        {
+          "title": "Arc Horizon",
+          "id": "PLLCCXbkTzcrsHXOOHZ2zQ8KsHbTVzT9-K"
+        },
+        {
+          "title": "Blight Academy SS2",
+          "id": "PLLCCXbkTzcruEQc2EBSO0j9DP3XDVVFvc"
+        },
+        {
+          "title": "FriendsCraft RP",
+          "id": "PLLCCXbkTzcrtGH68jl5U7VJK0oCiIl24X"
+        },
+        {
+          "title": "J-Break",
+          "id": "PLLCCXbkTzcruzf-XrNdKq3f-11JGf7AbM"
+        },
+        {
+          "title": "OnFriends",
+          "id": "PLLCCXbkTzcruKB-CIbMMncdeCOc7fsAbX"
+        },
+        {
+          "title": "Underground | SenctariaSS3",
+          "id": "PLLCCXbkTzcrtYU5cin3h1WNA8rPdhKrQo"
+        },
+        {
+          "title": "Dekskate",
+          "id": "PLLCCXbkTzcrvTNnmvDGi5GQKaW1FJoI6_"
+        },
+        {
+          "title": "Blight Academy",
+          "id": "PLLCCXbkTzcrvrjtgpLb2HSFpbUiJJArzV"
+        },
+        {
+          "title": "Genesis Academy",
+          "id": "PLLCCXbkTzcrs4mLwpXP_YFlVuHE60NPU8"
+        },
+        {
+          "title": "Re:MANA",
+          "id": "PLLCCXbkTzcrtKvterC3CNJ4uFNRpeSNyk"
+        },
+        {
+          "title": "Senctariass2",
+          "id": "PLLCCXbkTzcrve2AoZC2TpHwiRBXlDSBwr"
+        },
+        {
+          "title": "DeathLine | Lù Fēi",
+          "id": "PLLCCXbkTzcru_tgZiJGuIN--w7DN2lKB-"
+        },
+        {
+          "title": "Senctraria Magic SS1",
+          "id": "PLLCCXbkTzcruNIDjqJV3or33NxThuB83s"
+        },
+        {
+          "title": "Cover By KiwSoHardZ",
+          "id": "PLLCCXbkTzcrvTaqh7kCkpq71bWx3Kk4bY"
+        },
+        {
+          "title": "FriendsCraft SMP SS7",
+          "id": "PLLCCXbkTzcruklaJFSCTUzNqNi_hnYBqB"
+        },
+        {
+          "title": "Pocket Journey SS1",
+          "id": "PLLCCXbkTzcrtVJ7jxbT_D7oU87TOIpK3M"
+        },
+        {
+          "title": "FriendsCraft SMP SS6",
+          "id": "PLLCCXbkTzcruZ8c9VgXc5jP5IGSgcBn1T"
+        },
+        {
+          "title": "FriendsCraft SMP SS5",
+          "id": "PLLCCXbkTzcrsm_6OUqbZVfpY5iRHTeS0X"
+        }
+      ],
+      "links": [],
+      "schedule": []
+    },
+    {
+      "name": "N4iKI",
+      "tagline": "ฮาย ใครกันเอ่ย ใครกันน้า",
+      "id": "UCkxYPkvxIhorqG9577J0KGg",
+      "handle": "@naikich54",
+      "avatar": "https://yt3.googleusercontent.com/wkBpuLvC_SWCoLji7DwW1OI1EovNsDdm1xbeoAqCvKe9O2MuX6RSdMBDue-A3SbtoNupM9kxe1o=s240-c-k-c0x00ffffff-no-rj",
+      "contact": "",
+      "about": "",
+      "featured": [],
+      "playlists": [
+        {
+          "title": "Senyear",
+          "id": "PLMJZpX95-u4E"
+        },
+        {
+          "title": "SoulLink",
+          "id": "PLBX3iEeGidPG0usomq-nTv6tRmO9wwJz9"
+        }
+      ],
+      "links": [],
+      "schedule": []
+    },
+    {
+      "name": "inwzazaeiei",
+      "tagline": "",
+      "id": "UCH5VPD9M0aY4AdijbZW3whg",
+      "handle": "@inwzazaeiei111",
+      "avatar": "https://yt3.googleusercontent.com/XqMDPQmBa4tUc6Gn90JwiZBYk-HvBFt-gmRI8NxNj-GgOLUzkFBolI7KQE0VoqVZrhk0hzLqDw=s240-c-k-c0x00ffffff-no-rj",
+      "contact": "",
+      "about": "",
+      "featured": [],
+      "playlists": [
+        {
+          "title": "Summerrpss2",
+          "id": "PLN0lrKG7AW1Q"
+        },
+        {
+          "title": "blackveilrequiem",
+          "id": "PLExSHGpPtlC0"
+        },
+        {
+          "title": "Blightacademyss3",
+          "id": "PLcWm2Q2ts7bs"
+        },
+        {
+          "title": "Soul Link",
+          "id": "PL8BBKl869gDxjSYSqTllGpcRSM9dBOG4t"
+        },
+        {
+          "title": "Matsuri",
+          "id": "PL8BBKl869gDynDYhBw_mmfp9ev9UjyNNo"
+        },
+        {
+          "title": "Blightacademyss2",
+          "id": "PL8BBKl869gDxhbbjMIU-kyHIaQLjg8Chl"
+        },
+        {
+          "title": "Nkm",
+          "id": "PL8BBKl869gDyfXcKtbjpoqXBBIKeZyVE8"
+        },
+        {
+          "title": "Night Secret",
+          "id": "PL8BBKl869gDzOQPRhCO2fL5WP2fPavvMV"
+        },
+        {
+          "title": "Summer",
+          "id": "PL8BBKl869gDy7x8aBntUdOiykNd-0-vlA"
+        },
+        {
+          "title": "BlightAcademyss1",
+          "id": "PL8BBKl869gDzNTTGd9w75OkV3UQmNcSO2"
+        }
+      ],
+      "links": [],
+      "schedule": []
+    },
+    {
+      "name": "Chocolate_e",
+      "tagline": "สวัสดีคั้บบ ผม mj หรือจะเรียก โม m ช็อคโก้ หรืออะไรก็ได้คั้บ เป็นเจ้าของช่องสุดต",
+      "id": "UCrl-SuxleVHutMdk4r1EI1g",
+      "handle": "@chocolatee_ex",
+      "avatar": "https://yt3.googleusercontent.com/EaORHuCLDMYMgUVN_Nj6OpfiI3JjXS9o6BC3auiv9lo7Gp07FX6YMtFGCtcUyURLwDqO48Ql=s240-c-k-c0x00ffffff-no-rj",
+      "contact": "",
+      "about": "",
+      "featured": [],
+      "playlists": [
+        {
+          "title": "Waddaimod",
+          "id": "PLbkOb9H1Vokk"
+        },
+        {
+          "title": "AXIA Project",
+          "id": "PLXrEtsVGFXbY"
+        },
+        {
+          "title": "The Anomaly Secret",
+          "id": "PLQ3SkCsWm2kZNeYyNNiJIrSPtgD-95kTN"
+        },
+        {
+          "title": "Rank In Love ss1",
+          "id": "PLQ3SkCsWm2kaFgM0efMad51ztikAIaRb3"
+        },
+        {
+          "title": "Banggu Buchayan",
+          "id": "PLQ3SkCsWm2kb87QC9HVltbu9UwRA8WYJ8"
+        },
+        {
+          "title": "ราชวิทยาลัยเลอแวร์ | FMN RP SS3",
+          "id": "PLQ3SkCsWm2kakgiPZLO5AdTwKbbxP3tya"
+        }
+      ],
+      "links": [],
+      "schedule": []
+    },
+    {
+      "name": "Yuhan_A. CH.",
+      "tagline": "DOIN' NOTHING JUST HONK!",
+      "id": "UCoF1G9V0eHQf8zBxZj73wCA",
+      "handle": "@YUhxnv",
+      "avatar": "https://yt3.googleusercontent.com/Fvh0h8wS7iRLUQO5pdXBNPr9YTBSCIOKUeI1K5c7yE0F9MtNNqXPv_Uw2rL0JQK1gBmzLdcgRg=s240-c-k-c0x00ffffff-no-rj",
+      "contact": "",
+      "about": "",
+      "featured": [],
+      "playlists": [
+        {
+          "title": "Blank_Tryston",
+          "id": "PLQZVJHv6jWS8"
+        },
+        {
+          "title": "Grimveil_Zyon Luminous",
+          "id": "PLe5vrlh1dfWE"
+        },
+        {
+          "title": "รวมกองฝูงห่านโจร",
+          "id": "PLHEBLTX3eEEc"
+        },
+        {
+          "title": "RaekRoem_Zelin Herin",
+          "id": "PLW7XiL_SNg2o"
+        },
+        {
+          "title": "Jormjon_Shunn",
+          "id": "PLKxaloapV4u4"
+        },
+        {
+          "title": "Crimsonhex_Hanue",
+          "id": "PLS8057buEOm0"
+        },
+        {
+          "title": "Sanae_Evan",
+          "id": "PLVrgDzcz23Wo"
+        },
+        {
+          "title": "RungRoch_Onyx Orfare",
+          "id": "PLQdp6VzpX-r9vCkLDXjIFk_fqExK9JzlS"
+        },
+        {
+          "title": "CrownwardAcademy_Zeraphim",
+          "id": "PLQdp6VzpX-r923KYduDJ45L85ov4MYD9n"
+        },
+        {
+          "title": "RintoAcademy_Yuhan",
+          "id": "PLQdp6VzpX-r8Il4nM4LWrwbf7wQrIDGVn"
+        },
+        {
+          "title": "ProtekxiaAcademy_Xen Haku Zylas",
+          "id": "PLQdp6VzpX-r8AcKZSEiy_dqU9Vtnt4Csq"
+        },
+        {
+          "title": "Raluk_Zelin",
+          "id": "PLQdp6VzpX-r-MBJVmgF22SoG0z3BheU30"
+        },
+        {
+          "title": "Raklueat_Axyl",
+          "id": "PLQdp6VzpX-r_NK6LfI9a2JUnaQKWGL1DS"
+        },
+        {
+          "title": "AFTERFALL_Fylan",
+          "id": "PLQdp6VzpX-r_A0TU7q7SvkxfUScfr1dcu"
+        }
+      ],
+      "links": [],
       "schedule": []
     }
   ]
