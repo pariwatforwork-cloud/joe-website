@@ -70,7 +70,8 @@ nav > a:hover, .btn:hover, .links a:hover, .mc:hover {
 /* ลายพิกเซลหินมายคราฟบนปุ่มทุกสี: เบลนด์ทับสีพื้นของปุ่มนั้น (เขียว/แดง/ฟ้าตอนชี้) ไม่ต้องแก้ทีละสี */
 nav > a, .btn, .links a, .mc {
   background-image:url(textures/stone.svg) !important; background-size:32px !important; background-position:0 0 !important;
-  background-blend-mode:hard-light; image-rendering:pixelated;
+  background-blend-mode:soft-light; image-rendering:pixelated; /* soft-light = ลายจาง ๆ ตัวหนังสือยังอ่านง่าย */
+  text-shadow:2px 2px 0 #000c !important;
 }
 a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible { outline:3px solid #ffeb3b; outline-offset:2px; }
 
