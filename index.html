@@ -839,13 +839,14 @@
           .map(l => el("a", { className: "mc green", href: l.url, target: "_blank", rel: "noopener nofollow", textContent: l.label || (s.kind === "project" ? "เปิดดู" : "ไปที่ร้าน") }))));
       $("shop-list").replaceChildren(...shops.map(s => { const c = shopCard(s); c.dataset.id = s.id; c.dataset.cats = catsOf(s).join(" "); return c; }));
       $("project-list").replaceChildren(...projects.map(s => { const c = shopCard(s); c.dataset.id = s.id; return c; }));
+      shopPager.show(1); projectPager.show(1);
       // ปุ่มกรองหมวด: โชว์เฉพาะหมวดที่มีร้าน พร้อมจำนวน
       const count = k => k === "all" ? shops.length : shops.filter(s => catsOf(s).includes(k)).length;
       const btns = [["all", "ทั้งหมด"], ...Object.entries(SHOP_CATS)].filter(([k]) => count(k)).map(([k, t]) => {
         const b = el("button", { type: "button", className: "mc", textContent: t + " (" + count(k) + ")" });
         b.onclick = () => {
           for (const x of btns) x.setAttribute("aria-pressed", x === b);
-          for (const c of $("shop-list").children) c.hidden = k !== "all" && !c.dataset.cats.split(" ").includes(k);
+          shopPager.filter(c => k === "all" || c.dataset.cats.split(" ").includes(k));
         };
         return b;
       });
@@ -854,6 +855,36 @@
       btns.forEach((b, i) => b.setAttribute("aria-pressed", !i)); // ไม่ใช้ click() เดี๋ยวมีเสียงคลิกตอนโหลดหน้า
       account ? loadMine() : markMine(); // ล็อกอินอยู่ = หาร้านของตัวเองมาติดปุ่มแก้ไขที่การ์ด
     });
+    // แบ่งหน้า: หน้าละ 6 ร้าน ปุ่ม ‹ 1 2 3 › ใต้รายการ (หน้าเยอะ = 1 … 4 5 6 … 12) เปลี่ยนหน้า = การ์ดเลื่อนเข้ามาทีละใบ
+    const PER_PAGE = 6;
+    function pager(list) {
+      const nav = el("div", { className: "pager", role: "navigation", ariaLabel: "เลือกหน้า" }); // ไม่ใช้ <nav> เพราะจะติดสไตล์แถบเมนูบน
+      list.after(nav);
+      let page = 1, keep = () => true;
+      const show = (p, dir = 0) => {
+        const cards = [...list.children].filter(c => c.classList.contains("shop-card"));
+        const match = cards.filter(keep);
+        const pages = Math.max(1, Math.ceil(match.length / PER_PAGE));
+        page = Math.min(Math.max(1, p), pages);
+        const on = new Set(match.slice((page - 1) * PER_PAGE, page * PER_PAGE));
+        let i = 0;
+        for (const c of cards) { c.hidden = !on.has(c); if (on.has(c)) c.style.setProperty("--i", i++); }
+        list.classList.remove("page-next", "page-prev");
+        if (dir) { void list.offsetWidth; list.classList.add(dir > 0 ? "page-next" : "page-prev"); } // อ่าน offsetWidth = เล่นอนิเมชันซ้ำได้
+        // ปุ่มเลขหน้า: หน้าแรก หน้าสุดท้าย และรอบ ๆ หน้าปัจจุบัน
+        const nums = [...new Set([1, page - 1, page, page + 1, pages])].filter(n => n >= 1 && n <= pages).sort((a, b) => a - b);
+        const go = (n, label, extra = {}) => el("button", { type: "button", className: "mc", textContent: label ?? n, ...extra,
+          onclick: () => { show(n, n > page ? 1 : -1); scrollTo({ top: list.getBoundingClientRect().top + scrollY - 110, behavior: "smooth" }); } });
+        nav.replaceChildren(
+          go(page - 1, "‹", { disabled: page === 1, ariaLabel: "หน้าก่อน" }),
+          ...nums.flatMap((n, j) => [j && n - nums[j - 1] > 1 ? el("span", { className: "gap", textContent: "…" }) : "",
+            n === page ? el("button", { type: "button", className: "mc", textContent: n, ariaCurrent: "page", disabled: true }) : go(n)]),
+          go(page + 1, "›", { disabled: page === pages, ariaLabel: "หน้าถัดไป" }));
+        nav.hidden = pages < 2;
+      };
+      return { show, filter: f => { keep = f; show(1, 1); } };
+    }
+    const shopPager = pager($("shop-list")), projectPager = pager($("project-list"));
     // รายละเอียดยาว = โชว์ 6 บรรทัดแรก + ปุ่มอ่านต่อ (การ์ดจะได้ไม่ยาวเกิน)
     function shopDesc(t) {
       const p = el("p", { className: "shop-desc", textContent: t });

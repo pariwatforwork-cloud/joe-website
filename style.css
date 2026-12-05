@@ -711,3 +711,17 @@ a.sp-card:hover { transform:translateY(-2px); box-shadow:inset -2px -2px 0 #000,
 @keyframes bye-in { from { opacity:0; } }
 @keyframes bye-pop { from { transform:scale(.3); opacity:0; } }
 @media (prefers-reduced-motion: reduce) { .bye, .bye h2, .bye p { animation:none; } }
+
+/* แบ่งหน้าร้านค้า/โปรเจค: ปุ่มเลขหน้าแบบปุ่มมายคราฟ หน้าปัจจุบันสีทอง + การ์ดเลื่อนเข้ามาทีละใบตอนเปลี่ยนหน้า */
+.pager { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:8px; margin:28px 0 0; }
+.pager .mc { min-width:46px; padding:8px 12px; font:700 1.05rem "Kanit",system-ui,sans-serif; }
+.pager .mc[aria-current] { opacity:1; cursor:default; color:#3a2600; background-color:#f5c22e; box-shadow:inset -3px -4px 0 #9c6b14, inset 3px 3px 0 #fff27a, 0 0 14px #ffd84a88;
+  text-shadow:1px 1px 0 #fff6 !important; transform:translateY(-3px); }
+#shops, #projects { overflow-x:clip; } /* การ์ดที่กำลังเลื่อนเข้ามาไม่ทำให้หน้าเว็บมีแถบเลื่อนแนวนอน */
+.pager .mc:disabled:not([aria-current]) { opacity:.4; }
+.pager .gap { font-weight:700; padding:0 2px; }
+.shops.page-next > .shop-card:not([hidden]) { animation:page-in-r .5s cubic-bezier(.2,.9,.3,1.15) both; animation-delay:calc(var(--i, 0) * 70ms); }
+.shops.page-prev > .shop-card:not([hidden]) { animation:page-in-l .5s cubic-bezier(.2,.9,.3,1.15) both; animation-delay:calc(var(--i, 0) * 70ms); }
+@keyframes page-in-r { from { opacity:0; transform:translateX(60px) scale(.94); } }
+@keyframes page-in-l { from { opacity:0; transform:translateX(-60px) scale(.94); } }
+@media (prefers-reduced-motion: reduce) { .shops.page-next > .shop-card, .shops.page-prev > .shop-card { animation:none; } }
