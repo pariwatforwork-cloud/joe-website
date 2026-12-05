@@ -970,6 +970,81 @@ window.DEFAULT_SITE = {
       "playlists": [],
       "links": [],
       "schedule": []
+    },
+    {
+      "name": "ShaneKaru",
+      "tagline": "",
+      "id": "UCO1fQGYFIoi8Ce4DWLHu2LQ",
+      "handle": "@xShaneKaru",
+      "avatar": "https://yt3.googleusercontent.com/cVH1TtTcXOY9KFEJ6gajJO_Rk1okJgcgURdmPiy3uK_7jQUBKiA2ueRgi_LAt9QI-DBlvLWyCw=s240-c-k-c0x00ffffff-no-rj",
+      "contact": "",
+      "about": "",
+      "featured": [],
+      "playlists": [
+        {
+          "title": "WadDaiMod",
+          "id": "PLPHKPDTDXmWc"
+        },
+        {
+          "title": "HollowayRP",
+          "id": "PLOBDG_3CLK6s"
+        },
+        {
+          "title": "WiteeXian",
+          "id": "PLWhVosS_ZlaM"
+        },
+        {
+          "title": "SenYear",
+          "id": "PLeLPZYi6AHdk"
+        },
+        {
+          "title": "Sanae",
+          "id": "PLK3PlLgsAmBM"
+        },
+        {
+          "title": "Rank in love SS2",
+          "id": "PLmo1wHwdGAll3DSRB6ny6Ko3VKeE8Ra5Z"
+        },
+        {
+          "title": "Seirei no Michi",
+          "id": "PLmo1wHwdGAlmPapD2EEm4_iTnZIqfV_cW"
+        },
+        {
+          "title": "CrownwardAcademy",
+          "id": "PLmo1wHwdGAlnpg-nCNwqMAT9nrIE_O2KD"
+        },
+        {
+          "title": "DreamStageSS2",
+          "id": "PLmo1wHwdGAll8Y-nEGlXDEKKktBiUvK2w"
+        },
+        {
+          "title": "AnimalyAcademy",
+          "id": "PLmo1wHwdGAlmKfuKDFIop0x_ACF3nRGeh"
+        },
+        {
+          "title": "LIFEFALL",
+          "id": "PLmo1wHwdGAlkSmJjj5iKsmuXCPFZEVhEu"
+        },
+        {
+          "title": "Re:MANA",
+          "id": "PLmo1wHwdGAlkzdS_9V9vf3RWDb-ehXhcz"
+        },
+        {
+          "title": "DreamStage",
+          "id": "PLmo1wHwdGAlk08cgiOoYyKcF_a_1T0Lq9"
+        },
+        {
+          "title": "FriendsCraftSMP SS7",
+          "id": "PLmo1wHwdGAllhyp0ORrlZ2t4JC3y7eQI_"
+        }
+      ],
+      "links": [
+        {
+          "label": "ลิงก์",
+          "url": "https://discord.gg/q63fKCrWyj"
+        }
+      ],
+      "schedule": []
     }
   ]
 };
