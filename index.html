@@ -50,7 +50,6 @@
         <a class="mc" href="#shops">ร้านค้า<small>ดูร้านของสมาชิก</small></a>
         <a class="mc" href="#projects">โปรเจค<small>ดูโปรเจคของสมาชิก</small></a>
         <a class="mc" href="#channels">ช่องยูทูป<small>ดูช่อง</small></a>
-        <a class="mc" href="#discords" id="discord-btn" hidden>Discord<small>ดูเซิร์ฟเวอร์</small></a>
         <button class="mc" type="button" id="apply-btn">เพิ่มช่องยูทูป<small>สมัครเอาช่องมาลงเว็บ</small></button>
         <button class="mc red" type="button" id="quit-btn">ออกจากเว็บ<small>ปิดหน้านี้</small></button>
       </div>
@@ -310,10 +309,8 @@
       el("small", { textContent: c.tagline }), el("span", { textContent: "▶ เข้าช่องนี้" }));
     $("catalog-grid").append(slot);
     $("pick").append(pick);
-    // Discord ของทุกช่องรวมอยู่ในหน้า #discords (ปุ่มเดียวบนหน้าแรก)
-    // ลิงก์อื่นของช่อง (TikTok ฯลฯ) อยู่แค่หน้าช่องนั้น ไม่ขึ้นเมนูหน้าแรก (ช่องที่สมัครเข้ามาจะได้ไม่มาแทรกเมนู)
+    // Discord ของทุกช่องรวมอยู่ในหน้า #discords (ไม่มีปุ่มบนหน้าแรกแล้ว ปุ่ม Discord อยู่ในหน้าช่องแต่ละช่อง)
     for (const l of c.links.filter(l => /discord/i.test(l.url))) {
-      $("discord-btn").hidden = false;
       $("discord-pick").append(el("a", { href: l.url, target: "_blank", rel: "noopener", className: "channel" },
         avatar(c.avatar, ""), el("strong", { textContent: c.name }), el("small", { textContent: l.label }), el("span", { textContent: "💬 เข้าเซิร์ฟเวอร์" })));
     }
