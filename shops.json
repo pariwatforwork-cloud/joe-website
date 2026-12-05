@@ -1,5 +1,30 @@
 [
   {
+    "id": "f2d058d4-f040-4d06-854f-a85db59a6b9a",
+    "src": "shops/f2d058d4-0.jpg",
+    "images": [
+      "shops/f2d058d4-0.jpg"
+    ],
+    "name": "Karin shop",
+    "desc": "SKIN PRICE LIST ✉️ \r\n\r\nเรทราคา\r\nHead / Body   64px    128px   512px  1024px\r\n\r\n                               40 B     60 B     150 B     250 B\r\n\r\n•  รีเมคสกิน เริ่มต้น 100 +\r\n•  โมเดลผม 70 B\r\n\r\nสิทธิ์เชิงพาณิชย์ + 100 ทุกสเกล\r\n\r\n•  เร่งคิว \r\n\r\n5 วัน 100.- \r\n3 วัน 170.-\r\n\r\n•  ลัดคิว\r\n\r\n     250.-\r\n\r\nแก้งานฟรีมากสุดได้ 3 ครั้ง",
+    "links": [
+      {
+        "label": "ไปที่ร้าน",
+        "url": "https://discord.gg/cPaSxbRyZf"
+      }
+    ],
+    "owner": {
+      "name": "수진 NANA",
+      "avatar": "https://cdn.discordapp.com/avatars/1346073756312932413/fe9869b336aa64d00789dfc40de755a7.png?size=64"
+    },
+    "cats": [
+      "skin",
+      "art",
+      "model"
+    ],
+    "added": "2026-12-05T01:31:51.182Z"
+  },
+  {
     "id": "f45105b3-ebed-4576-a78d-ad3b24b80be0",
     "src": "shops/f45105b3-0.webp",
     "images": [
