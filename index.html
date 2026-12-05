@@ -888,8 +888,8 @@
       filterBtns("project-cats", projects, PROJECT_CATS, projectPager, 2); // โปรเจค: มีเวอร์ชันไหนก็โชว์ปุ่มเลย
       account ? loadMine() : markMine(); // ล็อกอินอยู่ = หาร้านของตัวเองมาติดปุ่มแก้ไขที่การ์ด
     });
-    // แบ่งหน้า: หน้าละ 6 ร้าน ปุ่ม ‹ 1 2 3 › ใต้รายการ (หน้าเยอะ = 1 … 4 5 6 … 12) เปลี่ยนหน้า = การ์ดเลื่อนเข้ามาทีละใบ
-    const PER_PAGE = 6;
+    // แบ่งหน้า: หน้าละ 10 ร้าน ปุ่ม ‹ 1 2 3 › ใต้รายการ (หน้าเยอะ = 1 … 4 5 6 … 12) เปลี่ยนหน้า = การ์ดเลื่อนเข้ามาทีละใบ
+    const PER_PAGE = 10;
     function pager(list) {
       const nav = el("div", { className: "pager", role: "navigation", ariaLabel: "เลือกหน้า" }); // ไม่ใช้ <nav> เพราะจะติดสไตล์แถบเมนูบน
       list.after(nav);
