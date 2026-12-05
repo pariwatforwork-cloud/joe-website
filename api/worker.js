@@ -317,6 +317,8 @@ const SHOP_QUEUE_MAX = 50;
 const SHOP_IMAGES = 5;
 // หมวดหมู่ร้าน (ต้องตรงกับ SHOP_CATS ใน index.html) เลือกได้ 1-3 หมวด ไม่เลือก = อื่น ๆ
 const SHOP_CATS = new Set(["map", "skin", "art", "music", "video", "model", "anim", "figura", "other"]);
+// เวอร์ชันของโปรเจค (ต้องตรงกับ PROJECT_CATS ใน index.html) เลือกได้ทั้งคู่ ไม่เลือก = ไม่มีป้าย
+const PROJECT_CATS = new Set(["bedrock", "java"]);
 async function shop(request, env, allow) {
   const user = await sessionUser(request, env);
   if (!user) return json({ error: "ล็อกอินด้วย Discord ก่อนนะ", login: true }, 401, allow);
@@ -330,11 +332,9 @@ async function shop(request, env, allow) {
       .filter((l) => /^https:\/\/\S+$/i.test(l.url)),
     owner: { name: user.name, avatar: user.avatar }, // โปรไฟล์ Discord คนโพส โชว์บนการ์ดร้าน
   };
-  if (project) data.kind = "project";
-  else {
-    const cats = [...new Set(form?.getAll("cat").map(String).filter((c) => SHOP_CATS.has(c)) ?? [])].slice(0, 3);
-    data.cats = cats.length ? cats : ["other"];
-  }
+  const cats = [...new Set(form?.getAll("cat").map(String).filter((c) => (project ? PROJECT_CATS : SHOP_CATS).has(c)) ?? [])].slice(0, 3);
+  if (project) { data.kind = "project"; data.cats = cats; }
+  else data.cats = cats.length ? cats : ["other"];
   if (!data.name || !data.desc || !data.links.length) return json({ error: "ใส่ชื่อร้าน รายละเอียด และลิงก์ร้าน (เช่น facebook.com/ร้าน) อย่างน้อย 1 อัน" }, 400, allow);
   const files = form.getAll("image").filter((x) => typeof x !== "string" && x.size);
   if (files.length > SHOP_IMAGES) return json({ error: "ใส่รูปได้สูงสุด 5 รูป" }, 400, allow);

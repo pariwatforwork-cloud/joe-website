@@ -96,6 +96,7 @@
       <button class="mc green" type="button" id="project-btn">🚀 โปรโมทโปรเจคของคุณ</button>
       <button class="mc" type="button" id="project-edit-btn" hidden>✏️ แก้ไขโปรเจคของฉัน</button>
     </div>
+    <div class="shop-cats" id="project-cats" role="group" aria-label="กรองตามเวอร์ชัน" hidden></div>
     <p class="empty" id="projects-empty" hidden>ยังไม่มีโปรเจค มาเป็นโปรเจคแรกได้เลย!</p>
     <div class="shops" id="project-list"></div>
   </section>
@@ -201,7 +202,7 @@
       <label><span data-k="name">ชื่อร้าน</span> * <input id="sh-name" required maxlength="60"></label>
       <label>รายละเอียด * <small data-k="descHint">ขายอะไร ราคาเท่าไร ติดต่อยังไง</small>
         <textarea id="sh-desc" rows="3" required maxlength="400"></textarea></label>
-      <fieldset class="sh-cats" id="sh-cats"><legend>หมวดหมู่ร้าน <small>เลือกได้สูงสุด 3 หมวด ไม่เลือก = อื่น ๆ</small></legend></fieldset>
+      <fieldset class="sh-cats" id="sh-cats"><legend><span data-k="cats">หมวดหมู่ร้าน</span> <small data-k="catsHint">เลือกได้สูงสุด 3 หมวด ไม่เลือก = อื่น ๆ</small></legend></fieldset>
       <div class="sh-pics-field"><span data-k="pics">รูปร้าน / รูปโปรโมท</span> * <small id="sh-image-note">png, jpg, gif, webp ได้สูงสุด 5 รูป · รูปแรก = รูปปก · กด ✖ เพื่อเอารูปออก</small>
         <div class="sh-previews" id="sh-previews"></div>
         <label class="mc" id="sh-add-pic">➕ เพิ่มรูป (<span id="sh-pic-count">0</span>/5)
@@ -809,10 +810,15 @@
 
     // หมวดหมู่ร้าน (ต้องตรงกับ SHOP_CATS ใน api/worker.js) ร้านเก่าที่ไม่มีหมวด = อื่น ๆ
     const SHOP_CATS = { map: "🗺️ ทำแมพ", skin: "👕 ทำสกิน", art: "🎨 วาดรูป", music: "🎵 มิกซ์เพลง", video: "🎬 ตัดต่อวิดีโอ", model: "🧊 ทำโมเดล", anim: "🎞️ อนิเมชั่น", figura: "🧸 ฟิกกุร่า", other: "📦 อื่น ๆ" };
-    const catsOf = s => { const c = (Array.isArray(s?.cats) ? s.cats : []).filter(k => Object.hasOwn(SHOP_CATS, k)); return c.length ? c : ["other"]; };
-    // ช่องเลือกหมวดในฟอร์ม: ติ๊กครบ 3 = ช่องที่เหลือกดไม่ได้
+    // เวอร์ชันของโปรเจค (ต้องตรงกับ PROJECT_CATS ใน api/worker.js) ไม่เลือก = ไม่มีป้าย
+    const PROJECT_CATS = { bedrock: "🧱 Bedrock", java: "☕ Java" };
+    const catMap = s => s?.kind === "project" ? PROJECT_CATS : SHOP_CATS;
+    const catsOf = s => { const c = (Array.isArray(s?.cats) ? s.cats : []).filter(k => Object.hasOwn(catMap(s), k)); return c.length || s?.kind === "project" ? c : ["other"]; };
+    // ช่องเลือกหมวดในฟอร์ม (ร้าน = หมวดร้าน / โปรเจค = เวอร์ชัน): ติ๊กครบ 3 = ช่องที่เหลือกดไม่ได้
     const capCats = () => { const n = $("sh-cats").querySelectorAll(":checked").length; for (const i of $("sh-cats").querySelectorAll("input")) i.disabled = !i.checked && n >= 3; };
-    $("sh-cats").append(...Object.entries(SHOP_CATS).map(([k, t]) => el("label", { className: "check" }, el("input", { type: "checkbox", value: k, onchange: capCats }), " " + t)));
+    const fillCats = map => $("sh-cats").replaceChildren($("sh-cats").querySelector("legend"),
+      ...Object.entries(map).map(([k, t]) => el("label", { className: "check" }, el("input", { type: "checkbox", value: k, onchange: capCats }), " " + t)));
+    fillCats(SHOP_CATS);
     const setCats = cats => { for (const i of $("sh-cats").querySelectorAll("input")) i.checked = cats.includes(i.value); capCats(); };
     // ---- ร้านค้า: โชว์ร้านจาก shops.json (แอดมินอนุมัติแล้ว) + ส่งโฆษณาเข้าคิว ----
     fetch("shops.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : []).catch(() => []).then(list => {
@@ -833,26 +839,30 @@
         s.owner?.name ? el("div", { className: "shop-owner" },
           /^https:\/\/cdn\.discordapp\.com\//.test(s.owner.avatar ?? "") ? el("img", { src: s.owner.avatar, alt: "", loading: "lazy" }) : "",
           el("span", { textContent: "โพสโดย " }), el("b", { textContent: s.owner.name })) : "",
-        s.kind === "project" ? "" : el("div", { className: "shop-tags" }, ...catsOf(s).map(k => el("span", { textContent: SHOP_CATS[k] }))),
+        catsOf(s).length ? el("div", { className: "shop-tags" }, ...catsOf(s).map(k => el("span", { textContent: catMap(s)[k] }))) : "",
         ...shopDesc(s.desc ?? ""),
         el("div", { className: "shop-links" }, ...(Array.isArray(s.links) ? s.links : []).filter(l => /^https:\/\//i.test(l?.url ?? ""))
           .map(l => el("a", { className: "mc green", href: l.url, target: "_blank", rel: "noopener nofollow", textContent: l.label || (s.kind === "project" ? "เปิดดู" : "ไปที่ร้าน") }))));
       $("shop-list").replaceChildren(...shops.map(s => { const c = shopCard(s); c.dataset.id = s.id; c.dataset.cats = catsOf(s).join(" "); return c; }));
-      $("project-list").replaceChildren(...projects.map(s => { const c = shopCard(s); c.dataset.id = s.id; return c; }));
+      $("project-list").replaceChildren(...projects.map(s => { const c = shopCard(s); c.dataset.id = s.id; c.dataset.cats = catsOf(s).join(" "); return c; }));
       shopPager.show(1); projectPager.show(1);
-      // ปุ่มกรองหมวด: โชว์เฉพาะหมวดที่มีร้าน พร้อมจำนวน
-      const count = k => k === "all" ? shops.length : shops.filter(s => catsOf(s).includes(k)).length;
-      const btns = [["all", "ทั้งหมด"], ...Object.entries(SHOP_CATS)].filter(([k]) => count(k)).map(([k, t]) => {
-        const b = el("button", { type: "button", className: "mc", textContent: t + " (" + count(k) + ")" });
-        b.onclick = () => {
-          for (const x of btns) x.setAttribute("aria-pressed", x === b);
-          shopPager.filter(c => k === "all" || c.dataset.cats.split(" ").includes(k));
-        };
-        return b;
-      });
-      $("shop-cats").replaceChildren(...btns);
-      $("shop-cats").hidden = btns.length < 3; // มีหมวดเดียว = ไม่ต้องกรอง
-      btns.forEach((b, i) => b.setAttribute("aria-pressed", !i)); // ไม่ใช้ click() เดี๋ยวมีเสียงคลิกตอนโหลดหน้า
+      // ปุ่มกรองหมวด: โชว์เฉพาะหมวดที่มีของ พร้อมจำนวน (ร้าน = หมวดร้าน / โปรเจค = Bedrock · Java)
+      const filterBtns = (holder, items, map, pg, minBtns) => {
+        const count = k => k === "all" ? items.length : items.filter(s => catsOf(s).includes(k)).length;
+        const btns = [["all", "ทั้งหมด"], ...Object.entries(map)].filter(([k]) => count(k)).map(([k, t]) => {
+          const b = el("button", { type: "button", className: "mc", textContent: t + " (" + count(k) + ")" });
+          b.onclick = () => {
+            for (const x of btns) x.setAttribute("aria-pressed", x === b);
+            pg.filter(c => k === "all" || c.dataset.cats.split(" ").includes(k));
+          };
+          return b;
+        });
+        $(holder).replaceChildren(...btns);
+        $(holder).hidden = btns.length < minBtns;
+        btns.forEach((b, i) => b.setAttribute("aria-pressed", !i)); // ไม่ใช้ click() เดี๋ยวมีเสียงคลิกตอนโหลดหน้า
+      };
+      filterBtns("shop-cats", shops, SHOP_CATS, shopPager, 3); // ร้านมีหมวดเดียว = ไม่ต้องกรอง
+      filterBtns("project-cats", projects, PROJECT_CATS, projectPager, 2); // โปรเจค: มีเวอร์ชันไหนก็โชว์ปุ่มเลย
       account ? loadMine() : markMine(); // ล็อกอินอยู่ = หาร้านของตัวเองมาติดปุ่มแก้ไขที่การ์ด
     });
     // แบ่งหน้า: หน้าละ 6 ร้าน ปุ่ม ‹ 1 2 3 › ใต้รายการ (หน้าเยอะ = 1 … 4 5 6 … 12) เปลี่ยนหน้า = การ์ดเลื่อนเข้ามาทีละใบ
@@ -934,14 +944,16 @@
     let liveShops = [], shEdit = null, shKind = "shop";
     const KIND = {
       shop: { title: "📢 ลงโฆษณาร้าน", word: "ร้าน", name: "ชื่อร้าน", descHint: "ขายอะไร ราคาเท่าไร ติดต่อยังไง", pics: "รูปร้าน / รูปโปรโมท", links: "ลิงก์ร้าน",
-        ok: "เป็นร้านของฉัน (หรือเจ้าของอนุญาตแล้ว) และไม่ขายของผิดกฎหมาย", send: "📤 ส่งโฆษณา" },
+        ok: "เป็นร้านของฉัน (หรือเจ้าของอนุญาตแล้ว) และไม่ขายของผิดกฎหมาย", send: "📤 ส่งโฆษณา",
+        cats: "หมวดหมู่ร้าน", catsHint: "เลือกได้สูงสุด 3 หมวด ไม่เลือก = อื่น ๆ" },
       project: { title: "🚀 โปรโมทโปรเจค", word: "โปรเจค", name: "ชื่อโปรเจค", descHint: "โปรเจคอะไร ทำอะไรได้ ใครทำ ร่วมได้ยังไง", pics: "รูปโปรเจค / รูปโปรโมท", links: "ลิงก์โปรเจค",
-        ok: "เป็นโปรเจคของฉัน (หรือทีมอนุญาตแล้ว) และไม่ผิดกฎหมาย", send: "📤 ส่งโปรเจค" },
+        ok: "เป็นโปรเจคของฉัน (หรือทีมอนุญาตแล้ว) และไม่ผิดกฎหมาย", send: "📤 ส่งโปรเจค",
+        cats: "เวอร์ชัน Minecraft", catsHint: "เล่นได้บนเวอร์ชันไหน เลือกได้ทั้ง 2 อย่าง" },
     };
     const setKind = k => {
       shKind = KIND[k] ? k : "shop";
       for (const x of $("shop").querySelectorAll("[data-k]")) x.textContent = KIND[shKind][x.dataset.k];
-      $("sh-cats").hidden = shKind === "project";
+      fillCats(shKind === "project" ? PROJECT_CATS : SHOP_CATS);
       if (!shEdit) { $("sh-title").textContent = KIND[shKind].title; $("sh-send").textContent = KIND[shKind].send; }
     };
     // รูปในฟอร์ม: กดเพิ่มทีละรูปหรือหลายรูปได้ (รวมไม่เกิน 5) กด ✖ เอาออก / แก้ไข = โหลดรูปเดิมมาให้ก่อน ส่งไปทั้งชุด
@@ -1048,7 +1060,7 @@
         for (const k of ["name", "desc", "links"]) fd.append(k, $("sh-" + k).value.trim());
         if (shEdit) fd.append("edit", shEdit);
         if (shKind === "project") fd.append("kind", "project");
-        else for (const i of $("sh-cats").querySelectorAll(":checked")) fd.append("cat", i.value);
+        for (const i of $("sh-cats").querySelectorAll(":checked")) fd.append("cat", i.value);
         // รูปที่เลือกจากเครื่อง (File) = ย่อก่อนส่ง / รูปเดิมที่โหลดจากเว็บ = ย่อแล้ว ส่งไปเลย
         for (const p of shPics) fd.append("image", p.blob instanceof File ? await shrink(p.blob) : p.blob);
         const r = await fetch(API + "/shop", { method: "POST", body: fd, headers: { Authorization: "Bearer " + sessionToken() } });

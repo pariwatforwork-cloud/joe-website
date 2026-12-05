@@ -180,11 +180,15 @@ const id = () => crypto.randomUUID();
       assert.equal((await fetch(API + "/shop", { method: "POST", body: fd, headers: { Origin: O.Origin, ...auth(fan.token) } })).status, 200);
       const p = (await (await fetch(API + "/my-shops", { headers: auth(fan.token) })).json()).pending.find((x) => x.shop_id === shops[0].id);
       assert.deepEqual(p.data.cats, ["figura", "map", "anim"]);
-      fd.set("kind", "project"); // โปรเจค: ไม่มีหมวดร้าน
+      fd.set("kind", "project"); // โปรเจค: ไม่มีหมวดร้าน ไม่ได้เลือกเวอร์ชัน = ไม่มีป้าย
       assert.equal((await fetch(API + "/shop", { method: "POST", body: fd, headers: { Origin: O.Origin, ...auth(fan.token) } })).status, 200);
       const q = (await (await fetch(API + "/my-shops", { headers: auth(fan.token) })).json()).pending.find((x) => x.shop_id === shops[0].id);
       assert.equal(q.data.kind, "project");
-      assert.equal(q.data.cats, undefined);
+      assert.deepEqual(q.data.cats, []);
+      fd.delete("cat"); for (const c of ["java", "skin", "bedrock", "java"]) fd.append("cat", c); // โปรเจค: รับแค่ bedrock/java
+      assert.equal((await fetch(API + "/shop", { method: "POST", body: fd, headers: { Origin: O.Origin, ...auth(fan.token) } })).status, 200);
+      const r = (await (await fetch(API + "/my-shops", { headers: auth(fan.token) })).json()).pending.find((x) => x.shop_id === shops[0].id);
+      assert.deepEqual(r.data.cats, ["java", "bedrock"]);
     }
     // ประวัติหลังบ้าน: แอดมินเห็น / แฟนไม่เห็น / ลงร้านถูกบันทึก
     assert.equal((await fetch(API + "/admin-log", { headers: auth(fan.token) })).status, 401);

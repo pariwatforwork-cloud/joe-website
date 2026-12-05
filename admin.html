@@ -525,9 +525,10 @@
 
   // ---- โฆษณาร้าน: คิวอยู่ที่ API อนุมัติ = เอารูปขึ้น shops/ + เพิ่มใน shops.json (หน้าร้านค้าอ่านไฟล์นี้) ----
   const SHOP_CATS = { map: "🗺️ ทำแมพ", skin: "👕 ทำสกิน", art: "🎨 วาดรูป", music: "🎵 มิกซ์เพลง", video: "🎬 ตัดต่อวิดีโอ", model: "🧊 ทำโมเดล", anim: "🎞️ อนิเมชั่น", figura: "🧸 ฟิกกุร่า", other: "📦 อื่น ๆ" }; // ตรงกับ index.html
+  const PROJECT_CATS = { bedrock: "🧱 Bedrock", java: "☕ Java" }; // เวอร์ชันโปรเจค ตรงกับ index.html
   const shopCard = (d, img, extra) => el("article", { className: "gui app-card" },
     el("div", { className: "row" }, img, el("strong", { textContent: d.name })),
-    d.kind === "project" ? el("p", {}, "🚀 โปรเจค (หน้าโปรเจค)", d.partner ? " · ✔ Partner" : "")
+    d.kind === "project" ? el("p", {}, "🚀 โปรเจค", (d.cats ?? []).length ? " · " + d.cats.map(k => PROJECT_CATS[k] ?? k).join(" · ") : "", d.partner ? " · ✔ Partner" : "")
       : el("p", {}, "🛒 ร้านค้า · 🏷️ ", (Array.isArray(d.cats) && d.cats.length ? d.cats : ["other"]).map(k => SHOP_CATS[k] ?? k).join(" · "), d.partner ? " · ✔ Partner" : ""),
     el("p", { textContent: d.desc, style: "white-space:pre-line" }),
     el("p", {}, "🔗 ", ...d.links.flatMap((l, i) => [i ? " · " : "", el("a", { href: l.url, target: "_blank", rel: "noopener", textContent: l.label + " ↗" })])),
@@ -578,16 +579,17 @@
         const name = el("input", { value: s.name, maxLength: 60, required: true });
         const desc = el("textarea", { value: s.desc ?? "", rows: 4, maxLength: 400, required: true });
         const links = el("textarea", { value: (s.links ?? []).map(l => l.label + " | " + l.url).join("\n"), rows: 3, required: true });
-        const cur = Array.isArray(s.cats) && s.cats.length ? s.cats : ["other"];
-        const boxes = Object.entries(SHOP_CATS).map(([k, t]) => el("input", { type: "checkbox", value: k, checked: cur.includes(k) }));
+        const map = s.kind === "project" ? PROJECT_CATS : SHOP_CATS; // โปรเจค = เลือกเวอร์ชัน Bedrock / Java
+        const cur = Array.isArray(s.cats) && s.cats.length ? s.cats : s.kind === "project" ? [] : ["other"];
+        const boxes = Object.entries(map).map(([k, t]) => el("input", { type: "checkbox", value: k, checked: cur.includes(k) }));
         const cap = () => { const n = boxes.filter(b => b.checked).length; boxes.forEach(b => b.disabled = !b.checked && n >= 3); }; // สูงสุด 3 หมวดเหมือนหน้าเว็บ
         boxes.forEach(b => b.onchange = cap); cap();
         const msg = el("p", { className: "error" });
         const form = el("form", { className: "shop-edit-form" },
           el("label", {}, "ชื่อ" + w + " ", name), el("label", {}, "รายละเอียด ", desc),
           el("label", {}, "ลิงก์ (บรรทัดละ 1 อัน: ชื่อ | https://...) ", links),
-          el("fieldset", { className: "sh-cats", hidden: s.kind === "project" }, el("legend", { textContent: "หมวดหมู่ (สูงสุด 3)" }),
-            ...boxes.map((b, i) => el("label", { className: "check" }, b, " " + Object.values(SHOP_CATS)[i]))),
+          el("fieldset", { className: "sh-cats" }, el("legend", { textContent: s.kind === "project" ? "เวอร์ชัน Minecraft" : "หมวดหมู่ (สูงสุด 3)" }),
+            ...boxes.map((b, i) => el("label", { className: "check" }, b, " " + Object.values(map)[i]))),
           msg, el("div", { className: "row" }, el("button", { className: "mc green", textContent: "💾 บันทึก" }),
             el("button", { className: "mc", type: "button", textContent: "ยกเลิก", onclick: () => form.remove() })));
         form.onsubmit = async e => {
@@ -598,7 +600,7 @@
           });
           if (!ls.length || ls.some(l => !/^https:\/\/\S+$/i.test(l.url))) return msg.textContent = "ลิงก์ต้องขึ้นต้นด้วย https:// และมีอย่างน้อย 1 อัน";
           const cats = boxes.filter(b => b.checked).map(b => b.value);
-          const upd = { name: name.value.trim(), desc: desc.value.trim(), links: ls, ...(s.kind !== "project" && { cats: cats.length ? cats : ["other"] }) };
+          const upd = { name: name.value.trim(), desc: desc.value.trim(), links: ls, cats: cats.length || s.kind === "project" ? cats : ["other"] };
           form.querySelector("button").disabled = true;
           try {
             await editList("shops.json", "หลังบ้าน: แก้" + w + " " + upd.name, list => list.map(x => x.id === s.id ? { ...x, ...upd, edited: new Date().toISOString() } : x));
