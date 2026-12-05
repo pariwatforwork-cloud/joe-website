@@ -7,7 +7,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https: data: blob:; media-src 'self' blob:; connect-src 'self' https://phuakphi-api.phuakphi.workers.dev https://www.youtube.com https://api.github.com http://127.0.0.1:8790; frame-src https://www.youtube-nocookie.com https://www.youtube.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <!-- YouTube embed ต้องได้รับ referrer ไม่งั้นขึ้น Error 153 -->
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<title>P'JOE ツ & P'EarthZz</title>
+<title>PhuakPhi Project</title>
+<link rel="icon" type="image/svg+xml" href="/textures/grass-side.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <!-- Pixelify Sans = ตัวอังกฤษแบบพิกเซล, Kanit = ภาษาไทย (ฟอนต์พิกเซลไม่มีตัวไทย) -->
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Kanit:wght@400;600&display=swap" rel="stylesheet">
@@ -1143,8 +1144,6 @@
       }
       $("up-send").disabled = false;
     };
-    const names = site.channels.map(c => c.name).join(" & ");
-    if (names) document.title = names;
     $("year").textContent = new Date().getFullYear();
     route();
     // ติ๊กถูกสีฟ้า: รายชื่อ handle ใน verified.json (แอดมินกดปุ่มยืนยันในหลังบ้าน)
