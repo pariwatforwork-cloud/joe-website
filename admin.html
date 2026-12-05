@@ -104,7 +104,7 @@
       <h2>🖼️ แฟนอาร์ตบนเว็บ</h2>
       <p class="hint">ลบรูปที่ขึ้นเว็บแล้วได้ทันที (เว็บอัปเดตภายใน ~1 นาที)</p>
       <label class="inline">แกลเลอรี
-        <select id="gh-list"><option value="fanart.json">แฟนอาร์ตโจ้</option><option value="fanart-earth.json">แฟนอาร์ตเอิร์ธ</option></select></label>
+        <select id="gh-list"><option value="fanart.json">แฟนอาร์ตโจ้</option><option value="fanart-earth.json">แฟนอาร์ตเอิร์ธ</option><option value="fanart-show.json">อวดผลงาน</option></select></label>
       <div class="gallery" id="fan-admin"></div>
     </section>
 
@@ -463,7 +463,7 @@
   $("log-more").onclick = () => loadLog(true);
   const EXT = { "image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/webp": "webp" };
   const SITE_URL = "https://phuakphi.site"; // รูปโปรไฟล์ช่องต้องเป็นลิงก์ https เต็ม
-  const GALLERY_NAMES = { "fanart.json": "แฟนอาร์ตโจ้", "fanart-earth.json": "แฟนอาร์ตเอิร์ธ" };
+  const GALLERY_NAMES = { "fanart.json": "แฟนอาร์ตโจ้", "fanart-earth.json": "แฟนอาร์ตเอิร์ธ", "fanart-show.json": "อวดผลงาน" };
   // แก้รายการ JSON ใน repo: change(list) คืนรายการใหม่ (ไฟล์ยังไม่มี = เริ่มจาก [])
   const editList = async (file, message, change) => {
     for (let tries = 0; ; tries++) { // บอทอาจเขียนไฟล์พร้อมกัน (409) = อ่านใหม่แล้วลองอีกรอบ

@@ -27,6 +27,7 @@ const pages = [
   { slug: "fanarts", title: `แฟนอาร์ต · ${site}`, desc: "แกลเลอรีแฟนอาร์ตจากคนในคอมมู กดหัวใจให้รูปที่ชอบได้" },
   { slug: "fanart", title: `แฟนอาร์ตโจ้ · ${site}`, desc: "แกลเลอรีแฟนอาร์ต P'JOE ツ กดหัวใจให้รูปที่ชอบได้" },
   { slug: "fanart-earth", title: `แฟนอาร์ตเอิร์ธ · ${site}`, desc: "แกลเลอรีแฟนอาร์ต P'EarthZz กดหัวใจให้รูปที่ชอบได้" },
+  { slug: "fanart-show", title: `อวดผลงาน · ${site}`, desc: "ผลงานวาดของคนในคอมมู วาดอะไรก็ได้ มาอวดกัน กดหัวใจให้รูปที่ชอบได้" },
   { slug: "discords", title: `Discord · ${site}`, desc: "เซิร์ฟเวอร์ Discord ของคอมมูนิตี้" },
   { slug: "shops", title: `ร้านค้า · ${site}`, desc: "ร้านค้าของคนในคอมมู ทำสกิน วาดรูป ฟิกกุร่า และอีกมากมาย ลงโฆษณาร้านของคุณได้" },
   { slug: "projects", title: `โปรเจค · ${site}`, desc: "โปรเจค Minecraft จากคนในคอมมู ทั้ง Bedrock และ Java" },

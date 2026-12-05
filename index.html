@@ -136,6 +136,18 @@
     <p class="empty" id="fanart-earth-empty" hidden>ยังไม่มีแฟนอาร์ต ส่งผลงานมาเป็นคนแรกได้เลย!</p>
     <div class="gallery" id="gallery-earth"></div>
   </section>
+  <!-- อวดผลงาน: รูปวาดอะไรก็ได้ของคนในคอมมู (fanart-show.json) ส่งผ่านเว็บ แอดมินอนุมัติเหมือนแฟนอาร์ต -->
+  <section class="channel" id="fanart-show" hidden>
+    <div class="head">
+      <h1>🖌️ อวดผลงาน</h1>
+      <div class="row" style="margin-left:auto">
+        <button class="btn sort-btn" type="button" data-sort="gallery-show" aria-pressed="false">♥ หัวใจมากที่สุด</button>
+        <button class="btn" type="button" data-upload="fanart-show.json">⬆️ อวดผลงานของคุณ</button>
+      </div>
+    </div>
+    <p class="empty" id="fanart-show-empty" hidden>ยังไม่มีผลงาน วาดอะไรก็ได้ มาอวดเป็นคนแรกเลย!</p>
+    <div class="gallery" id="gallery-show"></div>
+  </section>
   <!-- ส่งแฟนอาร์ตผ่านเว็บ: เข้าคิวให้แอดมินตรวจในหลังบ้านก่อนขึ้นเว็บ -->
   <dialog class="viewer upload" id="upload">
     <div class="form" id="up-login" hidden>
@@ -154,7 +166,7 @@
       <img id="up-preview" alt="ตัวอย่างรูป" hidden>
       <label>ชื่อคนวาด (username) <input id="up-artist" maxlength="60" required autocomplete="nickname"></label>
       <label>ลงให้ใคร
-        <select id="up-gallery"><option value="fanart.json">แฟนอาร์ตโจ้</option><option value="fanart-earth.json">แฟนอาร์ตเอิร์ธ</option></select></label>
+        <select id="up-gallery"><option value="fanart.json">แฟนอาร์ตโจ้</option><option value="fanart-earth.json">แฟนอาร์ตเอิร์ธ</option><option value="fanart-show.json">อวดผลงาน (วาดอะไรก็ได้)</option></select></label>
       <label class="check"><input type="checkbox" id="up-ok" required> เป็นรูปที่ฉันวาดเอง หรือคนวาดอนุญาตให้ลงแล้ว</label>
       <p class="up-note">รูปจะขึ้นเว็บหลังแอดมินตรวจแล้ว 💌</p>
       <p class="error" id="up-msg" role="status"></p>
@@ -682,6 +694,7 @@
     const galleries = [
       { id: "fanart", name: "แฟนอาร์ตโจ้", avatar: avatarOf(/joe/i) },
       { id: "fanart-earth", name: "แฟนอาร์ตเอิร์ธ", avatar: avatarOf(/earth/i) },
+      { id: "fanart-show", name: "อวดผลงาน", avatar: "textures/gold.svg" },
     ];
     for (const g of galleries) {
       g.count = el("small", { textContent: "กำลังโหลด..." });
@@ -712,28 +725,31 @@
     };
     showFanart(site.fanart);
     showFanart([], "gallery-earth", "fanart-earth-empty");
-    // รูปที่บอท Discord เอาขึ้นเว็บ (fanart.json / fanart-earth.json) ผ่าน cleanSite เหมือนข้อมูลอื่น
+    showFanart([], "gallery-show", "fanart-show-empty");
+    // รูปที่บอท Discord เอาขึ้นเว็บ (fanart.json / fanart-earth.json / fanart-show.json) ผ่าน cleanSite เหมือนข้อมูลอื่น
     // ไฟล์ไม่มี/เปิดจากเครื่อง (file://) = ใช้แค่รูปที่ใส่เองในหลังบ้าน
     const loadList = file => fetch(file, { cache: "no-cache" }).then(r => r.ok ? r.json() : []).catch(() => [])
       .then(list => Array.isArray(list) ? list : []);
-    Promise.all([loadList("fanart.json"), loadList("fanart-earth.json")]).then(([joe, earth]) => {
+    Promise.all([loadList("fanart.json"), loadList("fanart-earth.json"), loadList("fanart-show.json")]).then(([joe, earth, show]) => {
       joe = cleanSite({ ...site, fanart: [...joe, ...site.fanart] }).fanart; // รูปบอทใหม่สุดก่อน แล้วต่อด้วยรูปในหลังบ้าน
       earth = cleanSite({ ...site, fanart: earth }).fanart;
-      showFanart(joe);
-      showFanart(earth, "gallery-earth", "fanart-earth-empty");
-      likesLoaded.then(() => { showFanart(joe); showFanart(earth, "gallery-earth", "fanart-earth-empty"); }); // ได้ยอดหัวใจแล้วค่อยเรียงใหม่
+      show = cleanSite({ ...site, fanart: show }).fanart;
+      const paint = () => { showFanart(joe); showFanart(earth, "gallery-earth", "fanart-earth-empty"); showFanart(show, "gallery-show", "fanart-show-empty"); };
+      paint();
+      likesLoaded.then(paint); // ได้ยอดหัวใจแล้วค่อยเรียงใหม่
       markGallery(galleries[0], joe);
       markGallery(galleries[1], earth);
+      markGallery(galleries[2], show);
       const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" }); // ใช้เลือกแฟนอาร์ตประจำวันด้านล่าง
       const tile = f => el("button", { type: "button", className: frameCls(f.src),
         ariaLabel: f.artist ? "ดูรูปใหญ่ วาดโดย " + f.artist : "ดูรูปใหญ่", onclick: () => openViewer(f) },
         el("img", { src: f.src, alt: "", loading: "lazy" }));
       // แฟนอาร์ตประจำวัน: เอาวันที่ (เวลาไทย) มาแปลงเป็นเลขแล้วเลือกรูป คนทั้งเว็บจึงเห็นรูปเดียวกัน
-      const all = [...joe.map(f => ({ ...f, who: "โจ้" })), ...earth.map(f => ({ ...f, who: "เอิร์ธ" }))];
+      const all = [...joe.map(f => ({ ...f, who: "แฟนอาร์ตโจ้" })), ...earth.map(f => ({ ...f, who: "แฟนอาร์ตเอิร์ธ" })), ...show.map(f => ({ ...f, who: "อวดผลงาน" }))];
       if (!all.length) return;
       let h = 2166136261;
       for (const ch of today) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
-      const by = f => (f.artist ? "วาดโดย " + f.artist : "ไม่ทราบชื่อคนวาด") + " · แฟนอาร์ต" + f.who;
+      const by = f => (f.artist ? "วาดโดย " + f.artist : "ไม่ทราบชื่อคนวาด") + " · " + f.who;
       const daily = all[h % all.length];
       $("daily-frame").replaceChildren(tile(daily));
       $("daily-by").replaceChildren(by(daily), " ", heart(daily));

@@ -112,7 +112,7 @@ const id = () => crypto.randomUUID();
     assert.equal((await up(png, "x", "hack.json")).status, 400); // แกลเลอรีมั่ว
     assert.equal((await up(Buffer.alloc(1500 * 1024))).status, 413);
     let codes = [];
-    for (let i = 0; i < 7; i++) codes.push((await up(png)).status);
+    for (let i = 0; i < 7; i++) codes.push((await up(png, "ทดสอบ", i ? "fanart.json" : "fanart-show.json")).status); // รูปแรกลง "อวดผลงาน"
     assert.ok(codes.includes(200) && codes.at(-1) === 429, "ส่งเกินชั่วโมงละ 5 ต้องโดนบล็อก: " + codes);
     // หลังบ้าน: ไม่มี token / token ปลอม / คนทั่วไป = เข้าไม่ได้, แอดมิน Discord เห็นว่าใครส่ง
     assert.equal((await fetch(API + "/uploads")).status, 401);
@@ -120,6 +120,7 @@ const id = () => crypto.randomUUID();
     assert.equal((await fetch(API + "/uploads", { headers: auth(fan.token) })).status, 401);
     const q = await (await fetch(API + "/uploads", { headers: auth(admin.token) })).json();
     assert.ok(q.uploads.some((u) => u.user_id === "222222222222222222" && u.user_name === "fan"));
+    assert.ok(q.uploads.some((u) => u.gallery === "fanart-show.json"));
     // สมัครลงช่อง: ต้องล็อกอิน, ช่องต้องมีจริง, ลิงก์ต้อง https, แอดมินเห็นในคิว
     const ap = (fields, token = fan.token) => {
       const fd = new FormData();

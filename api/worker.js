@@ -34,7 +34,7 @@ const json = (data, status, origin) => new Response(status === 204 ? null : JSON
 
 // รูปที่มีอยู่จริงบนเว็บเท่านั้นที่กดหัวใจได้ (กันคนยิงชื่อมั่ว ๆ เข้าฐานข้อมูล)
 async function knownSrc() {
-  const lists = await Promise.all(["fanart.json", "fanart-earth.json"].map((f) =>
+  const lists = await Promise.all([...GALLERIES].map((f) =>
     fetch(`${SITE}/${f}`, { cf: { cacheTtl: 300, cacheEverything: true } }).then((r) => (r.ok ? r.json() : [])).catch(() => [])));
   return new Set(lists.flat().map((f) => f?.src).filter(Boolean));
 }
@@ -57,7 +57,8 @@ async function overLimit(env, request) {
 }
 
 // ---- ส่งแฟนอาร์ตผ่านเว็บ: เข้าคิวรอแอดมินอนุมัติก่อน ไม่ขึ้นเว็บทันที (กันรูปสแปม/รูปไม่เหมาะสม) ----
-const GALLERIES = new Set(["fanart.json", "fanart-earth.json"]);
+// fanart-show.json = "อวดผลงาน" รูปวาดอะไรก็ได้ของคนในคอมมู (ต้องตรงกับ GALLERY_NAMES ใน admin.html)
+const GALLERIES = new Set(["fanart.json", "fanart-earth.json", "fanart-show.json"]);
 const UPLOAD_MAX = 1400 * 1024; // base64 แล้วยังไม่เกินขนาดแถวของ D1 (2MB) หน้าเว็บย่อรูปให้ก่อนส่งอยู่แล้ว
 const UPLOADS_PER_HOUR = 5; // ต่อ IP
 const QUEUE_MAX = 200; // คิวเต็ม = ไม่รับเพิ่มจนกว่าแอดมินจะเคลียร์
@@ -143,7 +144,7 @@ async function authCallback(request, env, url) {
 
 // แอดมินที่ล็อกอินด้วย Discord ไม่มี GitHub token ในมือ: API เขียน repo ให้แทน เฉพาะไฟล์แฟนอาร์ต/เพลงเท่านั้น
 // เฉพาะไฟล์รูปใน fanart/ และไฟล์เสียงใน music/ (กันใครได้ session แอดมินไปแล้วอัปไฟล์ .html/.js มาหลอกคนบนโดเมนเรา)
-const GH_PATH = /^(sponsors\/[\w.\-]+\.(png|jpe?g|gif|webp)|sponsors\.json|avatars\/[\w.\-]+\.(png|jpe?g|gif|webp)|shops\/[\w.\-]+\.(png|jpe?g|gif|webp)|shops\.json|data\.js|fanart\.json|fanart-earth\.json|music\.json|verified\.json|fanart\/[\w.\-]+\.(png|jpe?g|gif|webp)|music\/[\w.\-]+\.(mp3|m4a|ogg|wav))$/i;
+const GH_PATH = /^(sponsors\/[\w.\-]+\.(png|jpe?g|gif|webp)|sponsors\.json|avatars\/[\w.\-]+\.(png|jpe?g|gif|webp)|shops\/[\w.\-]+\.(png|jpe?g|gif|webp)|shops\.json|data\.js|fanart\.json|fanart-earth\.json|fanart-show\.json|music\.json|verified\.json|fanart\/[\w.\-]+\.(png|jpe?g|gif|webp)|music\/[\w.\-]+\.(mp3|m4a|ogg|wav))$/i;
 // data.js เป็นสคริปต์ที่ทุกหน้ารัน: ห้ามเชื่อเนื้อไฟล์จากหลังบ้านตรง ๆ แยกเอาเฉพาะข้อมูล JSON แล้วเขียนไฟล์ใหม่เอง
 // (ใครได้ session แอดมินไปก็แทรกโค้ดใส่เว็บไม่ได้) คืน body ใหม่สำหรับ GitHub หรือ null ถ้าผิดรูปแบบ
 const fromB64 = (s) => new TextDecoder().decode(Uint8Array.from(atob(String(s ?? "").replace(/\s/g, "")), (c) => c.charCodeAt(0)));
