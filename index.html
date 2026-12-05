@@ -11,9 +11,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <!-- Pixelify Sans = ตัวอังกฤษแบบพิกเซล, Kanit = ภาษาไทย (ฟอนต์พิกเซลไม่มีตัวไทย) -->
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Kanit:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261205m">
-<script src="data.js?v=20261205m"></script>
-<script src="site.js?v=20261205m"></script>
+<link rel="stylesheet" href="style.css?v=20261205n">
+<script src="data.js?v=20261205n"></script>
+<script src="site.js?v=20261205n"></script>
 </head>
 <body>
 <!-- สปอนเซอร์: โลโก้จาก sponsors.json (หลังบ้านอัปเอง) ลอยไปมาเป็นพื้นหลังทั้งเว็บ -->
@@ -55,16 +55,16 @@
         <button class="mc red" type="button" id="quit-btn">ออกจากเว็บ<small>ปิดหน้านี้</small></button>
       </div>
     </div>
-    <!-- ผู้สนับสนุน: กรอบบล็อกทอง โลโก้อยู่ในช่องไอเทม มีแสงวิ้ง ๆ (ข้อมูลจาก sponsors.json แอดมินอัปในหลังบ้าน) -->
-    <div class="sponsors" id="sponsors" hidden>
-      <h2 class="daily-title">⭐ ผู้สนับสนุน ⭐</h2>
-      <div class="sp-grid" id="sp-grid"></div>
-    </div>
     <!-- แฟนอาร์ตประจำวัน: ทุกคนเห็นรูปเดียวกันทั้งวัน เปลี่ยนตอนเที่ยงคืน (เวลาไทย) -->
     <div class="daily" id="daily" hidden>
       <h2 class="daily-title" id="daily-title">แฟนอาร์ตประจำวัน</h2>
       <div id="daily-frame"></div>
       <p class="daily-by" id="daily-by"></p>
+    </div>
+    <!-- ผู้สนับสนุน: แถบบล็อกทองเตี้ย ๆ โลโก้วิ่งวนไม่หยุด อยู่ใต้แฟนอาร์ตจะได้ไม่ดันแฟนอาร์ตลง (ข้อมูลจาก sponsors.json) -->
+    <div class="sponsors" id="sponsors" hidden>
+      <h2 class="sp-title">⭐ ผู้สนับสนุน ⭐</h2>
+      <div class="sp-strip"><div class="sp-track" id="sp-grid"></div></div>
     </div>
   </section>
   <section class="welcome" id="channels" hidden>
@@ -796,15 +796,15 @@
     fetch("sponsors.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : []).catch(() => []).then(list => {
       const logos = (Array.isArray(list) ? list : []).filter(x => /^sponsors\/[\w.\-]+\.(png|jpe?g|gif|webp)$/i.test(x?.src ?? "")).slice(0, 50);
       if (!logos.length) return;
-      // แผงผู้สนับสนุนหน้าแรก: มีลิงก์ = กดไปหน้าสปอนเซอร์ได้
-      $("sp-grid").replaceChildren(...logos.map((x, i) => {
+      // แถบผู้สนับสนุนหน้าแรก: มีลิงก์ = กดไปหน้าสปอนเซอร์ได้ / ใส่ 2 ชุดต่อกันให้วิ่งวนได้เนียน (ชุดที่ 2 โปรแกรมอ่านจอข้าม)
+      const spCards = copy => logos.map(x => {
         const url = /^https:\/\/\S+$/i.test(x.url ?? "") ? x.url : "";
-        const card = el(url ? "a" : "div", { className: "sp-card", ...(url && { href: url, target: "_blank", rel: "noopener sponsored" }) },
-          el("span", { className: "sp-slot" }, el("img", { src: x.src, alt: x.name ?? "", loading: "lazy" })),
+        return el(url ? "a" : "div", { className: "sp-card", ...(url && { href: url, target: "_blank", rel: "noopener sponsored" }), ...(copy && { ariaHidden: "true", tabIndex: -1 }) },
+          el("span", { className: "sp-slot" }, el("img", { src: x.src, alt: copy ? "" : x.name ?? "", loading: "lazy" })),
           el("b", { textContent: x.name ?? "" }));
-        card.style.setProperty("--i", i); // ลอยขึ้นลงไม่พร้อมกัน
-        return card;
-      }));
+      });
+      $("sp-grid").replaceChildren(...spCards(false), ...spCards(true));
+      $("sp-grid").style.animationDuration = logos.length * 4 + "s"; // ยิ่งเยอะยิ่งวิ่งนาน ความเร็วเท่าเดิม
       $("sponsors").hidden = false;
       // โลโก้ลอยอยู่แค่ "ที่ว่างข้างจอ" ซ้าย/ขวาของเนื้อหา ไม่บังปุ่มหรือเนื้อหา (วัดใหม่ทุกครั้งที่เปลี่ยนหน้า/ย่อขยายจอ)
       // จอแคบ (มือถือ) ไม่มีที่ว่างข้าง ๆ = ไม่โชว์
