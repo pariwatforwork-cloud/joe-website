@@ -783,6 +783,9 @@
       markGallery(galleries[0], joe);
       markGallery(galleries[1], earth);
       markGallery(galleries[2], show);
+      // ปก "อวดผลงาน" = รูปล่าสุดที่ไม่ใช่ NSFW (ยังไม่มีรูป = บล็อกทอง)
+      const cover = [...show].sort((a, b) => (Date.parse(b.added) || 0) - (Date.parse(a.added) || 0)).find(f => !f.nsfw);
+      if (cover) for (const a of galleries[2].links) a.querySelector("img").src = cover.src;
       const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" }); // ใช้เลือกแฟนอาร์ตประจำวันด้านล่าง
       const tile = f => el("button", { type: "button", className: frameCls(f.src),
         ariaLabel: f.artist ? "ดูรูปใหญ่ วาดโดย " + f.artist : "ดูรูปใหญ่", onclick: () => openViewer(f) },
