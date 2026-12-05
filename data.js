@@ -806,6 +806,24 @@ window.DEFAULT_SITE = {
         }
       ],
       "schedule": []
+    },
+    {
+      "name": "Sinluvmatcha",
+      "tagline": "ชื่อซินคั้บ ผมรักผุ้ติดตามทุ้กคนน",
+      "id": "UCmEOoNJxbkJ8mlgQYivaUbw",
+      "handle": "@sinzzeyaa",
+      "avatar": "https://phuakphi.site/avatars/sinzzeyaa-3ed7c5f8.webp",
+      "contact": "",
+      "about": "",
+      "featured": [],
+      "playlists": [],
+      "links": [
+        {
+          "label": "ลิงก์",
+          "url": "https://www.tiktok.com/@sinluvmatcha._?is_from_webapp=1&sender_device=pc"
+        }
+      ],
+      "schedule": []
     }
   ]
 };
