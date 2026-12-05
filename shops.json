@@ -1,9 +1,9 @@
 [
   {
     "id": "6b0d2dd8-54fc-45f6-b521-5df8fe51c6b1",
-    "src": "shops/6b0d2dd8-0.webp",
+    "src": "shops/8ae4229d-0.webp",
     "images": [
-      "shops/6b0d2dd8-0.webp"
+      "shops/8ae4229d-0.webp"
     ],
     "name": "BIAOCRAFT STUDIO",
     "desc": "สตูดิโอสร้างสรรค์ Minecraft Roleplay มุ่งเน้นความประณีตทางสถาปัตยกรรม ระบบการเล่น และความลื่นขั้นสุด เพื่อมอบประสบการณ์ที่แตกต่างให้แก่ผู้เล่น",
@@ -15,6 +15,10 @@
       {
         "label": "Discord",
         "url": "https://discord.gg/hZnxVeG9GS"
+      },
+      {
+        "label": "Tiktok",
+        "url": "https://www.tiktok.com/@biaocraft.official"
       }
     ],
     "owner": {
@@ -26,7 +30,7 @@
       "java"
     ],
     "added": "2026-12-05T18:02:41.043Z",
-    "edited": "2026-12-05T18:05:18.594Z",
+    "edited": "2026-12-05T18:36:33.334Z",
     "verified": true
   },
   {
