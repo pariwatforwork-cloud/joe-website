@@ -323,14 +323,18 @@ async function shop(request, env, allow) {
   if (Number(request.headers.get("Content-Length") ?? 0) > SHOP_IMAGES * UPLOAD_MAX + 64 * 1024) return json({ error: "รูปใหญ่เกินไป" }, 413, allow);
   const form = await request.formData().catch(() => null);
   const f = (k, max) => String(form?.get(k) ?? "").trim().slice(0, max);
+  const project = f("kind", 10) === "project"; // หน้าโปรเจค (ไม่มีหมวดหมู่ร้าน) / อย่างอื่น = ร้านค้า
   const data = {
     name: f("name", 60), desc: f("desc", 400),
-    links: lines(form?.get("links"), 5).map(([label, url]) => ({ label: label.slice(0, 30) || "ไปที่ร้าน", url: url.slice(0, 300) }))
+    links: lines(form?.get("links"), 5).map(([label, url]) => ({ label: label.slice(0, 30) || (project ? "เปิดดู" : "ไปที่ร้าน"), url: url.slice(0, 300) }))
       .filter((l) => /^https:\/\/\S+$/i.test(l.url)),
     owner: { name: user.name, avatar: user.avatar }, // โปรไฟล์ Discord คนโพส โชว์บนการ์ดร้าน
   };
-  const cats = [...new Set(form?.getAll("cat").map(String).filter((c) => SHOP_CATS.has(c)) ?? [])].slice(0, 3);
-  data.cats = cats.length ? cats : ["other"];
+  if (project) data.kind = "project";
+  else {
+    const cats = [...new Set(form?.getAll("cat").map(String).filter((c) => SHOP_CATS.has(c)) ?? [])].slice(0, 3);
+    data.cats = cats.length ? cats : ["other"];
+  }
   if (!data.name || !data.desc || !data.links.length) return json({ error: "ใส่ชื่อร้าน รายละเอียด และลิงก์ร้าน (เช่น facebook.com/ร้าน) อย่างน้อย 1 อัน" }, 400, allow);
   const files = form.getAll("image").filter((x) => typeof x !== "string" && x.size);
   if (files.length > SHOP_IMAGES) return json({ error: "ใส่รูปได้สูงสุด 5 รูป" }, 400, allow);
@@ -378,7 +382,7 @@ async function shop(request, env, allow) {
       ...imgs.map(([b64, mime], i) => env.DB.prepare("INSERT INTO shop_images (req_id, idx, image, mime) VALUES (?, ?, ?, ?)").bind(reqId, i, b64, mime)));
   }
   await env.DB.batch(db);
-  await logEvent(env, user.name, "shop", (edit ? "ขอแก้ร้าน " : "ลงโฆษณาร้าน ") + data.name + ` (${imgs.length ? imgs.length + " รูป" : "ใช้รูปเดิม"})`);
+  await logEvent(env, user.name, "shop", (data.kind ? (edit ? "ขอแก้โปรเจค " : "ลงโปรเจค ") : edit ? "ขอแก้ร้าน " : "ลงโฆษณาร้าน ") + data.name + ` (${imgs.length ? imgs.length + " รูป" : "ใช้รูปเดิม"})`);
   return json({ ok: true, name: data.name, id: shopId, edit: !!edit }, 200, allow);
 }
 

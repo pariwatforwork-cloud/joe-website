@@ -11,9 +11,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <!-- Pixelify Sans = ตัวอังกฤษแบบพิกเซล, Kanit = ภาษาไทย (ฟอนต์พิกเซลไม่มีตัวไทย) -->
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Kanit:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261205r">
-<script src="data.js?v=20261205r"></script>
-<script src="site.js?v=20261205r"></script>
+<link rel="stylesheet" href="style.css?v=20261205s">
+<script src="data.js?v=20261205s"></script>
+<script src="site.js?v=20261205s"></script>
 </head>
 <body>
 <div class="announce" id="announce" hidden></div>
@@ -29,6 +29,7 @@
     <div class="catalog-box"><strong>เลือกช่อง</strong><div class="catalog-grid" id="catalog-grid"></div></div>
   </details>
   <a href="#shops">🛒 ร้านค้า</a>
+  <a href="#projects">🚀 โปรเจค</a>
   <!-- ล็อกอิน Discord: ใช้ตอนส่งแฟนอาร์ต -->
   <button class="mc discord" type="button" id="login-btn">🎮 ล็อกอิน Discord</button>
   <span class="me" id="me" hidden><img id="me-avatar" alt=""><b id="me-name"></b>
@@ -46,6 +47,7 @@
       <div class="menu-links">
         <a class="mc" href="#fanarts">แฟนอาร์ต<small>ดูแกลเลอรี</small></a>
         <a class="mc" href="#shops">ร้านค้า<small>ดูร้านของสมาชิก</small></a>
+        <a class="mc" href="#projects">โปรเจค<small>ดูโปรเจคของสมาชิก</small></a>
         <a class="mc" href="#channels">ช่องยูทูป<small>ดูช่อง</small></a>
         <a class="mc" href="#discords" id="discord-btn" hidden>Discord<small>ดูเซิร์ฟเวอร์</small></a>
         <button class="mc" type="button" id="apply-btn">เพิ่มช่องยูทูป<small>สมัครเอาช่องมาลงเว็บ</small></button>
@@ -86,6 +88,16 @@
     <div class="shop-cats" id="shop-cats" role="group" aria-label="กรองตามหมวดหมู่" hidden></div>
     <p class="empty" id="shops-empty" hidden>ยังไม่มีร้าน มาเป็นร้านแรกได้เลย!</p>
     <div class="shops" id="shop-list"></div>
+  </section>
+  <!-- โปรเจค: ใช้ระบบเดียวกับร้านค้า (shops.json ที่ kind = "project") คนทั่วไป/partner ลงโปรโมทได้ แอดมินอนุมัติก่อน -->
+  <section class="welcome" id="projects" hidden>
+    <h1 class="pick-title">โปรเจค</h1>
+    <div class="shop-actions">
+      <button class="mc green" type="button" id="project-btn">🚀 โปรโมทโปรเจคของคุณ</button>
+      <button class="mc" type="button" id="project-edit-btn" hidden>✏️ แก้ไขโปรเจคของฉัน</button>
+    </div>
+    <p class="empty" id="projects-empty" hidden>ยังไม่มีโปรเจค มาเป็นโปรเจคแรกได้เลย!</p>
+    <div class="shops" id="project-list"></div>
   </section>
   <section class="channel" id="fanart" hidden>
     <div class="head">
@@ -175,7 +187,7 @@
   <!-- ลงโฆษณาร้าน: เข้าคิวรอแอดมินอนุมัติ -->
   <dialog class="viewer upload" id="shop">
     <div class="form" id="sh-login" hidden>
-      <h2>📢 ลงโฆษณาร้าน</h2>
+      <h2 data-k="title">📢 ลงโฆษณาร้าน</h2>
       <p class="up-note">ล็อกอินด้วย Discord ก่อนนะ แอดมินจะได้รู้ว่าใครส่ง (เว็บเห็นแค่ชื่อกับรูปโปรไฟล์ Discord)</p>
       <div class="row">
         <button class="mc discord" type="button" id="sh-login-btn">🎮 ล็อกอินด้วย Discord</button>
@@ -186,19 +198,19 @@
       <h2 id="sh-title">📢 ลงโฆษณาร้าน</h2>
       <p class="up-who" id="sh-who"></p>
       <div class="sh-mine" id="sh-mine" hidden></div>
-      <label>ชื่อร้าน * <input id="sh-name" required maxlength="60"></label>
-      <label>รายละเอียด * <small>ขายอะไร ราคาเท่าไร ติดต่อยังไง</small>
+      <label><span data-k="name">ชื่อร้าน</span> * <input id="sh-name" required maxlength="60"></label>
+      <label>รายละเอียด * <small data-k="descHint">ขายอะไร ราคาเท่าไร ติดต่อยังไง</small>
         <textarea id="sh-desc" rows="3" required maxlength="400"></textarea></label>
       <fieldset class="sh-cats" id="sh-cats"><legend>หมวดหมู่ร้าน <small>เลือกได้สูงสุด 3 หมวด ไม่เลือก = อื่น ๆ</small></legend></fieldset>
-      <div class="sh-pics-field">รูปร้าน / รูปโปรโมท * <small id="sh-image-note">png, jpg, gif, webp ได้สูงสุด 5 รูป · รูปแรก = รูปปก · กด ✖ เพื่อเอารูปออก</small>
+      <div class="sh-pics-field"><span data-k="pics">รูปร้าน / รูปโปรโมท</span> * <small id="sh-image-note">png, jpg, gif, webp ได้สูงสุด 5 รูป · รูปแรก = รูปปก · กด ✖ เพื่อเอารูปออก</small>
         <div class="sh-previews" id="sh-previews"></div>
         <label class="mc" id="sh-add-pic">➕ เพิ่มรูป (<span id="sh-pic-count">0</span>/5)
           <input type="file" id="sh-image" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden></label>
       </div>
-      <label>ลิงก์ร้าน * <small>บรรทัดละ 1 อัน: วางลิงก์ได้เลย หรือ ชื่อ | ลิงก์ สูงสุด 5 อัน</small>
+      <label><span data-k="links">ลิงก์ร้าน</span> * <small>บรรทัดละ 1 อัน: วางลิงก์ได้เลย หรือ ชื่อ | ลิงก์ สูงสุด 5 อัน</small>
         <textarea id="sh-links" rows="3" required placeholder="Facebook | https://facebook.com/...&#10;Discord | https://discord.gg/..."></textarea></label>
-      <label class="check"><input type="checkbox" id="sh-ok" required> เป็นร้านของฉัน (หรือเจ้าของอนุญาตแล้ว) และไม่ขายของผิดกฎหมาย</label>
-      <p class="up-note">โฆษณาจะขึ้นเว็บหลังแอดมินตรวจแล้ว 💌 ส่งได้วันละ 2 ครั้ง</p>
+      <label class="check"><input type="checkbox" id="sh-ok" required> <span data-k="ok">เป็นร้านของฉัน (หรือเจ้าของอนุญาตแล้ว) และไม่ขายของผิดกฎหมาย</span></label>
+      <p class="up-note">จะขึ้นเว็บหลังแอดมินตรวจแล้ว 💌 ส่งได้วันละ 2 ครั้ง</p>
       <p class="error" id="sh-msg" role="status"></p>
       <div class="row">
         <button class="mc green" type="submit" id="sh-send">📤 ส่งโฆษณา</button>
@@ -327,9 +339,10 @@
     // หน้าแรกให้ลิงก์สะอาด phuakphi.site/ ไม่ใช่ phuakphi.site/#
     if (!slug && location.href.endsWith("#")) history.replaceState(null, "", location.pathname + location.search);
     const found = !!slug && !!document.querySelector(`main > .channel[id="${CSS.escape(slug)}"]`);
-    const picking = ["channels", "fanarts", "discords", "shops"].includes(slug);
+    const picking = ["channels", "fanarts", "discords", "shops", "projects"].includes(slug);
     $("welcome").hidden = found || picking;
     $("shops").hidden = slug !== "shops";
+    $("projects").hidden = slug !== "projects";
     $("channels").hidden = slug !== "channels";
     $("fanarts").hidden = slug !== "fanarts";
     $("discords").hidden = slug !== "discords";
@@ -743,7 +756,7 @@
     $("login-btn").onclick = $("up-login-btn").onclick = $("ap-login-btn").onclick = $("sh-login-btn").onclick = () => {
       if ($("upload").open) sessionStorage.setItem("openUpload", $("up-gallery").value); // ล็อกอินเสร็จแล้วเปิดหน้าต่างส่งรูปต่อให้เลย
       if ($("apply").open) sessionStorage.setItem("openApply", "1");
-      if ($("shop").open) sessionStorage.setItem("openShop", "1");
+      if ($("shop").open) sessionStorage.setItem("openShop", shKind);
       goLogin();
     };
     $("logout-btn").onclick = async () => {
@@ -760,7 +773,7 @@
       if (pending && account) openUpload(pending);
       if (sessionStorage.getItem("openApply") && account) openApply();
       sessionStorage.removeItem("openApply");
-      if (sessionStorage.getItem("openShop") && account) openShop();
+      if (sessionStorage.getItem("openShop") && account) openShop(sessionStorage.getItem("openShop"));
       sessionStorage.removeItem("openShop");
     });
 
@@ -774,19 +787,23 @@
     // ---- ร้านค้า: โชว์ร้านจาก shops.json (แอดมินอนุมัติแล้ว) + ส่งโฆษณาเข้าคิว ----
     fetch("shops.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : []).catch(() => []).then(list => {
       const pics = s => (Array.isArray(s.images) ? s.images : [s.src]).filter(p => /^shops\/[\w.\-]+$/.test(p ?? "")).slice(0, 5);
-      const shops = liveShops = (Array.isArray(list) ? list : []).filter(s => s?.name && pics(s).length);
+      liveShops = (Array.isArray(list) ? list : []).filter(s => s?.name && pics(s).length);
+      const shops = liveShops.filter(s => s.kind !== "project"), projects = liveShops.filter(s => s.kind === "project");
       $("shops-empty").hidden = !!shops.length;
+      $("projects-empty").hidden = !!projects.length;
       const shopCard = s => el("article", { className: "shop-card" },
         shopPics(pics(s), s.name),
-        el("h2", {}, s.name, s.verified ? el("span", { className: "verified", title: "ร้านที่แอดมินยืนยันแล้ว", ariaLabel: "ยืนยันแล้ว", textContent: "✔" }) : ""),
+        el("h2", {}, s.name, s.verified ? el("span", { className: "verified", title: "แอดมินยืนยันแล้ว", ariaLabel: "ยืนยันแล้ว", textContent: "✔" }) : ""),
+        s.partner ? el("span", { className: "partner", title: "พาร์ทเนอร์ของ Phuakphi (แอดมินยืนยัน)", textContent: "✔ Partner" }) : "",
         s.owner?.name ? el("div", { className: "shop-owner" },
           /^https:\/\/cdn\.discordapp\.com\//.test(s.owner.avatar ?? "") ? el("img", { src: s.owner.avatar, alt: "", loading: "lazy" }) : "",
           el("span", { textContent: "โพสโดย " }), el("b", { textContent: s.owner.name })) : "",
-        el("div", { className: "shop-tags" }, ...catsOf(s).map(k => el("span", { textContent: SHOP_CATS[k] }))),
+        s.kind === "project" ? "" : el("div", { className: "shop-tags" }, ...catsOf(s).map(k => el("span", { textContent: SHOP_CATS[k] }))),
         el("p", { textContent: s.desc ?? "" }),
         el("div", { className: "shop-links" }, ...(Array.isArray(s.links) ? s.links : []).filter(l => /^https:\/\//i.test(l?.url ?? ""))
-          .map(l => el("a", { className: "mc green", href: l.url, target: "_blank", rel: "noopener nofollow", textContent: l.label || "ไปที่ร้าน" }))));
+          .map(l => el("a", { className: "mc green", href: l.url, target: "_blank", rel: "noopener nofollow", textContent: l.label || (s.kind === "project" ? "เปิดดู" : "ไปที่ร้าน") }))));
       $("shop-list").replaceChildren(...shops.map(s => { const c = shopCard(s); c.dataset.id = s.id; c.dataset.cats = catsOf(s).join(" "); return c; }));
+      $("project-list").replaceChildren(...projects.map(s => { const c = shopCard(s); c.dataset.id = s.id; return c; }));
       // ปุ่มกรองหมวด: โชว์เฉพาะหมวดที่มีร้าน พร้อมจำนวน
       const count = k => k === "all" ? shops.length : shops.filter(s => catsOf(s).includes(k)).length;
       const btns = [["all", "ทั้งหมด"], ...Object.entries(SHOP_CATS)].filter(([k]) => count(k)).map(([k, t]) => {
@@ -839,7 +856,19 @@
     };
     const shMsg = (t, ok) => { $("sh-msg").textContent = t; $("sh-msg").classList.toggle("ok", !!ok); };
     // ร้านของฉัน: แก้ไขได้ทั้งร้านที่รอตรวจ (เขียนทับเลย) และร้านที่ขึ้นเว็บแล้ว (ฉบับแก้รอแอดมินตรวจ)
-    let liveShops = [], shEdit = null;
+    let liveShops = [], shEdit = null, shKind = "shop";
+    const KIND = {
+      shop: { title: "📢 ลงโฆษณาร้าน", word: "ร้าน", name: "ชื่อร้าน", descHint: "ขายอะไร ราคาเท่าไร ติดต่อยังไง", pics: "รูปร้าน / รูปโปรโมท", links: "ลิงก์ร้าน",
+        ok: "เป็นร้านของฉัน (หรือเจ้าของอนุญาตแล้ว) และไม่ขายของผิดกฎหมาย", send: "📤 ส่งโฆษณา" },
+      project: { title: "🚀 โปรโมทโปรเจค", word: "โปรเจค", name: "ชื่อโปรเจค", descHint: "โปรเจคอะไร ทำอะไรได้ ใครทำ ร่วมได้ยังไง", pics: "รูปโปรเจค / รูปโปรโมท", links: "ลิงก์โปรเจค",
+        ok: "เป็นโปรเจคของฉัน (หรือทีมอนุญาตแล้ว) และไม่ผิดกฎหมาย", send: "📤 ส่งโปรเจค" },
+    };
+    const setKind = k => {
+      shKind = KIND[k] ? k : "shop";
+      for (const x of $("shop").querySelectorAll("[data-k]")) x.textContent = KIND[shKind][x.dataset.k];
+      $("sh-cats").hidden = shKind === "project";
+      if (!shEdit) { $("sh-title").textContent = KIND[shKind].title; $("sh-send").textContent = KIND[shKind].send; }
+    };
     // รูปในฟอร์ม: กดเพิ่มทีละรูปหรือหลายรูปได้ (รวมไม่เกิน 5) กด ✖ เอาออก / แก้ไข = โหลดรูปเดิมมาให้ก่อน ส่งไปทั้งชุด
     let shPics = []; // [{ blob, url }]
     const paintPics = () => {
@@ -865,8 +894,9 @@
     };
     const setEdit = (id, d, p, live) => {
       shEdit = id;
-      $("sh-title").textContent = id ? "✏️ แก้ไขร้าน " + d.name : "📢 ลงโฆษณาร้าน";
-      $("sh-send").textContent = id ? "💾 บันทึก" : "📤 ส่งโฆษณา";
+      if (id) setKind(d.kind ?? "shop");
+      $("sh-title").textContent = id ? "✏️ แก้ไข" + KIND[shKind].word + " " + d.name : KIND[shKind].title;
+      $("sh-send").textContent = id ? "💾 บันทึก" : KIND[shKind].send;
       $("sh-cancel").hidden = !id;
       $("sh-name").value = d?.name ?? ""; $("sh-desc").value = d?.desc ?? "";
       $("sh-links").value = (d?.links ?? []).map(l => l.label + " | " + l.url).join("\n");
@@ -894,31 +924,36 @@
       }).filter(Boolean);
       const rows = myShops.map(m => {
         const status = m.p && m.live ? "ขึ้นเว็บแล้ว · ฉบับแก้รอตรวจ" : m.p ? "รอแอดมินตรวจ" : "ขึ้นเว็บแล้ว ✔";
-        return el("div", { className: "row" }, el("span", {}, el("b", { textContent: m.d.name }), el("small", { textContent: " · " + status })),
+        return el("div", { className: "row" }, el("span", {}, el("b", { textContent: (m.d.kind === "project" ? "🚀 " : "🛒 ") + m.d.name }), el("small", { textContent: " · " + status })),
           el("button", { className: "mc", type: "button", textContent: "✏️ แก้ไข", onclick: () => editShop(m.id) }));
       });
-      $("sh-mine").replaceChildren(el("strong", { textContent: "ร้านของฉัน" }), ...rows);
+      $("sh-mine").replaceChildren(el("strong", { textContent: "ร้าน / โปรเจคของฉัน" }), ...rows);
       $("sh-mine").hidden = !rows.length;
       markMine();
     };
     const editShop = id => { const m = myShops.find(x => x.id === id); if (m) { shMsg(""); setEdit(m.id, m.d, m.p, m.live); } };
     // การ์ดร้านของตัวเองในหน้าร้านค้า: มีปุ่ม "แก้ไขร้านนี้" ติดอยู่ที่การ์ด
     function markMine() {
-      $("shop-edit-btn").hidden = !myShops.length; // ปุ่มแก้ไขโผล่เฉพาะคนที่ล็อกอินและมีร้านของตัวเอง
-      for (const card of document.querySelectorAll("#shop-list .shop-card")) {
+      // ปุ่มแก้ไขโผล่เฉพาะคนที่ล็อกอินและมีร้าน/โปรเจคของตัวเอง
+      $("shop-edit-btn").hidden = !myShops.some(m => m.d.kind !== "project");
+      $("project-edit-btn").hidden = !myShops.some(m => m.d.kind === "project");
+      for (const card of document.querySelectorAll("#shop-list .shop-card, #project-list .shop-card")) {
         card.querySelector(".shop-edit")?.remove();
-        if (myShops.some(m => m.id === card.dataset.id)) card.append(el("button", { className: "mc shop-edit", type: "button", textContent: "✏️ แก้ไขร้านนี้",
+        if (myShops.some(m => m.id === card.dataset.id)) card.append(el("button", { className: "mc shop-edit", type: "button", textContent: "✏️ แก้ไข",
           onclick: async () => { openShop(); await loadMine(); editShop(card.dataset.id); } }));
       }
     }
     $("sh-cancel").onclick = () => { shMsg(""); setEdit(null); };
-    const openShop = () => { shMsg(""); paintMe(); if (!$("shop").open) $("shop").showModal(); return loadMine(); };
-    $("shop-btn").onclick = () => { if (shEdit) setEdit(null); openShop(); }; // ค้างหน้าแก้ไขอยู่ = กลับเป็นฟอร์มลงร้านใหม่
+    const openShop = kind => { if (kind) setKind(kind); shMsg(""); paintMe(); if (!$("shop").open) $("shop").showModal(); return loadMine(); };
+    // ค้างหน้าแก้ไขอยู่ = กลับเป็นฟอร์มลงใหม่
+    $("shop-btn").onclick = () => { setKind("shop"); setEdit(null); openShop(); };
+    $("project-btn").onclick = () => { setKind("project"); setEdit(null); openShop(); };
     // ปุ่มแก้ไขร้านของฉัน (โผล่เฉพาะคนที่มีร้าน): มีร้านเดียว = เข้าหน้าแก้ไขเลย / หลายร้าน = ให้เลือกจาก "ร้านของฉัน"
-    $("shop-edit-btn").onclick = async () => {
-      await openShop();
-      if (myShops.length === 1) editShop(myShops[0].id);
-      else if (myShops.length) { $("sh-mine").scrollIntoView({ block: "center" }); shMsg("เลือกร้านที่จะแก้จาก \"ร้านของฉัน\" ด้านบนได้เลย", true); }
+    for (const [btn, kind] of [["shop-edit-btn", "shop"], ["project-edit-btn", "project"]]) $(btn).onclick = async () => {
+      await openShop(kind);
+      const mine = myShops.filter(m => (m.d.kind ?? "shop") === kind);
+      if (mine.length === 1) editShop(mine[0].id);
+      else if (mine.length) { $("sh-mine").scrollIntoView({ block: "center" }); shMsg("เลือกอันที่จะแก้จากรายการด้านบนได้เลย", true); }
     };
     for (const b of document.querySelectorAll("[data-close-shop]")) b.onclick = () => $("shop").close();
     $("shop").onclick = e => { if (e.target === $("shop")) $("shop").close(); };
@@ -934,10 +969,11 @@
       $("sh-send").disabled = true; shMsg("กำลังส่ง...");
       try {
         const fd = new FormData();
-        if (!shPics.length) throw new Error("ใส่รูปร้านอย่างน้อย 1 รูปนะ");
+        if (!shPics.length) throw new Error("ใส่รูปอย่างน้อย 1 รูปนะ");
         for (const k of ["name", "desc", "links"]) fd.append(k, $("sh-" + k).value.trim());
         if (shEdit) fd.append("edit", shEdit);
-        for (const i of $("sh-cats").querySelectorAll(":checked")) fd.append("cat", i.value);
+        if (shKind === "project") fd.append("kind", "project");
+        else for (const i of $("sh-cats").querySelectorAll(":checked")) fd.append("cat", i.value);
         // รูปที่เลือกจากเครื่อง (File) = ย่อก่อนส่ง / รูปเดิมที่โหลดจากเว็บ = ย่อแล้ว ส่งไปเลย
         for (const p of shPics) fd.append("image", p.blob instanceof File ? await shrink(p.blob) : p.blob);
         const r = await fetch(API + "/shop", { method: "POST", body: fd, headers: { Authorization: "Bearer " + sessionToken() } });
@@ -945,7 +981,7 @@
         if (r.status === 401) { localStorage.removeItem("ppSession"); account = null; paintMe(); }
         if (!r.ok) throw new Error(d.error || "ส่งไม่สำเร็จ (" + r.status + ")");
         $("shop-form").reset(); setEdit(null); loadMine();
-        shMsg(d.edit ? `บันทึกร้าน "${d.name}" แล้ว 💾 รอแอดมินตรวจก่อนขึ้นเว็บนะ` : `ส่งโฆษณาร้าน "${d.name}" แล้ว! 🎉 รอแอดมินตรวจนะ`, true);
+        shMsg(d.edit ? `บันทึก${KIND[shKind].word} "${d.name}" แล้ว 💾 รอแอดมินตรวจก่อนขึ้นเว็บนะ` : `ส่ง${KIND[shKind].word} "${d.name}" แล้ว! 🎉 รอแอดมินตรวจนะ`, true);
       } catch (err) {
         shMsg(err.message === "Failed to fetch" ? "ต่อเน็ตไม่ได้ ลองใหม่อีกครั้ง" : err.message);
       }

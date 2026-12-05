@@ -620,6 +620,8 @@ body.day .horizon::after { background:#4c8a2f; }
 .sh-cats legend { padding:0 6px; }
 .sh-cats .check { margin:0; }
 .sh-cats label:has(input:disabled) { opacity:.5; }
+/* ป้าย Partner (ติ๊กฟ้า แอดมินตั้งให้) */
+.partner { align-self:flex-start; margin:0 0 8px; padding:2px 10px; background:#1d9bf0; border:2px solid #0b4f7f; box-shadow:inset -2px -2px 0 #0f6db3, inset 2px 2px 0 #7cc8ff; font:700 .85rem "Kanit",system-ui,sans-serif; color:#fff; text-shadow:1px 1px 0 #0008; }
 .shop-edit-form { display:grid; gap:8px; margin-top:12px; }
 .shop-edit-form .sh-cats { grid-template-columns:repeat(auto-fill, minmax(130px, 1fr)); }
 .shop-edit-form .check { display:flex; align-items:center; gap:6px; }
