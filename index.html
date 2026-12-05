@@ -238,6 +238,8 @@
 <button class="mc theme-toggle" id="theme" type="button" aria-label="สลับกลางวัน/กลางคืน">🌙</button>
 
 <script>
+  // ลิงก์ตรงอย่าง phuakphi.site/shops: GitHub Pages ไม่รู้จัก = 404.html จำที่อยู่ไว้แล้วส่งกลับมาหน้าแรก -> คืนที่อยู่เดิมให้
+  { const p = sessionStorage.getItem("ppPath"); sessionStorage.removeItem("ppPath"); if (p) history.replaceState(null, "", p); }
   const loginResult = takeLogin(); // กลับมาจากหน้าล็อกอิน Discord: เก็บ session ก่อนระบบเปลี่ยนหน้าอ่าน # ในลิงก์
   const $ = id => document.getElementById(id);
   const YT = "https://www.youtube-nocookie.com/embed/";
@@ -271,7 +273,7 @@
   const card = (title, src, thumb) => el("div", {}, player(title, src, thumb), el("p", { textContent: title }));
 
   const share = async c => {
-    const url = location.href.split("#")[0] + "#" + c.handle.slice(1);
+    const url = location.origin + "/" + c.handle.slice(1);
     try {
       if (navigator.share) await navigator.share({ title: c.name, url });
       else { await navigator.clipboard.writeText(url); toast("คัดลอกลิงก์แล้ว!"); }
@@ -333,11 +335,31 @@
     $("main").append(sec);
   };
 
-  // ไม่มี # = หน้าเปิดเว็บ, #channels = หน้าเลือกช่อง, #ชื่อช่อง = โชว์แค่ช่องนั้น (ลิงก์ #PEarthZz แชร์ตรงเข้าช่องได้)
+  // ที่อยู่หน้าเว็บไม่มี #: phuakphi.site/ = หน้าแรก, /shops /channels = หน้ารวม, /PEarthZz = หน้าช่องนั้น
+  // ลิงก์ในหน้ายังเขียนเป็น href="#shops" แต่กดแล้วเปลี่ยนที่อยู่เป็น /shops แทน (ลิงก์เก่าที่มี # ก็ยังใช้ได้ = แปลงให้)
+  const slugNow = () => { try { return decodeURIComponent(location.pathname.slice(1)).replace(/^index\.html$/, ""); } catch { return ""; } };
+  const toPath = () => { // /index.html หรือ /#shops (ลิงก์เก่า) -> /shops
+    const h = location.hash.slice(1);
+    if (/^login/.test(h)) return;
+    let slug = slugNow();
+    if (location.hash) { try { slug = decodeURIComponent(h); } catch { slug = h; } }
+    const want = "/" + encodeURI(slug) + location.search;
+    if (location.pathname + location.search + location.hash !== want) history.replaceState(null, "", want);
+  };
+  toPath();
+  const go = () => dispatchEvent(new Event("pp-route"));
+  document.addEventListener("click", e => {
+    const a = e.target.closest?.('a[href^="#"]');
+    if (!a || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || a.target) return;
+    e.preventDefault();
+    const slug = a.getAttribute("href").slice(1);
+    if (slug !== slugNow()) history.pushState(null, "", "/" + encodeURI(slug) + location.search);
+    go();
+  });
+  addEventListener("popstate", go);
+  addEventListener("hashchange", () => { toPath(); go(); });
   const route = () => {
-    const slug = location.hash.slice(1);
-    // หน้าแรกให้ลิงก์สะอาด phuakphi.site/ ไม่ใช่ phuakphi.site/#
-    if (!slug && location.href.endsWith("#")) history.replaceState(null, "", location.pathname + location.search);
+    const slug = slugNow();
     const found = !!slug && !!document.querySelector(`main > .channel[id="${CSS.escape(slug)}"]`);
     const picking = ["channels", "fanarts", "discords", "shops", "projects"].includes(slug);
     $("welcome").hidden = found || picking;
@@ -348,11 +370,11 @@
     $("discords").hidden = slug !== "discords";
     $("nav").hidden = !found && !picking;
     for (const s of document.querySelectorAll("main > .channel")) s.hidden = s.id !== slug;
-    for (const a of document.querySelectorAll("nav a")) a.toggleAttribute("aria-current", a.hash === "#" + slug);
+    for (const a of document.querySelectorAll("nav a")) a.toggleAttribute("aria-current", a.getAttribute("href") === "#" + slug);
     for (const d of document.querySelectorAll("details.catalog")) d.open = false;
     scrollTo({ top: 0, behavior: "instant" }); // ขึ้นบนสุดทันที ไม่ให้ไถยาวก่อนหน้าใหม่โผล่
   };
-  addEventListener("hashchange", route);
+  addEventListener("pp-route", route);
   // กดที่อื่นหรือกด Esc = ปิดแคตตาล็อก
   document.addEventListener("click", e => {
     for (const d of document.querySelectorAll("details.catalog")) if (!d.contains(e.target)) d.open = false;
@@ -423,11 +445,11 @@
     }, 4000);
   };
   const achRoute = () => {
-    const slug = decodeURIComponent(location.hash.slice(1));
+    const slug = slugNow();
     if (slug === "shops") achieve("shop");
     else if (slug && document.querySelector(`#catalog-grid a[href="#${CSS.escape(slug)}"]`)) achieve("channel"); // หน้าแกลเลอรีแฟนอาร์ตไม่นับ
   };
-  addEventListener("hashchange", achRoute);
+  addEventListener("pp-route", achRoute);
   setTimeout(() => { achieve("welcome"); achRoute(); }, 1200); // รอหน้าเว็บโหลดช่องเสร็จก่อน
   const colors = ["#5d9e34", "#3f7a1f", "#7a5232", "#5b3b22", "#7d7d7d"];
   const burst = (x, y) => {
@@ -735,7 +757,8 @@
     const upMsg = (t, ok) => { $("up-msg").textContent = t; $("up-msg").classList.toggle("ok", !!ok); };
     // ---- ล็อกอิน Discord ----
     let account = null;
-    const goLogin = () => { location.href = API + "/auth/login?return=" + encodeURIComponent(location.href); };
+    // กลับมาที่หน้าแรกแบบ /#shops (ไม่ผ่าน 404.html) แล้วหน้าเว็บแปลงเป็น /shops ให้เอง
+    const goLogin = () => { location.href = API + "/auth/login?return=" + encodeURIComponent(location.origin + "/" + (slugNow() ? "#" + slugNow() : "")); };
     const paintMe = () => {
       $("login-btn").hidden = !!account; $("me").hidden = !account;
       if (account) { $("me-avatar").src = account.avatar; $("me-name").textContent = account.name; }
