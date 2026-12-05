@@ -43,7 +43,7 @@
     <p id="welcome-text"></p>
     <!-- เมนูแบบหน้าเปิดเกม: ปุ่มใหญ่เข้าเว็บ + ปุ่มลิงก์ของทุกช่อง (ดึงจาก "ลิงก์โซเชียล" ในหลังบ้าน) -->
     <div class="menu">
-      <a class="mc green big" href="#channels">▶ เข้าชมเว็บไซต์</a>
+      <a class="mc green big" href="#channels" id="enter-btn">▶ เข้าชมเว็บไซต์</a>
       <div class="menu-links">
         <a class="mc" href="#fanarts">แฟนอาร์ต<small>ดูแกลเลอรี</small></a>
         <a class="mc" href="#shops">ร้านค้า<small>ดูร้านของสมาชิก</small></a>
@@ -759,7 +759,14 @@
     let account = null;
     // กลับมาที่หน้าแรกแบบ /#shops (ไม่ผ่าน 404.html) แล้วหน้าเว็บแปลงเป็น /shops ให้เอง
     const goLogin = () => { location.href = API + "/auth/login?return=" + encodeURIComponent(location.origin + "/" + (slugNow() ? "#" + slugNow() : "")); };
+    // ปุ่มเขียวใหญ่หน้าแรก: ยังไม่ล็อกอิน = ล็อกอิน Discord ก่อน (กลับมาหน้าแรก) / ล็อกอินแล้ว = เข้าชมเว็บ (ปุ่มอื่นดูได้ไม่ต้องล็อกอิน)
+    const paintEnter = on => {
+      $("enter-btn").textContent = on ? "▶ เข้าชมเว็บไซต์" : "🎮 ล็อกอิน Discord เพื่อเข้าชม";
+      $("enter-btn").onclick = on ? null : e => { e.preventDefault(); goLogin(); };
+    };
+    paintEnter(!!sessionToken()); // มี session = น่าจะล็อกอินอยู่ ไม่ให้ปุ่มกระพริบระหว่างเช็ก
     const paintMe = () => {
+      paintEnter(!!account);
       $("login-btn").hidden = !!account; $("me").hidden = !account;
       if (account) { $("me-avatar").src = account.avatar; $("me-name").textContent = account.name; }
       $("admin-btn").hidden = !account?.admin;
