@@ -11,9 +11,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <!-- Pixelify Sans = ตัวอังกฤษแบบพิกเซล, Kanit = ภาษาไทย (ฟอนต์พิกเซลไม่มีตัวไทย) -->
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Kanit:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261205u">
-<script src="data.js?v=20261205u"></script>
-<script src="site.js?v=20261205u"></script>
+<link rel="stylesheet" href="style.css?v=20261205v">
+<script src="data.js?v=20261205v"></script>
+<script src="site.js?v=20261205v"></script>
 </head>
 <body>
 <div class="announce" id="announce" hidden></div>
@@ -807,11 +807,11 @@
         el("p", { textContent: s.desc ?? "" }),
         el("div", { className: "shop-links" }, ...(Array.isArray(s.links) ? s.links : []).filter(l => /^https:\/\//i.test(l?.url ?? ""))
           .map(l => el("a", { className: "mc green", href: l.url, target: "_blank", rel: "noopener nofollow", textContent: l.label || (s.kind === "project" ? "เปิดดู" : "ไปที่ร้าน") }))));
-      $("shop-list").replaceChildren(...shops.map(s => { const c = shopCard(s); c.dataset.id = s.id; c.dataset.cats = [...catsOf(s), ...(s.partner ? ["partner"] : [])].join(" "); return c; }));
+      $("shop-list").replaceChildren(...shops.map(s => { const c = shopCard(s); c.dataset.id = s.id; c.dataset.cats = catsOf(s).join(" "); return c; }));
       $("project-list").replaceChildren(...projects.map(s => { const c = shopCard(s); c.dataset.id = s.id; return c; }));
       // ปุ่มกรองหมวด: โชว์เฉพาะหมวดที่มีร้าน พร้อมจำนวน
-      const count = k => k === "all" ? shops.length : k === "partner" ? shops.filter(s => s.partner).length : shops.filter(s => catsOf(s).includes(k)).length;
-      const btns = [["all", "ทั้งหมด"], ["partner", "✔ Partner"], ...Object.entries(SHOP_CATS)].filter(([k]) => count(k)).map(([k, t]) => {
+      const count = k => k === "all" ? shops.length : shops.filter(s => catsOf(s).includes(k)).length;
+      const btns = [["all", "ทั้งหมด"], ...Object.entries(SHOP_CATS)].filter(([k]) => count(k)).map(([k, t]) => {
         const b = el("button", { type: "button", className: "mc", textContent: t + " (" + count(k) + ")" });
         b.onclick = () => {
           for (const x of btns) x.setAttribute("aria-pressed", x === b);
