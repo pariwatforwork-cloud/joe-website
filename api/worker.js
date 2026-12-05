@@ -316,7 +316,7 @@ const SHOP_PER_DAY = 2; // ต่อบัญชี/IP
 const SHOP_QUEUE_MAX = 50;
 const SHOP_IMAGES = 5;
 // หมวดหมู่ร้าน (ต้องตรงกับ SHOP_CATS ใน index.html) เลือกได้ 1-3 หมวด ไม่เลือก = อื่น ๆ
-const SHOP_CATS = new Set(["map", "skin", "art", "music", "video", "model", "other"]);
+const SHOP_CATS = new Set(["map", "skin", "art", "music", "video", "model", "anim", "figura", "other"]);
 async function shop(request, env, allow) {
   const user = await sessionUser(request, env);
   if (!user) return json({ error: "ล็อกอินด้วย Discord ก่อนนะ", login: true }, 401, allow);

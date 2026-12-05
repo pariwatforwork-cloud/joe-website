@@ -176,10 +176,10 @@ const id = () => crypto.randomUUID();
     { // หมวดหมู่: รับเฉพาะที่รู้จัก ไม่ซ้ำ สูงสุด 3
       const fd = new FormData();
       for (const [k, v] of Object.entries({ ...shopOk, edit: shops[0].id })) if (k !== "image") fd.append(k, v);
-      for (const c of ["art", "map", "art", "hack", "skin", "music"]) fd.append("cat", c);
+      for (const c of ["figura", "map", "figura", "hack", "anim", "music"]) fd.append("cat", c);
       assert.equal((await fetch(API + "/shop", { method: "POST", body: fd, headers: { Origin: O.Origin, ...auth(fan.token) } })).status, 200);
       const p = (await (await fetch(API + "/my-shops", { headers: auth(fan.token) })).json()).pending.find((x) => x.shop_id === shops[0].id);
-      assert.deepEqual(p.data.cats, ["art", "map", "skin"]);
+      assert.deepEqual(p.data.cats, ["figura", "map", "anim"]);
       fd.set("kind", "project"); // โปรเจค: ไม่มีหมวดร้าน
       assert.equal((await fetch(API + "/shop", { method: "POST", body: fd, headers: { Origin: O.Origin, ...auth(fan.token) } })).status, 200);
       const q = (await (await fetch(API + "/my-shops", { headers: auth(fan.token) })).json()).pending.find((x) => x.shop_id === shops[0].id);

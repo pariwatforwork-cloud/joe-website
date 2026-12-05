@@ -11,9 +11,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <!-- Pixelify Sans = ตัวอังกฤษแบบพิกเซล, Kanit = ภาษาไทย (ฟอนต์พิกเซลไม่มีตัวไทย) -->
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Kanit:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261205w">
-<script src="data.js?v=20261205w"></script>
-<script src="site.js?v=20261205w"></script>
+<link rel="stylesheet" href="style.css?v=20261205x">
+<script src="data.js?v=20261205x"></script>
+<script src="site.js?v=20261205x"></script>
 </head>
 <body>
 <div class="announce" id="announce" hidden></div>
@@ -808,7 +808,7 @@
     });
 
     // หมวดหมู่ร้าน (ต้องตรงกับ SHOP_CATS ใน api/worker.js) ร้านเก่าที่ไม่มีหมวด = อื่น ๆ
-    const SHOP_CATS = { map: "🗺️ ทำแมพ", skin: "👕 ทำสกิน", art: "🎨 วาดรูป", music: "🎵 มิกซ์เพลง", video: "🎬 ตัดต่อวิดีโอ", model: "🧊 ทำโมเดล", other: "📦 อื่น ๆ" };
+    const SHOP_CATS = { map: "🗺️ ทำแมพ", skin: "👕 ทำสกิน", art: "🎨 วาดรูป", music: "🎵 มิกซ์เพลง", video: "🎬 ตัดต่อวิดีโอ", model: "🧊 ทำโมเดล", anim: "🎞️ อนิเมชั่น", figura: "🧸 ฟิกกุร่า", other: "📦 อื่น ๆ" };
     const catsOf = s => { const c = (Array.isArray(s?.cats) ? s.cats : []).filter(k => Object.hasOwn(SHOP_CATS, k)); return c.length ? c : ["other"]; };
     // ช่องเลือกหมวดในฟอร์ม: ติ๊กครบ 3 = ช่องที่เหลือกดไม่ได้
     const capCats = () => { const n = $("sh-cats").querySelectorAll(":checked").length; for (const i of $("sh-cats").querySelectorAll("input")) i.disabled = !i.checked && n >= 3; };
