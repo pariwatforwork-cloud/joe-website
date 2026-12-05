@@ -1,5 +1,34 @@
 [
   {
+    "id": "cb489bdd-3244-46c0-ac14-567c742c4647",
+    "src": "shops/cb489bdd-0.webp",
+    "images": [
+      "shops/cb489bdd-0.webp",
+      "shops/cb489bdd-1.webp",
+      "shops/cb489bdd-2.webp",
+      "shops/cb489bdd-3.webp",
+      "shops/cb489bdd-4.webp"
+    ],
+    "name": "╭・🍲 แก๊งหม้อรวม | STEAMY GENG✦",
+    "desc": "ร้านรับจ้างสารพัด ไม่ว่าจะเป็น skinหลากหลายลายเส้น figuraทั้งสั่งทำและสำเร็จ ไหนจะบริการ เติมเกม / กดไนโตร / กรอบดิส / ทำดิส / ดูดวง และอื่นๆอีกมากมาย ถ้าสนใจก็เข้าดิสร้านโลดด",
+    "links": [
+      {
+        "label": "ไปที่ร้าน",
+        "url": "https://discord.gg/sKhYnW6Ryf"
+      }
+    ],
+    "owner": {
+      "name": "Waaaa",
+      "avatar": "https://cdn.discordapp.com/avatars/879617147557543948/7d985d6ed50735514384624a86178b7f.png?size=64"
+    },
+    "cats": [
+      "skin",
+      "figura",
+      "other"
+    ],
+    "added": "2026-12-05T02:14:55.755Z"
+  },
+  {
     "id": "f2d058d4-f040-4d06-854f-a85db59a6b9a",
     "src": "shops/f2d058d4-0.jpg",
     "images": [
