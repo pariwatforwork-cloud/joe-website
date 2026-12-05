@@ -1,0 +1,24 @@
+# หน้าพรีวิวลิงก์: data.js / avatars.json เปลี่ยน (เพิ่ม/ลบช่อง, รูปช่องใหม่) = รัน make-pages.js แล้ว commit ให้เอง
+name: link previews
+on:
+  push:
+    branches: [main]
+    paths: [data.js, avatars.json, make-pages.js]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: link-previews
+jobs:
+  pages:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node make-pages.js
+      - name: commit
+        run: |
+          git add -A
+          git diff --cached --quiet && exit 0
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "อัปเดตหน้าพรีวิวลิงก์"
+          # บอทอาจ push ไฟล์อื่นพร้อมกัน: ดึงของใหม่แล้วลองอีกรอบ
+          for i in 1 2 3; do git pull -q --rebase && git push -q && exit 0; sleep 5; done
+          exit 1
