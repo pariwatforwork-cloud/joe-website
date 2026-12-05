@@ -125,6 +125,8 @@ h2::before { content:""; display:inline-block; width:18px; height:18px; margin-r
 .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:20px; }
 .grid p { margin:10px 0 0; font-weight:700; text-shadow:2px 2px 0 #3f3f3f; }
 .links { display:flex; gap:12px; flex-wrap:wrap; }
+.links a { display:inline-flex; align-items:center; gap:8px; line-height:24px; } /* สูงเท่าโลโก้พอดี = โลโก้ตกพิกเซลเต็ม ไม่เบี้ยว */
+.links .ico { width:24px; height:24px; image-rendering:pixelated; filter:drop-shadow(2px 2px 0 #0006); }
 
 /* ท้ายเว็บ = ชั้นดิน: หญ้า > ดิน > หิน > หินชั้นล่างสุด */
 footer {

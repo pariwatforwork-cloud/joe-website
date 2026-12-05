@@ -285,6 +285,16 @@
   const avatar = (src, alt) => el("div", { className: "avatar" }, el("img", { src, alt }), el("b", { className: "live-badge", textContent: "● LIVE" }));
   const liveEls = {}; // ส่วนหลัง @ ของช่อง -> กล่องที่ต้องขึ้นกรอบแดงตอนไลฟ์
 
+  // โลโก้พิกเซลของลิงก์ (icons/*.svg) ดูจากชื่อเว็บในลิงก์ ไม่รู้จัก = รูปโซ่
+  const LINK_SITES = [[/(^|\.)(youtube\.com|youtu\.be)$/, "youtube", "YouTube"], [/(^|\.)tiktok\.com$/, "tiktok", "TikTok"],
+    [/(^|\.)(discord\.gg|discord\.com)$/, "discord", "Discord"], [/(^|\.)(x\.com|twitter\.com)$/, "x", "X"],
+    [/(^|\.)(facebook\.com|fb\.com|fb\.me)$/, "facebook", "Facebook"], [/(^|\.)instagram\.com$/, "instagram", "Instagram"]];
+  const linkSite = u => {
+    let host = ""; try { host = new URL(u).hostname.toLowerCase(); } catch {}
+    const m = LINK_SITES.find(([rx]) => rx.test(host));
+    return m ? { icon: m[1], name: m[2] } : { icon: "link", name: "ลิงก์" };
+  };
+
   const renderChannel = c => {
     const url = "https://www.youtube.com/" + c.handle;
     const slug = c.handle.slice(1);
@@ -329,8 +339,10 @@
 
     if (c.about) sec.append(el("h2", { textContent: "เกี่ยวกับฉัน" }), el("p", { className: "about", textContent: c.about }));
 
-    const links = el("div", { className: "links" },
-      ...[{ label: "YouTube", url }, ...c.links].map(l => el("a", { href: l.url, textContent: l.label, target: "_blank", rel: "noopener" })));
+    const links = el("div", { className: "links" }, ...[{ label: "YouTube", url }, ...c.links].map(l => {
+      const s = linkSite(l.url), label = !l.label || l.label === "ลิงก์" ? s.name : l.label; // ชื่อ "ลิงก์" เฉย ๆ = ใช้ชื่อเว็บแทน
+      return el("a", { href: l.url, target: "_blank", rel: "noopener" }, el("img", { className: "ico", src: "icons/" + s.icon + ".svg", alt: "" }), label);
+    }));
     if (c.contact) links.append(el("a", { href: "mailto:" + c.contact, textContent: "ติดต่องาน: " + c.contact }));
     sec.append(el("h2", { textContent: "ติดตาม / ติดต่อ" }), links);
     $("main").append(sec);
