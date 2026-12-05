@@ -10,9 +10,9 @@
 <meta name="robots" content="noindex">
 <title>หลังบ้าน</title>
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Kanit:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261205s">
-<script src="data.js?v=20261205s"></script>
-<script src="site.js?v=20261205s"></script>
+<link rel="stylesheet" href="style.css?v=20261205t">
+<script src="data.js?v=20261205t"></script>
+<script src="site.js?v=20261205t"></script>
 </head>
 <body>
 <nav><a href="index.html" target="_blank" rel="noopener">👀 ดูหน้าเว็บ</a></nav>
@@ -536,24 +536,25 @@
     const f = await gh("GET", "shops.json");
     const list = f ? JSON.parse(fromB64(f.content)) : [];
     $("shop-live").replaceChildren(...(list.length ? list.map(s => {
-      const del = el("button", { className: "mc red", type: "button", textContent: "🗑️ เอาร้านนี้ออกจากเว็บ", onclick: async () => {
-        if (!confirm(`เอาร้าน ${s.name} ออกจากเว็บ? (กู้คืนไม่ได้)`)) return;
+      const w = s.kind === "project" ? "โปรเจค" : "ร้าน";
+      const del = el("button", { className: "mc red", type: "button", textContent: "🗑️ เอา" + w + "นี้ออกจากเว็บ", onclick: async () => {
+        if (!confirm(`เอา${w} ${s.name} ออกจากเว็บ? (กู้คืนไม่ได้)`)) return;
         del.disabled = true;
         try {
-          await editList("shops.json", "หลังบ้าน: เอาร้าน " + s.name + " ออก", list => list.filter(x => x.id !== s.id));
+          await editList("shops.json", "หลังบ้าน: เอา" + w + " " + s.name + " ออก", list => list.filter(x => x.id !== s.id));
           await delShopFiles(shopSrcs(s));
-          card.remove(); toast("เอาร้านออกแล้ว เว็บอัปเดตภายใน ~1 นาที");
+          card.remove(); toast("เอา" + w + "ออกแล้ว เว็บอัปเดตภายใน ~1 นาที");
         } catch (err) { $("shops-error").textContent = "ลบไม่สำเร็จ: " + err.message; del.disabled = false; }
       } });
-      // ติ๊กถูกร้าน (เหมือนยืนยันช่อง): เก็บเป็น verified:true ใน shops.json
-      const tick = el("button", { className: "mc verify-btn", type: "button", ariaPressed: String(!!s.verified), textContent: s.verified ? "ยืนยันร้านแล้ว" : "กดยืนยันร้าน", onclick: async () => {
+      // ติ๊กถูกร้าน/โปรเจค (เหมือนยืนยันช่อง): เก็บเป็น verified:true ใน shops.json
+      const tick = el("button", { className: "mc verify-btn", type: "button", ariaPressed: String(!!s.verified), textContent: s.verified ? "ยืนยัน" + w + "แล้ว" : "กดยืนยัน" + w, onclick: async () => {
         tick.disabled = true;
         try {
           const on = !s.verified;
-          await editList("shops.json", (on ? "หลังบ้าน: ยืนยันร้าน " : "หลังบ้าน: ยกเลิกยืนยันร้าน ") + s.name,
+          await editList("shops.json", (on ? "หลังบ้าน: ยืนยัน" + w + " " : "หลังบ้าน: ยกเลิกยืนยัน" + w + " ") + s.name,
             list => list.map(x => x.id !== s.id ? x : on ? { ...x, verified: true } : (({ verified, ...y }) => y)(x)));
-          s.verified = on; tick.ariaPressed = String(on); tick.textContent = on ? "ยืนยันร้านแล้ว" : "กดยืนยันร้าน";
-          toast(on ? "ยืนยันร้านแล้ว ✔ (เว็บอัปเดตภายใน ~1 นาที)" : "ยกเลิกยืนยันร้านแล้ว");
+          s.verified = on; tick.ariaPressed = String(on); tick.textContent = on ? "ยืนยัน" + w + "แล้ว" : "กดยืนยัน" + w;
+          toast(on ? "ยืนยัน" + w + "แล้ว ✔ (เว็บอัปเดตภายใน ~1 นาที)" : "ยกเลิกยืนยัน" + w + "แล้ว");
         } catch (err) { $("shops-error").textContent = "ไม่สำเร็จ: " + err.message; }
         tick.disabled = false;
       } });
@@ -581,7 +582,7 @@
         boxes.forEach(b => b.onchange = cap); cap();
         const msg = el("p", { className: "error" });
         const form = el("form", { className: "shop-edit-form" },
-          el("label", {}, "ชื่อร้าน ", name), el("label", {}, "รายละเอียด ", desc),
+          el("label", {}, "ชื่อ" + w + " ", name), el("label", {}, "รายละเอียด ", desc),
           el("label", {}, "ลิงก์ (บรรทัดละ 1 อัน: ชื่อ | https://...) ", links),
           el("fieldset", { className: "sh-cats", hidden: s.kind === "project" }, el("legend", { textContent: "หมวดหมู่ (สูงสุด 3)" }),
             ...boxes.map((b, i) => el("label", { className: "check" }, b, " " + Object.values(SHOP_CATS)[i]))),
@@ -598,8 +599,8 @@
           const upd = { name: name.value.trim(), desc: desc.value.trim(), links: ls, ...(s.kind !== "project" && { cats: cats.length ? cats : ["other"] }) };
           form.querySelector("button").disabled = true;
           try {
-            await editList("shops.json", "หลังบ้าน: แก้ร้าน " + upd.name, list => list.map(x => x.id === s.id ? { ...x, ...upd, edited: new Date().toISOString() } : x));
-            toast("บันทึกร้านแล้ว 💾 เว็บอัปเดตภายใน ~1 นาที");
+            await editList("shops.json", "หลังบ้าน: แก้" + w + " " + upd.name, list => list.map(x => x.id === s.id ? { ...x, ...upd, edited: new Date().toISOString() } : x));
+            toast("บันทึก" + w + "แล้ว 💾 เว็บอัปเดตภายใน ~1 นาที");
             showLiveShops();
           } catch (err) { msg.textContent = "บันทึกไม่สำเร็จ: " + err.message; form.querySelector("button").disabled = false; }
         };
