@@ -34,6 +34,9 @@ nav {
   border-bottom:4px solid #111; box-shadow:0 4px 0 #0006;
 }
 
+/* ปุ่มเมนูบนสุดกว้าง/สูงเท่ากันทุกปุ่ม */
+nav > a, nav > .catalog > summary { display:flex; align-items:center; justify-content:center; box-sizing:border-box; min-width:9.5em; height:2.9em; white-space:nowrap; }
+
 /* แคตตาล็อกช่อง = หน้าต่างกระเป๋าไอเทม เปิดลงมาจากปุ่ม */
 .catalog { position:relative; }
 .catalog summary { list-style:none; user-select:none; }
