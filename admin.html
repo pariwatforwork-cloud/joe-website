@@ -58,8 +58,11 @@
         <button type="button" role="tab" data-sub="up"><span>🖼️</span>แฟนอาร์ต<b class="badge" id="sub-up" hidden></b></button>
         <button type="button" role="tab" data-sub="ap"><span>📺</span>ช่องยูทูป<b class="badge" id="sub-ap" hidden></b></button>
         <button type="button" role="tab" data-sub="sh"><span>📢</span>ร้านที่ส่งมา<b class="badge" id="sub-sh" hidden></b></button>
+        <button type="button" role="tab" data-sub="pj"><span>🚀</span>โปรเจคที่ส่งมา<b class="badge" id="sub-pj" hidden></b></button>
         <button type="button" role="tab" data-sub="live"><span>🛒</span>ร้านบนเว็บ</button>
+        <button type="button" role="tab" data-sub="pjlive"><span>🌍</span>โปรเจคบนเว็บ</button>
       </div>
+      <p class="error" id="shops-error" role="alert"></p>
       <div class="panel" data-subpanel="up">
         <h2>🖼️ แฟนอาร์ตที่ส่งผ่านเว็บ</h2>
         <p class="hint">รูปที่คนกดอัปโหลดในหน้าแกลเลอรี ยังไม่ขึ้นเว็บจนกว่าจะกด ✅ อนุมัติ แก้ชื่อคนวาดหรือแกลเลอรีได้ก่อนกด</p>
@@ -75,15 +78,24 @@
         <div class="apps" id="apps"></div>
       </div>
       <div class="panel" data-subpanel="sh" hidden>
-        <h2>📢 ร้าน / โปรเจคที่ส่งเข้ามา</h2>
+        <h2>📢 ร้านที่ส่งเข้ามา</h2>
         <p class="hint">คนกด "ลงโฆษณาร้านของคุณ" ในหน้าร้านค้า กด ✅ อนุมัติ = ร้านขึ้นหน้าร้านค้าภายใน ~1 นาที</p>
         <p class="status" id="shops-now"></p>
-        <p class="error" id="shops-error" role="alert"></p>
         <div class="apps" id="shop-q"></div>
       </div>
+      <div class="panel" data-subpanel="pj" hidden>
+        <h2>🚀 โปรเจคที่ส่งเข้ามา</h2>
+        <p class="hint">คนกด "โปรโมทโปรเจคของคุณ" ในหน้าโปรเจค กด ✅ อนุมัติ = โปรเจคขึ้นหน้าโปรเจคภายใน ~1 นาที</p>
+        <p class="status" id="projects-now"></p>
+        <div class="apps" id="project-q"></div>
+      </div>
       <div class="panel" data-subpanel="live" hidden>
-        <h2>🛒 ร้านและโปรเจคที่อยู่บนเว็บตอนนี้</h2>
+        <h2>🛒 ร้านที่อยู่บนเว็บตอนนี้</h2>
         <div class="apps" id="shop-live"></div>
+      </div>
+      <div class="panel" data-subpanel="pjlive" hidden>
+        <h2>🌍 โปรเจคที่อยู่บนเว็บตอนนี้</h2>
+        <div class="apps" id="project-live"></div>
       </div>
     </section>
 
@@ -199,14 +211,15 @@
   };
   subs.forEach(t => t.onclick = () => showSub(t.dataset.sub));
   showSub(localStorage.getItem("admin-sub"));
-  const pendingCount = { up: 0, ap: 0, sh: 0 };
+  const pendingCount = { up: 0, ap: 0, sh: 0, pj: 0 };
   const setPending = (n, kind = "up") => {
     pendingCount[kind] = n;
     $("sub-" + kind).textContent = n; $("sub-" + kind).hidden = !n;
     if (kind === "up") $("pending-now").textContent = n ? `รอตรวจ ${n} รูป` : "ไม่มีรูปรอตรวจ 🎉";
     else if (kind === "ap") $("apps-now").textContent = n ? `รอตรวจ ${n} ช่อง` : "ไม่มีช่องรอตรวจ 🎉";
+    else if (kind === "pj") $("projects-now").textContent = n ? `รอตรวจ ${n} โปรเจค` : "ไม่มีโปรเจครอตรวจ 🎉";
     else $("shops-now").textContent = n ? `รอตรวจ ${n} ร้าน` : "ไม่มีร้านรอตรวจ 🎉";
-    const all = pendingCount.up + pendingCount.ap + pendingCount.sh;
+    const all = pendingCount.up + pendingCount.ap + pendingCount.sh + pendingCount.pj;
     $("pending-badge").textContent = all; $("pending-badge").hidden = !all;
   };
   const setLinked = ok => {
@@ -564,7 +577,7 @@
   const showLiveShops = async () => {
     const f = await gh("GET", "shops.json");
     const list = f ? JSON.parse(fromB64(f.content)) : [];
-    $("shop-live").replaceChildren(...(list.length ? list.map(s => {
+    const liveCard = s => {
       const w = s.kind === "project" ? "โปรเจค" : "ร้าน";
       const del = el("button", { className: "mc red", type: "button", textContent: "🗑️ เอา" + w + "นี้ออกจากเว็บ", onclick: async () => {
         if (!confirm(`เอา${w} ${s.name} ออกจากเว็บ? (กู้คืนไม่ได้)`)) return;
@@ -640,22 +653,28 @@
         el("div", {}, el("small", { textContent: "อนุมัติเมื่อ " + new Date(s.added).toLocaleString("th-TH") + (s.owner?.name ? " · โพสโดย " + s.owner.name : "") }), el("br"),
           el("div", { className: "row", style: "margin-top:8px" }, edit, tick, partner, del)));
       return card;
-    }) : [el("p", { className: "status", textContent: "ยังไม่มีร้านบนเว็บ" })]));
+    };
+    // ร้านกับโปรเจคอยู่ใน shops.json ไฟล์เดียว แยกโชว์คนละแท็บย่อยตาม kind
+    for (const [box, pj, w] of [["shop-live", false, "ร้าน"], ["project-live", true, "โปรเจค"]]) {
+      const items = list.filter(s => (s.kind === "project") === pj);
+      $(box).replaceChildren(...(items.length ? items.map(liveCard) : [el("p", { className: "status", textContent: "ยังไม่มี" + w + "บนเว็บ" })]));
+    }
   };
   const showShops = async () => {
     $("shops-error").textContent = "";
     try {
       const { shops } = await api("GET", "/shop-requests");
-      setPending(shops.length, "sh");
-      $("shop-q").replaceChildren(...shops.map(a => {
+      const isPj = a => a.data.kind === "project";
+      const recount = () => { setPending($("shop-q").children.length, "sh"); setPending($("project-q").children.length, "pj"); };
+      const cards = shops.map(a => {
         const img = el("span", { className: "row" });
-        const shopId = a.shop_id ?? a.id, isEdit = shopId !== a.id; // แก้ร้านที่ขึ้นเว็บแล้ว: อนุมัติ = แทนข้อมูลร้านเดิม
+        const shopId = a.shop_id ?? a.id, isEdit = shopId !== a.id, w = isPj(a) ? "โปรเจค" : "ร้าน"; // แก้ร้านที่ขึ้นเว็บแล้ว: อนุมัติ = แทนข้อมูลร้านเดิม
         let pics = null;
         api("GET", "/shop-requests/" + a.id).then(r => {
           pics = r.images;
           img.replaceChildren(...(pics.length ? pics.map(p => el("img", { src: `data:${p.mime};base64,${p.data}`, alt: "" })) : [el("small", { textContent: "(ใช้รูปเดิมของร้าน)" })]));
         }).catch(err => { $("shops-error").textContent = "โหลดรูปไม่ได้: " + err.message; });
-        const done = msg => { card.remove(); toast(msg); setPending($("shop-q").children.length, "sh"); };
+        const done = msg => { card.remove(); toast(msg); recount(); };
         const btns = [
           el("button", { className: "mc green", type: "button", textContent: "✅ อนุมัติ", onclick: async () => {
             if (!pics) return;
@@ -679,22 +698,25 @@
               });
               if (old && srcs.length) await delShopFiles(shopSrcs(old).filter(x => !srcs.includes(x))); // รูปเดิมที่ถูกแทน
               await api("DELETE", "/shop-requests/" + a.id);
-              done((isEdit ? "อนุมัติการแก้ร้าน " : "อนุมัติร้าน ") + a.data.name + " แล้ว ✔ ขึ้นเว็บภายใน ~1 นาที");
+              done((isEdit ? "อนุมัติการแก้" + w + " " : "อนุมัติ" + w + " ") + a.data.name + " แล้ว ✔ ขึ้นเว็บภายใน ~1 นาที");
               showLiveShops().catch(() => {});
             } catch (err) { $("shops-error").textContent = "อนุมัติไม่สำเร็จ: " + err.message; btns.forEach(b => b.disabled = false); }
           } }),
           el("button", { className: "mc red", type: "button", textContent: "❌ ไม่ผ่าน", onclick: async () => {
-            if (!confirm(`ไม่อนุมัติร้าน ${a.data.name}? คำขอจะถูกลบ (กู้คืนไม่ได้)`)) return;
+            if (!confirm(`ไม่อนุมัติ${w} ${a.data.name}? คำขอจะถูกลบ (กู้คืนไม่ได้)`)) return;
             btns.forEach(b => b.disabled = true);
             try { await api("DELETE", "/shop-requests/" + a.id + "?r=reject"); done("ลบคำขอแล้ว"); }
             catch (err) { $("shops-error").textContent = "ลบไม่สำเร็จ: " + err.message; btns.forEach(b => b.disabled = false); }
           } }),
         ];
         const card = shopCard(a.data, img, el("div", {},
-          el("small", { textContent: (isEdit ? "✏️ ขอแก้ร้านที่ขึ้นเว็บแล้ว · " : "") + "ส่งเมื่อ " + new Date(a.at).toLocaleString("th-TH") + " · โดย Discord: " + a.user_name }),
+          el("small", { textContent: (isEdit ? "✏️ ขอแก้" + w + "ที่ขึ้นเว็บแล้ว · " : "") + "ส่งเมื่อ " + new Date(a.at).toLocaleString("th-TH") + " · โดย Discord: " + a.user_name }),
           el("div", { className: "row", style: "margin-top:8px" }, ...btns)));
         return card;
-      }));
+      });
+      $("shop-q").replaceChildren(...cards.filter((_, i) => !isPj(shops[i])));
+      $("project-q").replaceChildren(...cards.filter((_, i) => isPj(shops[i])));
+      recount();
       await showLiveShops();
     } catch (err) { $("shops-error").textContent = err.message; }
   };
