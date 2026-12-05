@@ -31,7 +31,11 @@
     ],
     "added": "2026-12-04T18:52:22.922Z",
     "edited": "2026-12-04T19:23:38.466Z",
-    "verified": true
+    "verified": true,
+    "owner": {
+      "name": "nxikii.",
+      "avatar": "https://cdn.discordapp.com/avatars/890933989064446003/82882b685cde93bf1cccffe00ceb9079.png?size=64"
+    }
   },
   {
     "id": "688ed8f4-475b-417a-9fa8-6d15987787aa",
