@@ -736,3 +736,6 @@ a.sp-card:hover { transform:translateY(-2px); box-shadow:inset -2px -2px 0 #000,
 .plat-tabs .mc small { display:inline-block; margin-left:6px; padding:0 7px; background:#0006; border-radius:8px; font-size:.85em; color:#fff; }
 .plat-tabs .mc.on[data-plat="youtube"] { background:#d9252a; box-shadow:inset -3px -4px 0 #8f1418, inset 3px 3px 0 #ff6b6f; outline:3px solid #ffe066; }
 .plat-tabs .mc.on[data-plat="tiktok"] { background:#161823; box-shadow:inset -3px -4px 0 #fe2c55, inset 3px 3px 0 #25f4ee; outline:3px solid #ffe066; }
+/* สองปุ่มกว้างเท่ากัน */
+.plat-tabs .mc { flex:1 1 0; max-width:13em; display:flex; align-items:center; justify-content:center; gap:6px; }
+.plat-tabs .mc small { margin-left:0; }
