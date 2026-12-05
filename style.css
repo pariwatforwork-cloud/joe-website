@@ -648,8 +648,6 @@ body.day .horizon::after { background:#4c8a2f; }
 .shop-card.mini h2 { margin:8px 0 2px; font-size:1.05rem; text-align:center; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 @media (max-width:600px) { .shop-card.mini { flex-basis:calc(50% - 9px); } }
 
-/* สปอนเซอร์: โลโก้ลอยอยู่ที่ว่างซ้าย/ขวาของเนื้อหา (ไม่บังปุ่ม) ชัด ๆ มีแสงขาวรอบ ๆ ให้เห็นบนฟ้ามืด */
-.logo-bg { position:fixed; inset:0; z-index:-1; overflow:hidden; pointer-events:none; }
 /* แถบผู้สนับสนุนใต้แฟนอาร์ต: บล็อกทองเตี้ย ๆ โลโก้ในช่องไอเทมวิ่งวน (เอาเมาส์ชี้ = หยุด) */
 .sponsors { margin:40px auto 0; max-width:900px; text-align:center; }
 .sp-title { display:inline-block; margin:0 0 10px; padding:4px 14px; font-size:1.15rem; color:#ffd84a; text-shadow:2px 2px 0 #6b4a00;
@@ -667,8 +665,6 @@ body.day .horizon::after { background:#4c8a2f; }
 a.sp-card:hover { transform:translateY(-2px); box-shadow:inset -2px -2px 0 #000, inset 2px 2px 0 #555, 0 0 12px 3px #ffd84a99; }
 @keyframes sp-run { to { transform:translateX(calc(-50% - 5px)); } }
 @media (prefers-reduced-motion: reduce) { .sp-track { animation:none; flex-wrap:wrap; width:auto; justify-content:center; } .sp-track [aria-hidden] { display:none; } }
-/* ตำแหน่งเด้งไปมาคุมด้วย JS (transform) */
-.logo-bg img { position:absolute; left:0; top:0; height:auto; opacity:.9; filter:drop-shadow(0 0 10px #ffffff66) drop-shadow(3px 3px 0 #0009); will-change:transform; }
 .sp-logo { object-fit:contain !important; background:#ddd !important; }
 /* จอลาก่อน (ปุ่มออกจากเว็บ): มืดลงแบบโหลดโลกในมายคราฟ */
 .bye { position:fixed; inset:0; z-index:9999; display:grid; place-content:center; text-align:center; color:#fff;
