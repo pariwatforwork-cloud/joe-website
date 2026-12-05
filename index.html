@@ -11,9 +11,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <!-- Pixelify Sans = ตัวอังกฤษแบบพิกเซล, Kanit = ภาษาไทย (ฟอนต์พิกเซลไม่มีตัวไทย) -->
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Kanit:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261205t">
-<script src="data.js?v=20261205t"></script>
-<script src="site.js?v=20261205t"></script>
+<link rel="stylesheet" href="style.css?v=20261205u">
+<script src="data.js?v=20261205u"></script>
+<script src="site.js?v=20261205u"></script>
 </head>
 <body>
 <div class="announce" id="announce" hidden></div>
@@ -795,8 +795,11 @@
       $("projects-empty").hidden = !!projects.length;
       const shopCard = s => el("article", { className: "shop-card" },
         shopPics(pics(s), s.name),
-        el("h2", {}, s.name, s.verified ? el("span", { className: "verified", title: "แอดมินยืนยันแล้ว", ariaLabel: "ยืนยันแล้ว", textContent: "✔" }) : ""),
-        s.partner ? el("span", { className: "partner", title: "พาร์ทเนอร์ของ Phuakphi (แอดมินยืนยัน)", textContent: "✔ Partner" }) : "",
+        el("h2", {}, s.name),
+        // ป้ายยืนยัน (เขียว) + Partner (ฟ้า) ขนาดเท่ากัน
+        s.verified || s.partner ? el("div", { className: "shop-badges" },
+          s.verified ? el("span", { className: "verified-badge", title: "แอดมินยืนยันแล้ว", textContent: "✔ ยืนยันแล้ว" }) : "",
+          s.partner ? el("span", { className: "partner", title: "พาร์ทเนอร์ของ Phuakphi (แอดมินยืนยัน)", textContent: "✔ Partner" }) : "") : "",
         s.owner?.name ? el("div", { className: "shop-owner" },
           /^https:\/\/cdn\.discordapp\.com\//.test(s.owner.avatar ?? "") ? el("img", { src: s.owner.avatar, alt: "", loading: "lazy" }) : "",
           el("span", { textContent: "โพสโดย " }), el("b", { textContent: s.owner.name })) : "",
