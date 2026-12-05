@@ -650,13 +650,8 @@ body.day .horizon::after { background:#4c8a2f; }
 
 /* สปอนเซอร์: โลโก้ลอยอยู่ที่ว่างซ้าย/ขวาของเนื้อหา (ไม่บังปุ่ม) ชัด ๆ มีแสงขาวรอบ ๆ ให้เห็นบนฟ้ามืด */
 .logo-bg { position:fixed; inset:0; z-index:-1; overflow:hidden; pointer-events:none; }
-.logo-bg img { position:absolute; height:auto; opacity:.9; filter:drop-shadow(0 0 10px #ffffff66) drop-shadow(3px 3px 0 #0009);
-  animation:logo-float 20s ease-in-out infinite alternate; }
-@keyframes logo-float {
-  from { transform:translate(0, 0) rotate(calc(var(--rot) * -1)); }
-  50% { transform:translate(calc(var(--dx) * .5), var(--dy)) rotate(0deg); }
-  to { transform:translate(var(--dx), calc(var(--dy) * -.5)) rotate(var(--rot)); } }
-@media (prefers-reduced-motion: reduce) { .logo-bg img { animation:none; } }
+/* ตำแหน่งเด้งไปมาคุมด้วย JS (transform) */
+.logo-bg img { position:absolute; left:0; top:0; height:auto; opacity:.9; filter:drop-shadow(0 0 10px #ffffff66) drop-shadow(3px 3px 0 #0009); will-change:transform; }
 .sp-logo { object-fit:contain !important; background:#ddd !important; }
 /* จอลาก่อน (ปุ่มออกจากเว็บ): มืดลงแบบโหลดโลกในมายคราฟ */
 .bye { position:fixed; inset:0; z-index:9999; display:grid; place-content:center; text-align:center; color:#fff;

@@ -11,9 +11,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <!-- Pixelify Sans = ตัวอังกฤษแบบพิกเซล, Kanit = ภาษาไทย (ฟอนต์พิกเซลไม่มีตัวไทย) -->
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Kanit:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261205k">
-<script src="data.js?v=20261205k"></script>
-<script src="site.js?v=20261205k"></script>
+<link rel="stylesheet" href="style.css?v=20261205l">
+<script src="data.js?v=20261205l"></script>
+<script src="site.js?v=20261205l"></script>
 </head>
 <body>
 <!-- สปอนเซอร์: โลโก้จาก sponsors.json (หลังบ้านอัปเอง) ลอยไปมาเป็นพื้นหลังทั้งเว็บ -->
@@ -806,23 +806,41 @@
         const top = Math.max(nav ? nav.bottom : 0, 90) + 16, bottom = vh - 16;
         // ขวาเว้นคอลัมน์ปุ่มเพลง/ธีม (มุมขวาล่าง)
         const sides = [[12, L - 20], [R + 20, vw - 110]].filter(([a, b]) => b - a >= 90);
-        const tiles = [];
+        bouncers = [];
         let k = 0;
         for (const [a, b] of sides) {
           const size = Math.min(170, b - a - 16), slots = Math.max(0, Math.floor((bottom - top) / (size + 50)));
-          for (let i = 0; i < slots && tiles.length < Math.max(8, logos.length); i++) {
+          const n = Math.min(slots, Math.max(2, Math.ceil(logos.length / sides.length)));
+          for (let i = 0; i < n; i++) {
             const img = el("img", { src: logos[k++ % logos.length].src, alt: "" });
-            const room = (b - a - size) / 2, slotH = (bottom - top) / slots;
-            Object.assign(img.style, { width: size + "px", left: a + room + "px", top: top + slotH * i + (slotH - size) / 2 + "px",
-              animationDuration: rand(10, 16) + "s", animationDelay: -rand(0, 16) + "s" });
-            img.style.setProperty("--dx", rand(-1, 1) * Math.min(14, room) + "px");
-            img.style.setProperty("--dy", rand(-1, 1) * Math.min(18, (slotH - size) / 2) + "px");
-            img.style.setProperty("--rot", rand(-4, 4) + "deg"); // หมุนน้อย ๆ มุมโลโก้จะได้ไม่ล้นเข้าเนื้อหา
-            tiles.push(img);
+            img.style.width = size + "px";
+            // เด้งไปเด้งมาแบบโลโก้ DVD อยู่ในกรอบที่ว่างข้างจอ (ชนขอบ = เด้งกลับ) ไม่ข้ามเข้าเนื้อหา
+            const slotH = (bottom - top) / n, ang = rand(0.3, 1.2) * (Math.random() < .5 ? 1 : -1), sp = rand(45, 80);
+            bouncers.push({ img, a, b, top, bottom, size, x: a + rand(0, b - a - size), y: top + slotH * i + rand(0, Math.max(0, slotH - size)),
+              vx: Math.cos(ang) * sp * (Math.random() < .5 ? 1 : -1), vy: Math.sin(ang) * sp });
           }
         }
-        $("logo-bg").replaceChildren(...tiles);
+        $("logo-bg").replaceChildren(...bouncers.map(o => o.img));
+        step(performance.now(), 0);
       };
+      let bouncers = [], last = 0, raf = 0;
+      const still = matchMedia("(prefers-reduced-motion: reduce)");
+      const step = (now, dt = Math.min(0.05, (now - last) / 1000)) => {
+        last = now;
+        for (const o of bouncers) {
+          const h = o.img.naturalWidth ? o.size * o.img.naturalHeight / o.img.naturalWidth : o.size;
+          const maxX = Math.max(o.a, o.b - o.size), maxY = Math.max(o.top, o.bottom - h);
+          if (!still.matches) { o.x += o.vx * dt; o.y += o.vy * dt; }
+          let hit = false;
+          if (o.x < o.a || o.x > maxX) { o.vx = -o.vx; o.x = Math.min(maxX, Math.max(o.a, o.x)); hit = true; }
+          if (o.y < o.top || o.y > maxY) { o.vy = -o.vy; o.y = Math.min(maxY, Math.max(o.top, o.y)); hit = true; }
+          o.img.style.transform = `translate(${o.x}px, ${o.y}px)`;
+          if (hit && dt) o.img.animate([{ scale: "1.12 .88" }, { scale: "1" }], { duration: 220, easing: "ease-out" }); // ชนขอบ = ยุบนิดนึงแล้วเด้ง
+        }
+        cancelAnimationFrame(raf);
+        if (bouncers.length && !still.matches) raf = requestAnimationFrame(t => step(t));
+      };
+      document.addEventListener("visibilitychange", () => { if (!document.hidden) last = performance.now(); }); // กลับมาที่แท็บ = ไม่วาร์ป
       let t;
       const later = ms => { clearTimeout(t); t = setTimeout(layout, ms); };
       addEventListener("resize", () => later(250));
