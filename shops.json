@@ -1,5 +1,33 @@
 [
   {
+    "id": "5f7e91bd-1873-4abc-920a-d02bf31ad6e9",
+    "src": "shops/5f7e91bd-0.jpg",
+    "images": [
+      "shops/5f7e91bd-0.jpg"
+    ],
+    "name": "ORINA Studio",
+    "desc": "หากท่านสนใจ Minecraft role play Bedrock พวกเรายินดีต้อนรับเข้าสู่ ORINA Studio \r\nมาเป็นเหล่าเบื้องบนกันเยอะ ๆ นะครับ",
+    "links": [
+      {
+        "label": "Discord",
+        "url": "https://discord.gg/xeC9p7rfY4"
+      },
+      {
+        "label": "TikTok",
+        "url": "https://www.tiktok.com/@orinastudio1?_r=1&_t=ZS-9By2Ca36Z43"
+      }
+    ],
+    "owner": {
+      "name": "senvishham",
+      "avatar": "https://cdn.discordapp.com/avatars/1262646726255316993/70dc4574aba243359ca572494bd55bfb.png?size=64"
+    },
+    "kind": "project",
+    "cats": [
+      "bedrock"
+    ],
+    "added": "2026-12-05T11:04:48.279Z"
+  },
+  {
     "id": "f66c02d0-569d-4063-80fb-fc502dfa11d3",
     "src": "shops/f66c02d0-0.webp",
     "images": [
