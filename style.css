@@ -497,6 +497,10 @@ body.day .welcome > p { color:#1d3557; text-shadow:none; }
 .hotbar button span { font-size:1.6rem; line-height:1; }
 .hotbar button:hover { background:#a0a0a0; }
 .hotbar button[aria-selected="true"] { background:#c6c6c6; color:#2b2b2b; text-shadow:none; outline:3px solid #fff; outline-offset:-1px; box-shadow:0 0 0 3px #111; z-index:1; }
+/* ป้ายแดงมีของรอตรวจ: เด้งเบา ๆ ให้สะดุดตา */
+.hotbar .badge:not([hidden]) { animation:badge-pop 1s ease-in-out infinite alternate; }
+@keyframes badge-pop { to { transform:scale(1.2); } }
+@media (prefers-reduced-motion: reduce) { .hotbar .badge { animation:none !important; } }
 .hotbar .badge { position:absolute; top:4px; right:6px; min-width:22px; padding:0 6px; font-size:.85rem; color:#fff; text-shadow:none;
   background:#e0335a; border:2px solid #111; font-family:"Kanit",system-ui,sans-serif; }
 .hotbar.sub button { flex-basis:120px; padding:6px 8px; }
