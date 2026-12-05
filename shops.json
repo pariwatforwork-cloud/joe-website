@@ -10,7 +10,7 @@
       "shops/174af102-4.webp"
     ],
     "name": "Naiki Commission",
-    "desc": "ปกคลิป/ปกไลฟ์ - 800บาท(รวมเชิงพาณิชย์แล้ว)\r\n\r\nรายละเอียดCommissionเพิ่มเติม\r\nhttps://docs.google.com/document/d/1AeO1mGKwTpA2K6F-M10oldzIpxNXIqdP7WHunUSfovA/edit?tab=t.0",
+    "desc": "ปกคลิป/ปกไลฟ์ - 800บาท(รวมเชิงพาณิชย์แล้ว)\n\nรายละเอียดCommissionเพิ่มเติม\nhttps://docs.google.com/document/d/1AeO1mGKwTpA2K6F-M10oldzIpxNXIqdP7WHunUSfovA/edit?tab=t.0",
     "links": [
       {
         "label": "Portfolio",
@@ -30,12 +30,15 @@
       }
     ],
     "added": "2026-12-04T18:52:22.922Z",
-    "edited": "2026-12-04T19:23:38.466Z",
+    "edited": "2026-12-05T01:12:20.615Z",
     "verified": true,
     "owner": {
       "name": "nxikii.",
       "avatar": "https://cdn.discordapp.com/avatars/890933989064446003/82882b685cde93bf1cccffe00ceb9079.png?size=64"
-    }
+    },
+    "cats": [
+      "art"
+    ]
   },
   {
     "id": "688ed8f4-475b-417a-9fa8-6d15987787aa",
