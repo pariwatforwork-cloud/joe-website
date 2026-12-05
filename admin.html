@@ -529,6 +529,7 @@
           d.tagline ? el("p", { textContent: d.tagline }) : "",
           d.links.length ? el("p", {}, "🔗 ", ...d.links.flatMap((l, i) => [i ? " · " : "", el("a", { href: l.url, target: "_blank", rel: "noopener", textContent: l.label })])) : "",
           d.playlists.length ? el("p", { textContent: "🎬 เพลย์ลิสต์: " + d.playlists.map(p => p.title).join(", ") }) : "",
+          d.bot ? el("p", { className: "error", textContent: "🤖 บอทไม่อนุมัติให้: " + d.bot + " (รอแอดมินตัดสิน)" }) : "",
           el("small", { textContent: "สมัครเมื่อ " + new Date(a.at).toLocaleString("th-TH") + " · โดย Discord: " + a.user_name }));
         const done = msg => { card.remove(); toast(msg); setPending($("apps").children.length, "ap"); };
         const btns = [
@@ -696,7 +697,8 @@
                 if (!images.length) throw new Error("ร้านนี้ไม่มีรูป (ร้านเดิมถูกเอาออกจากเว็บแล้ว) กดไม่ผ่านแทนนะ");
                 const now = new Date().toISOString();
                 // a.data.owner = ชื่อ+รูปโปรไฟล์ Discord คนโพส (โชว์บนการ์ดร้าน) / ติ๊กถูกเดิมคงไว้ตอนแก้ร้าน
-                const entry = { id: shopId, src: images[0], images, ...a.data, added: old?.added ?? now, ...(old && { edited: now }), ...(old?.verified && { verified: true }), ...(old?.partner && { partner: true }) };
+                const { bot, ...data } = a.data; // bot = หมายเหตุของบอท ไม่ต้องขึ้นเว็บ
+                const entry = { id: shopId, src: images[0], images, ...data, added: old?.added ?? now, ...(old && { edited: now }), ...(old?.verified && { verified: true }), ...(old?.partner && { partner: true }) };
                 return old ? list.map(x => x.id === shopId ? entry : x) : [entry, ...list];
               });
               if (old && srcs.length) await delShopFiles(shopSrcs(old).filter(x => !srcs.includes(x))); // รูปเดิมที่ถูกแทน
@@ -714,6 +716,7 @@
         ];
         const card = shopCard(a.data, img, el("div", {},
           el("small", { textContent: (isEdit ? "✏️ ขอแก้" + w + "ที่ขึ้นเว็บแล้ว · " : "") + "ส่งเมื่อ " + new Date(a.at).toLocaleString("th-TH") + " · โดย Discord: " + a.user_name }),
+          a.data.bot ? el("p", { className: "error", textContent: "🤖 บอทไม่อนุมัติให้: " + a.data.bot + " (รอแอดมินตัดสิน)" }) : "",
           el("div", { className: "row", style: "margin-top:8px" }, ...btns)));
         return card;
       });

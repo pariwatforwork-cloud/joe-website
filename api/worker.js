@@ -146,22 +146,30 @@ async function authCallback(request, env, url) {
 const GH_PATH = /^(sponsors\/[\w.\-]+\.(png|jpe?g|gif|webp)|sponsors\.json|avatars\/[\w.\-]+\.(png|jpe?g|gif|webp)|shops\/[\w.\-]+\.(png|jpe?g|gif|webp)|shops\.json|data\.js|fanart\.json|fanart-earth\.json|music\.json|verified\.json|fanart\/[\w.\-]+\.(png|jpe?g|gif|webp)|music\/[\w.\-]+\.(mp3|m4a|ogg|wav))$/i;
 // data.js เป็นสคริปต์ที่ทุกหน้ารัน: ห้ามเชื่อเนื้อไฟล์จากหลังบ้านตรง ๆ แยกเอาเฉพาะข้อมูล JSON แล้วเขียนไฟล์ใหม่เอง
 // (ใครได้ session แอดมินไปก็แทรกโค้ดใส่เว็บไม่ได้) คืน body ใหม่สำหรับ GitHub หรือ null ถ้าผิดรูปแบบ
-function cleanDataJs(raw) {
+const fromB64 = (s) => new TextDecoder().decode(Uint8Array.from(atob(String(s ?? "").replace(/\s/g, "")), (c) => c.charCodeAt(0)));
+// แยกข้อมูลออกจากเนื้อไฟล์ data.js: { site, pass } หรือ null ถ้าผิดรูปแบบ (ใช้ทั้งตอนแอดมินบันทึกและตอนบอทเพิ่มช่อง)
+function parseDataJs(text) {
   try {
-    const req = JSON.parse(raw);
-    const text = new TextDecoder().decode(Uint8Array.from(atob(String(req.content ?? "").replace(/\s/g, "")), (c) => c.charCodeAt(0)));
-    const m = text.match(/window\.DEFAULT_SITE = (\{[\s\S]*\});\n[\s\S]*?window\.ADMIN_PASS = (null|\{[^\n]*\});\s*$/);
+    const m = text.replace(/\r\n/g, "\n").match(/window\.DEFAULT_SITE = (\{[\s\S]*\});\n[\s\S]*?window\.ADMIN_PASS = (null|\{[^\n]*\});\s*$/);
     if (!m) return null;
     const site = JSON.parse(m[1]);
     const pass = JSON.parse(m[2]);
     if (!site || typeof site !== "object" || !Array.isArray(site.channels)) return null;
     if (pass !== null && !(/^[0-9a-f]{32}$/.test(pass.salt) && /^[0-9a-f]{64}$/.test(pass.hash))) return null;
-    const out = "// ข้อมูลทั้งหมดของเว็บ: แก้ที่หน้า admin.html แล้วกด 💾 บันทึก\n"
-      + "window.DEFAULT_SITE = " + JSON.stringify(site, null, 2) + ";\n"
-      + "// รหัสหลังบ้าน (เก็บแค่แฮช ไม่ใช่รหัสจริง) ลืมรหัส = ลบ 2 บรรทัดนี้แล้วตั้งใหม่ในหลังบ้าน\n"
-      + "window.ADMIN_PASS = " + JSON.stringify(pass && { salt: pass.salt, hash: pass.hash }) + ";\n";
+    return { site, pass };
+  } catch { return null; }
+}
+const dataJsText = ({ site, pass }) => "// ข้อมูลทั้งหมดของเว็บ: แก้ที่หน้า admin.html แล้วกด 💾 บันทึก\n"
+  + "window.DEFAULT_SITE = " + JSON.stringify(site, null, 2) + ";\n"
+  + "// รหัสหลังบ้าน (เก็บแค่แฮช ไม่ใช่รหัสจริง) ลืมรหัส = ลบ 2 บรรทัดนี้แล้วตั้งใหม่ในหลังบ้าน\n"
+  + "window.ADMIN_PASS = " + JSON.stringify(pass && { salt: pass.salt, hash: pass.hash }) + ";\n";
+function cleanDataJs(raw) {
+  try {
+    const req = JSON.parse(raw);
+    const parsed = parseDataJs(fromB64(req.content));
+    if (!parsed) return null;
     return JSON.stringify({ message: String(req.message ?? "หลังบ้าน: บันทึก data.js").slice(0, 200), sha: req.sha,
-      content: toB64(new TextEncoder().encode(out)) });
+      content: toB64(new TextEncoder().encode(dataJsText(parsed))) });
   } catch { return null; }
 }
 
@@ -406,7 +414,124 @@ async function myShopImages(request, env, allow, id) {
   return json({ images: row.image ? [{ mime: row.image_mime, data: row.image }] : results.map((r) => ({ mime: r.mime, data: r.image })) }, 200, allow);
 }
 
+// ---- บอทอนุมัติเอง: คำขอที่รอเกิน AUTO_WAIT แล้วแอดมินยังไม่กด = บอทตรวจแล้วอนุมัติให้ (cron ทุก 1 นาที ใน wrangler.toml) ----
+// เฉพาะช่องยูทูป + ร้าน/โปรเจค (แฟนอาร์ตเป็นรูปล้วน บอทดูเนื้อหาไม่ได้ = ต้องให้คนดูเสมอ)
+// ตรวจไม่ผ่าน = ไม่ลบ ไม่อนุมัติ เขียนเหตุผลไว้ใน data.bot แล้วรอแอดมินตัดสินเอง (หลังบ้านโชว์เหตุผล)
+const AUTO_WAIT = 3 * 60e3;
+const BOT = "🤖 บอท";
+const githubApi = (env) => env.GITHUB_API ?? "https://api.github.com"; // เปลี่ยนได้เฉพาะตอนทดสอบในเครื่อง (bot.check.js)
+// คำที่เจอบ่อยในโฆษณาพนัน/เว็บโป๊/สแปม เจอ = ให้แอดมินดูเอง (บอทเลือกไม่อนุมัติดีกว่าปล่อยหลุด)
+const BAD_WORDS = /พนัน|บาคาร่า|สล็อต|คาสิโน|แทงบอล|หวย|เว็บตรง|ufabet|casino|baccarat|porn|xxx|nsfw|18\+|โป๊|เย็ด|หี|ควย|onlyfans|เงินกู้|airdrop|robux ?ฟรี|ฟรี ?robux|free ?robux|free ?nitro|nitro ?ฟรี/i;
+// ลิงก์ที่บอทยอมให้ขึ้นเว็บเองได้ (โซเชียล/ร้านค้า/ที่ปล่อยงาน) เว็บอื่น = ให้แอดมินดูเอง (กันลิงก์หลอก/ฟิชชิ่ง)
+const SAFE_HOSTS = ["youtube.com", "youtu.be", "tiktok.com", "discord.gg", "discord.com", "x.com", "twitter.com", "facebook.com", "fb.com", "fb.me",
+  "instagram.com", "twitch.tv", "line.me", "lin.ee", "shopee.co.th", "lazada.co.th", "linktr.ee", "github.com", "modrinth.com", "curseforge.com",
+  "planetminecraft.com", "mcpedl.com", "ko-fi.com", "patreon.com", "vgen.co", "booth.pm", "pixiv.net", "deviantart.com", "artstation.com"];
+const safeLink = (u) => { try { const { protocol, hostname } = new URL(u); return protocol === "https:" && SAFE_HOSTS.some((h) => hostname === h || hostname.endsWith("." + h)); } catch { return false; } };
+const EXT = { "image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/webp": "webp" };
+
+// ไฟล์ใน repo เว็บ: GET = { sha, text|b64 } หรือ null / PUT,DELETE ไม่สำเร็จ = throw (เช่น 409 มีคนแก้ไฟล์พร้อมกัน = รอบหน้าค่อยลองใหม่)
+async function ghFile(env, method, path, body) {
+  const r = await fetch(`${githubApi(env)}/repos/${REPO}/contents/${path}`, {
+    method, body: body && JSON.stringify(body),
+    headers: { Authorization: "Bearer " + env.GITHUB_TOKEN, Accept: "application/vnd.github+json", "User-Agent": "phuakphi-api",
+      "Content-Type": "application/json", "Cache-Control": "no-cache" },
+  });
+  if (method === "GET") return r.status === 404 ? null : r.ok ? r.json() : Promise.reject(new Error(`GitHub GET ${path} ${r.status}`));
+  if (!r.ok) throw new Error(`GitHub ${method} ${path} ${r.status}`);
+}
+const ghJson = async (env, path) => { const f = await ghFile(env, "GET", path); return f && { sha: f.sha, data: JSON.parse(fromB64(f.content)) }; };
+const putText = (env, path, text, sha, message) => ghFile(env, "PUT", path, { message, sha, content: toB64(new TextEncoder().encode(text)) });
+
+// ตรวจข้อความ + ลิงก์ที่ทุกประเภทใช้ร่วมกัน คืนเหตุผลที่ไม่ผ่าน หรือ "" ถ้าผ่าน
+function checkText(texts, links) {
+  const bad = texts.find((t) => BAD_WORDS.test(String(t ?? "")));
+  if (bad !== undefined) return `มีคำต้องห้ามในข้อความ "${String(bad).slice(0, 40)}"`;
+  const link = links.find((l) => !safeLink(l.url));
+  if (link) return `ลิงก์ ${String(link.url).slice(0, 60)} ไม่อยู่ในรายชื่อเว็บที่บอทเชื่อถือ`;
+  return "";
+}
+
+// ใบสมัครช่อง: ช่องยังมีจริง + ID ตรง, ไม่ซ้ำกับช่องบนเว็บ, ข้อความ/ลิงก์ปลอดภัย, เพลย์ลิสต์ทุกอันเป็นของช่องนี้จริง
+async function botChannel(env, row) {
+  const d = JSON.parse(row.data);
+  const hold = async (reason) => {
+    await env.DB.prepare("UPDATE applications SET data = ? WHERE id = ?").bind(JSON.stringify({ ...d, bot: reason }), row.id).run();
+    await logEvent(env, BOT, "channel", `ไม่อนุมัติอัตโนมัติ (รอแอดมิน): ช่อง ${d.name} (${d.handle}) เพราะ${reason}`);
+  };
+  const yt = await lookupChannel(d.handle, env);
+  if (!yt || yt.id !== d.id) return hold("หาช่องนี้ใน YouTube ไม่เจอ หรือ Channel ID ไม่ตรง");
+  const file = await ghFile(env, "GET", "data.js");
+  const parsed = file && parseDataJs(fromB64(file.content));
+  if (!parsed) throw new Error("อ่าน data.js ไม่ได้");
+  const same = (c) => c.id === d.id || String(c.handle).toLowerCase() === d.handle.toLowerCase();
+  if (parsed.site.channels.some(same)) { // แอดมินเพิ่มไปแล้ว หรือสมัครซ้ำ = ลบใบสมัครทิ้งเฉย ๆ
+    await env.DB.prepare("DELETE FROM applications WHERE id = ?").bind(row.id).run();
+    return logEvent(env, BOT, "channel", `ลบใบสมัครช่อง ${d.name} (${d.handle}) เพราะมีบนเว็บแล้ว`);
+  }
+  const why = checkText([d.name, d.tagline, ...d.links.map((l) => l.label), ...d.playlists.map((p) => p.title)], d.links);
+  if (why) return hold(why);
+  for (const p of d.playlists) {
+    const o = await fetch(`${env.YOUTUBE ?? "https://www.youtube.com"}/oembed?format=json&url=${encodeURIComponent("https://www.youtube.com/playlist?list=" + p.id)}`)
+      .then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    const owner = String(o?.author_url ?? "").toLowerCase().endsWith("/" + d.handle.toLowerCase()) || (o && o.author_name === yt.name);
+    if (!owner) return hold(`เพลย์ลิสต์ "${p.title}" เปิดไม่ได้หรือไม่ใช่ของช่องนี้`);
+  }
+  // รูปโปรไฟล์ใช้ของ YouTube เสมอ (รูปที่คนสมัครอัปมาเอง บอทดูไม่ได้ว่าเหมาะสมไหม แอดมินเปลี่ยนทีหลังได้)
+  parsed.site.channels.push({ name: d.name, tagline: d.tagline, id: yt.id, handle: d.handle, avatar: yt.avatar || d.ytAvatar || "",
+    contact: "", about: "", featured: [], playlists: d.playlists, links: d.links, schedule: [] });
+  await putText(env, "data.js", dataJsText(parsed), file.sha, `บอท: เพิ่มช่อง ${d.handle} (อนุมัติอัตโนมัติ)`);
+  await env.DB.prepare("DELETE FROM applications WHERE id = ?").bind(row.id).run();
+  await logEvent(env, BOT, "channel", `อนุมัติอัตโนมัติ: เพิ่มช่อง ${d.name} (${d.handle}) ของ ${row.user_name}`);
+}
+
+// โฆษณาร้าน/โปรเจค: ข้อความ/ลิงก์ปลอดภัย แล้วทำเหมือนแอดมินกดอนุมัติ (รูปขึ้น shops/ + เพิ่ม/แทนใน shops.json)
+async function botShop(env, row) {
+  const d = JSON.parse(row.data), w = d.kind === "project" ? "โปรเจค" : "ร้าน", shopId = row.shop_id ?? row.id;
+  const hold = async (reason) => {
+    await env.DB.prepare("UPDATE shop_requests SET data = ? WHERE id = ?").bind(JSON.stringify({ ...d, bot: reason }), row.id).run();
+    await logEvent(env, BOT, "shop", `ไม่อนุมัติอัตโนมัติ (รอแอดมิน): ${w} ${d.name} เพราะ${reason}`);
+  };
+  const why = checkText([d.name, d.desc, ...d.links.map((l) => l.label)], d.links);
+  if (why) return hold(why);
+  const { results } = await env.DB.prepare("SELECT image, mime FROM shop_images WHERE req_id = ? ORDER BY idx").bind(row.id).all();
+  const pics = row.image ? [{ image: row.image, mime: row.image_mime }] : results;
+  const shops = await ghJson(env, "shops.json") ?? { sha: undefined, data: [] };
+  const old = shops.data.find((x) => x.id === shopId) ?? null;
+  const oldSrcs = old ? (Array.isArray(old.images) ? old.images : [old.src]) : [];
+  if (!pics.length && !old) return hold("ไม่มีรูป และร้านเดิมถูกเอาออกจากเว็บแล้ว");
+  const srcs = [];
+  for (const [i, p] of pics.entries()) {
+    const src = `shops/${row.id.slice(0, 8)}-${i}.${EXT[p.mime] ?? "webp"}`;
+    if (!(await ghFile(env, "GET", src))) await ghFile(env, "PUT", src, { message: "รูปร้าน " + d.name, content: p.image });
+    srcs.push(src);
+  }
+  const images = srcs.length ? srcs : oldSrcs, now = new Date().toISOString();
+  const entry = { id: shopId, src: images[0], images, ...d, added: old?.added ?? now, ...(old && { edited: now }), ...(old?.verified && { verified: true }), ...(old?.partner && { partner: true }) };
+  const list = old ? shops.data.map((x) => (x.id === shopId ? entry : x)) : [entry, ...shops.data];
+  await putText(env, "shops.json", JSON.stringify(list, null, 2) + "\n", shops.sha, `บอท: ${old ? "แก้" : "เพิ่ม"}${w} ${d.name} (อนุมัติอัตโนมัติ)`);
+  for (const src of oldSrcs.filter((x) => srcs.length && !srcs.includes(x))) { // รูปเดิมที่ถูกแทน
+    const f = await ghFile(env, "GET", src);
+    if (f) await ghFile(env, "DELETE", src, { message: "บอท: ลบรูปร้าน", sha: f.sha });
+  }
+  await env.DB.batch([env.DB.prepare("DELETE FROM shop_requests WHERE id = ?").bind(row.id), env.DB.prepare("DELETE FROM shop_images WHERE req_id = ?").bind(row.id)]);
+  await logEvent(env, BOT, "shop", `อนุมัติอัตโนมัติ: ${old ? "แก้" : "ลง"}${w} ${d.name} ของ ${row.user_name}`);
+}
+
+// ทีละ 1 คำขอต่อรอบ (เก่าสุดก่อน) = เรียกเว็บอื่นไม่เกิน ~35 ครั้งต่อรอบ อยู่ในโควตา Cloudflare
+async function autoApprove(env) {
+  if (!env.GITHUB_TOKEN) return;
+  const before = Date.now() - AUTO_WAIT;
+  const fresh = (r) => !JSON.parse(r.data).bot; // บอทเคยตรวจไม่ผ่านแล้ว = รอแอดมิน ไม่ตรวจซ้ำ (เจ้าของร้านแก้คำขอ = data ใหม่ = ตรวจใหม่)
+  const apps = (await env.DB.prepare("SELECT id, data, user_name, at FROM applications WHERE at < ? ORDER BY at").bind(before).all()).results.filter(fresh);
+  const shops = (await env.DB.prepare("SELECT id, shop_id, data, image, image_mime, user_name, at FROM shop_requests WHERE at < ? ORDER BY at").bind(before).all()).results.filter(fresh);
+  const next = [...apps.map((r) => [r, botChannel]), ...shops.map((r) => [r, botShop])].sort((a, b) => a[0].at - b[0].at)[0];
+  if (next) await next[1](env, next[0]);
+}
+
 export default {
+  async scheduled(event, env) {
+    await autoApprove(env).catch((e) => console.error("autoApprove", e)); // พัง (เช่น GitHub 409) = รอบหน้าลองใหม่เอง
+  },
   async fetch(request, env) {
     const origin = request.headers.get("Origin");
     const allow = ORIGINS.has(origin) ? origin : SITE;

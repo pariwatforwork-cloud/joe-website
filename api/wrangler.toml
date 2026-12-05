@@ -4,6 +4,9 @@ main = "worker.js"
 compatibility_date = "2026-12-01"
 preview_urls = false
 
+# บอทอนุมัติเอง: ทุก 1 นาที ตรวจคำขอช่อง/ร้านที่รอเกิน 3 นาที (autoApprove ใน worker.js)
+[triggers]
+crons = ["* * * * *"]
 [[d1_databases]]
 binding = "DB"
 database_name = "phuakphi"
