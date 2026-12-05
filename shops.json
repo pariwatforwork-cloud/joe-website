@@ -1,5 +1,33 @@
 [
   {
+    "id": "6b0d2dd8-54fc-45f6-b521-5df8fe51c6b1",
+    "src": "shops/6b0d2dd8-0.webp",
+    "images": [
+      "shops/6b0d2dd8-0.webp"
+    ],
+    "name": "BIAOCRAFT STUDIO",
+    "desc": "สตูดิโอสร้างสรรค์ Minecraft Roleplay มุ่งเน้นความประณีตทางสถาปัตยกรรม ระบบการเล่น และความลื่นขั้นสุด เพื่อมอบประสบการณ์ที่แตกต่างให้แก่ผู้เล่น",
+    "links": [
+      {
+        "label": "Web",
+        "url": "https://biaocraft.moe/"
+      },
+      {
+        "label": "Discord",
+        "url": "https://discord.gg/hZnxVeG9GS"
+      }
+    ],
+    "owner": {
+      "name": "Artkung Stories",
+      "avatar": "https://cdn.discordapp.com/avatars/1044836609620713503/7cbe2c1b060fde10e57d254d84cff725.png?size=64"
+    },
+    "kind": "project",
+    "cats": [
+      "java"
+    ],
+    "added": "2026-12-05T18:02:41.043Z"
+  },
+  {
     "id": "5e00e371-8691-4dc2-b6af-22a1186feb0e",
     "src": "shops/5e00e371-0.webp",
     "images": [
