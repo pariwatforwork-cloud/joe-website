@@ -1,5 +1,30 @@
 [
   {
+    "id": "f45105b3-ebed-4576-a78d-ad3b24b80be0",
+    "src": "shops/f45105b3-0.webp",
+    "images": [
+      "shops/f45105b3-0.webp"
+    ],
+    "name": "พวกพี่ โปรเจค",
+    "desc": "ที่นี่คือบ้านของชาว PhuakPhi คอมมูนิตี้คนชอบ Minecraft\r\nมาเล่นด้วยกัน คุยด้วยกัน สร้างโลกในฝันไปด้วยกัน 🌷",
+    "links": [
+      {
+        "label": "Youtube",
+        "url": "https://www.youtube.com/@PhuakPhiProject"
+      },
+      {
+        "label": "Tiktok",
+        "url": "https://www.tiktok.com/@phuakphi_project"
+      }
+    ],
+    "owner": {
+      "name": "P'JOE ツ",
+      "avatar": "https://cdn.discordapp.com/avatars/385956823007494174/b6fccea8bfcf30182e6c5272bdc478b6.png?size=64"
+    },
+    "kind": "project",
+    "added": "2026-12-05T01:31:44.425Z"
+  },
+  {
     "id": "97528cf1-f160-4fa3-a4d7-da89536aa3d9",
     "src": "shops/174af102-0.webp",
     "images": [
