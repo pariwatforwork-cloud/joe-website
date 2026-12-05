@@ -10,9 +10,9 @@
 <meta name="robots" content="noindex">
 <title>หลังบ้าน</title>
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Kanit:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261205p">
-<script src="data.js?v=20261205p"></script>
-<script src="site.js?v=20261205p"></script>
+<link rel="stylesheet" href="style.css?v=20261205q">
+<script src="data.js?v=20261205q"></script>
+<script src="site.js?v=20261205q"></script>
 </head>
 <body>
 <nav><a href="index.html" target="_blank" rel="noopener">👀 ดูหน้าเว็บ</a></nav>
@@ -522,8 +522,10 @@
   };
 
   // ---- โฆษณาร้าน: คิวอยู่ที่ API อนุมัติ = เอารูปขึ้น shops/ + เพิ่มใน shops.json (หน้าร้านค้าอ่านไฟล์นี้) ----
+  const SHOP_CATS = { map: "🗺️ ทำแมพ", skin: "👕 ทำสกิน", art: "🎨 วาดรูป", music: "🎵 มิกซ์เพลง", video: "🎬 ตัดต่อวิดีโอ", model: "🧊 ทำโมเดล", other: "📦 อื่น ๆ" }; // ตรงกับ index.html
   const shopCard = (d, img, extra) => el("article", { className: "gui app-card" },
     el("div", { className: "row" }, img, el("strong", { textContent: d.name })),
+    el("p", {}, "🏷️ ", (Array.isArray(d.cats) && d.cats.length ? d.cats : ["other"]).map(k => SHOP_CATS[k] ?? k).join(" · ")),
     el("p", { textContent: d.desc, style: "white-space:pre-line" }),
     el("p", {}, "🔗 ", ...d.links.flatMap((l, i) => [i ? " · " : "", el("a", { href: l.url, target: "_blank", rel: "noopener", textContent: l.label + " ↗" })])),
     extra);

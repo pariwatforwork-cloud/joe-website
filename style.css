@@ -610,6 +610,16 @@ body.day .horizon::after { background:#4c8a2f; }
 .shop-owner { display:flex; align-items:center; gap:6px; margin:0 0 8px; font:400 .9rem "Kanit",system-ui,sans-serif; color:#bbb; min-width:0; }
 .shop-owner img { width:24px; height:24px; aspect-ratio:auto; border:2px solid #111; border-radius:50%; flex:none; }
 .shop-owner b { color:#fff; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+/* หมวดหมู่ร้าน: ป้ายบนการ์ด / ปุ่มกรอง / ช่องติ๊กในฟอร์ม */
+.shop-tags { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 10px; }
+.shop-tags span { padding:2px 8px; background:#3f7a1f; border:2px solid #111; font:500 .8rem "Kanit",system-ui,sans-serif; color:#fff; }
+.shop-cats { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin:0 0 20px; }
+.shop-cats .mc { font-size:.9rem; padding:6px 12px; }
+.shop-cats .mc[aria-pressed="true"] { background-color:#3f7a1f; outline:3px solid #ffd84a; }
+.sh-cats { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:4px 12px; margin:0; padding:8px 10px; border:3px solid #111; }
+.sh-cats legend { padding:0 6px; }
+.sh-cats .check { margin:0; }
+.sh-cats label:has(input:disabled) { opacity:.5; }
 .shop-card p { margin:0 0 12px; flex:1; font-family:"Kanit",system-ui,sans-serif; white-space:pre-line; word-break:break-word; color:#e8e8e8; }
 .shop-links { display:flex; flex-wrap:wrap; gap:8px; }
 /* หลายรูป: ปัด/กดเลื่อนทีละรูป + ป้ายเลขรูป */

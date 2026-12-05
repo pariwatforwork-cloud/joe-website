@@ -11,9 +11,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <!-- Pixelify Sans = ตัวอังกฤษแบบพิกเซล, Kanit = ภาษาไทย (ฟอนต์พิกเซลไม่มีตัวไทย) -->
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Kanit:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261205p">
-<script src="data.js?v=20261205p"></script>
-<script src="site.js?v=20261205p"></script>
+<link rel="stylesheet" href="style.css?v=20261205q">
+<script src="data.js?v=20261205q"></script>
+<script src="site.js?v=20261205q"></script>
 </head>
 <body>
 <div class="announce" id="announce" hidden></div>
@@ -83,6 +83,7 @@
       <button class="mc green" type="button" id="shop-btn">📢 ลงโฆษณาร้านของคุณ</button>
       <button class="mc" type="button" id="shop-edit-btn" hidden>✏️ แก้ไขร้านของฉัน</button>
     </div>
+    <div class="shop-cats" id="shop-cats" role="group" aria-label="กรองตามหมวดหมู่" hidden></div>
     <p class="empty" id="shops-empty" hidden>ยังไม่มีร้าน มาเป็นร้านแรกได้เลย!</p>
     <div class="shops" id="shop-list"></div>
   </section>
@@ -188,6 +189,7 @@
       <label>ชื่อร้าน * <input id="sh-name" required maxlength="60"></label>
       <label>รายละเอียด * <small>ขายอะไร ราคาเท่าไร ติดต่อยังไง</small>
         <textarea id="sh-desc" rows="3" required maxlength="400"></textarea></label>
+      <fieldset class="sh-cats" id="sh-cats"><legend>หมวดหมู่ร้าน <small>เลือกได้สูงสุด 3 หมวด ไม่เลือก = อื่น ๆ</small></legend></fieldset>
       <div class="sh-pics-field">รูปร้าน / รูปโปรโมท * <small id="sh-image-note">png, jpg, gif, webp ได้สูงสุด 5 รูป · รูปแรก = รูปปก · กด ✖ เพื่อเอารูปออก</small>
         <div class="sh-previews" id="sh-previews"></div>
         <label class="mc" id="sh-add-pic">➕ เพิ่มรูป (<span id="sh-pic-count">0</span>/5)
@@ -762,6 +764,13 @@
       sessionStorage.removeItem("openShop");
     });
 
+    // หมวดหมู่ร้าน (ต้องตรงกับ SHOP_CATS ใน api/worker.js) ร้านเก่าที่ไม่มีหมวด = อื่น ๆ
+    const SHOP_CATS = { map: "🗺️ ทำแมพ", skin: "👕 ทำสกิน", art: "🎨 วาดรูป", music: "🎵 มิกซ์เพลง", video: "🎬 ตัดต่อวิดีโอ", model: "🧊 ทำโมเดล", other: "📦 อื่น ๆ" };
+    const catsOf = s => { const c = (Array.isArray(s?.cats) ? s.cats : []).filter(k => Object.hasOwn(SHOP_CATS, k)); return c.length ? c : ["other"]; };
+    // ช่องเลือกหมวดในฟอร์ม: ติ๊กครบ 3 = ช่องที่เหลือกดไม่ได้
+    const capCats = () => { const n = $("sh-cats").querySelectorAll(":checked").length; for (const i of $("sh-cats").querySelectorAll("input")) i.disabled = !i.checked && n >= 3; };
+    $("sh-cats").append(...Object.entries(SHOP_CATS).map(([k, t]) => el("label", { className: "check" }, el("input", { type: "checkbox", value: k, onchange: capCats }), " " + t)));
+    const setCats = cats => { for (const i of $("sh-cats").querySelectorAll("input")) i.checked = cats.includes(i.value); capCats(); };
     // ---- ร้านค้า: โชว์ร้านจาก shops.json (แอดมินอนุมัติแล้ว) + ส่งโฆษณาเข้าคิว ----
     fetch("shops.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : []).catch(() => []).then(list => {
       const pics = s => (Array.isArray(s.images) ? s.images : [s.src]).filter(p => /^shops\/[\w.\-]+$/.test(p ?? "")).slice(0, 5);
@@ -773,10 +782,24 @@
         s.owner?.name ? el("div", { className: "shop-owner" },
           /^https:\/\/cdn\.discordapp\.com\//.test(s.owner.avatar ?? "") ? el("img", { src: s.owner.avatar, alt: "", loading: "lazy" }) : "",
           el("span", { textContent: "โพสโดย " }), el("b", { textContent: s.owner.name })) : "",
+        el("div", { className: "shop-tags" }, ...catsOf(s).map(k => el("span", { textContent: SHOP_CATS[k] }))),
         el("p", { textContent: s.desc ?? "" }),
         el("div", { className: "shop-links" }, ...(Array.isArray(s.links) ? s.links : []).filter(l => /^https:\/\//i.test(l?.url ?? ""))
           .map(l => el("a", { className: "mc green", href: l.url, target: "_blank", rel: "noopener nofollow", textContent: l.label || "ไปที่ร้าน" }))));
-      $("shop-list").replaceChildren(...shops.map(s => { const c = shopCard(s); c.dataset.id = s.id; return c; }));
+      $("shop-list").replaceChildren(...shops.map(s => { const c = shopCard(s); c.dataset.id = s.id; c.dataset.cats = catsOf(s).join(" "); return c; }));
+      // ปุ่มกรองหมวด: โชว์เฉพาะหมวดที่มีร้าน พร้อมจำนวน
+      const count = k => k === "all" ? shops.length : shops.filter(s => catsOf(s).includes(k)).length;
+      const btns = [["all", "ทั้งหมด"], ...Object.entries(SHOP_CATS)].filter(([k]) => count(k)).map(([k, t]) => {
+        const b = el("button", { type: "button", className: "mc", textContent: t + " (" + count(k) + ")" });
+        b.onclick = () => {
+          for (const x of btns) x.setAttribute("aria-pressed", x === b);
+          for (const c of $("shop-list").children) c.hidden = k !== "all" && !c.dataset.cats.split(" ").includes(k);
+        };
+        return b;
+      });
+      $("shop-cats").replaceChildren(...btns);
+      $("shop-cats").hidden = btns.length < 3; // มีหมวดเดียว = ไม่ต้องกรอง
+      btns.forEach((b, i) => b.setAttribute("aria-pressed", !i)); // ไม่ใช้ click() เดี๋ยวมีเสียงคลิกตอนโหลดหน้า
       account ? loadMine() : markMine(); // ล็อกอินอยู่ = หาร้านของตัวเองมาติดปุ่มแก้ไขที่การ์ด
     });
     // หลายรูป: เลื่อนดูได้ (มือถือปัด / คอมกดที่รูป = รูปถัดไป)
@@ -847,6 +870,7 @@
       $("sh-cancel").hidden = !id;
       $("sh-name").value = d?.name ?? ""; $("sh-desc").value = d?.desc ?? "";
       $("sh-links").value = (d?.links ?? []).map(l => l.label + " | " + l.url).join("\n");
+      setCats(d?.cats ?? []);
       setPics([]);
       $("sh-image-note").textContent = id ? "กำลังโหลดรูปเดิม..." : PIC_NOTE;
       if (id) {
@@ -913,6 +937,7 @@
         if (!shPics.length) throw new Error("ใส่รูปร้านอย่างน้อย 1 รูปนะ");
         for (const k of ["name", "desc", "links"]) fd.append(k, $("sh-" + k).value.trim());
         if (shEdit) fd.append("edit", shEdit);
+        for (const i of $("sh-cats").querySelectorAll(":checked")) fd.append("cat", i.value);
         // รูปที่เลือกจากเครื่อง (File) = ย่อก่อนส่ง / รูปเดิมที่โหลดจากเว็บ = ย่อแล้ว ส่งไปเลย
         for (const p of shPics) fd.append("image", p.blob instanceof File ? await shrink(p.blob) : p.blob);
         const r = await fetch(API + "/shop", { method: "POST", body: fd, headers: { Authorization: "Bearer " + sessionToken() } });

@@ -164,7 +164,7 @@ const id = () => crypto.randomUUID();
     assert.equal((await fetch(API + "/shop-requests", { headers: auth(fan.token) })).status, 401);
     let shops = (await (await fetch(API + "/shop-requests", { headers: auth(admin.token) })).json()).shops;
     assert.deepEqual(shops[0].data, { name: "ร้านทดสอบ", desc: "ขายของน่ารัก", links: [{ label: "Facebook", url: "https://facebook.com/x" }],
-      owner: { name: "fan", avatar: "https://cdn.discordapp.com/avatars/222222222222222222/abc.png?size=64" } });
+      owner: { name: "fan", avatar: "https://cdn.discordapp.com/avatars/222222222222222222/abc.png?size=64" }, cats: ["other"] });
     assert.equal(shops[0].shop_id, shops[0].id);
     assert.deepEqual((await (await fetch(API + "/shop-requests/" + shops[0].id, { headers: auth(admin.token) })).json()).images.map((i) => i.mime), ["image/png"]);
     // ร้านของฉัน + แก้คำขอที่รอตรวจ (ไม่นับโควตา, ไม่ส่งรูป = ใช้รูปเดิม, ส่งรูปใหม่ = แทนทั้งหมด สูงสุด 5)
@@ -173,6 +173,14 @@ const id = () => crypto.randomUUID();
     assert.deepEqual(mine.pending.map((p) => p.images), [1, 1]);
     assert.ok(mine.owned.includes(shops[0].id));
     assert.equal(mine.pending[0].data.owner.name, "fan"); // โปรไฟล์คนโพสติดไปกับร้าน
+    { // หมวดหมู่: รับเฉพาะที่รู้จัก ไม่ซ้ำ สูงสุด 3
+      const fd = new FormData();
+      for (const [k, v] of Object.entries({ ...shopOk, edit: shops[0].id })) if (k !== "image") fd.append(k, v);
+      for (const c of ["art", "map", "art", "hack", "skin", "music"]) fd.append("cat", c);
+      assert.equal((await fetch(API + "/shop", { method: "POST", body: fd, headers: { Origin: O.Origin, ...auth(fan.token) } })).status, 200);
+      const p = (await (await fetch(API + "/my-shops", { headers: auth(fan.token) })).json()).pending.find((x) => x.shop_id === shops[0].id);
+      assert.deepEqual(p.data.cats, ["art", "map", "skin"]);
+    }
     // ประวัติหลังบ้าน: แอดมินเห็น / แฟนไม่เห็น / ลงร้านถูกบันทึก
     assert.equal((await fetch(API + "/admin-log", { headers: auth(fan.token) })).status, 401);
     const log1 = (await (await fetch(API + "/admin-log?kind=shop", { headers: auth(admin.token) })).json()).log;
