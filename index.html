@@ -11,9 +11,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <!-- Pixelify Sans = ตัวอังกฤษแบบพิกเซล, Kanit = ภาษาไทย (ฟอนต์พิกเซลไม่มีตัวไทย) -->
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Kanit:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261205v">
-<script src="data.js?v=20261205v"></script>
-<script src="site.js?v=20261205v"></script>
+<link rel="stylesheet" href="style.css?v=20261205w">
+<script src="data.js?v=20261205w"></script>
+<script src="site.js?v=20261205w"></script>
 </head>
 <body>
 <div class="announce" id="announce" hidden></div>
@@ -804,7 +804,7 @@
           /^https:\/\/cdn\.discordapp\.com\//.test(s.owner.avatar ?? "") ? el("img", { src: s.owner.avatar, alt: "", loading: "lazy" }) : "",
           el("span", { textContent: "โพสโดย " }), el("b", { textContent: s.owner.name })) : "",
         s.kind === "project" ? "" : el("div", { className: "shop-tags" }, ...catsOf(s).map(k => el("span", { textContent: SHOP_CATS[k] }))),
-        el("p", { textContent: s.desc ?? "" }),
+        ...shopDesc(s.desc ?? ""),
         el("div", { className: "shop-links" }, ...(Array.isArray(s.links) ? s.links : []).filter(l => /^https:\/\//i.test(l?.url ?? ""))
           .map(l => el("a", { className: "mc green", href: l.url, target: "_blank", rel: "noopener nofollow", textContent: l.label || (s.kind === "project" ? "เปิดดู" : "ไปที่ร้าน") }))));
       $("shop-list").replaceChildren(...shops.map(s => { const c = shopCard(s); c.dataset.id = s.id; c.dataset.cats = catsOf(s).join(" "); return c; }));
@@ -824,6 +824,15 @@
       btns.forEach((b, i) => b.setAttribute("aria-pressed", !i)); // ไม่ใช้ click() เดี๋ยวมีเสียงคลิกตอนโหลดหน้า
       account ? loadMine() : markMine(); // ล็อกอินอยู่ = หาร้านของตัวเองมาติดปุ่มแก้ไขที่การ์ด
     });
+    // รายละเอียดยาว = โชว์ 6 บรรทัดแรก + ปุ่มอ่านต่อ (การ์ดจะได้ไม่ยาวเกิน)
+    function shopDesc(t) {
+      const p = el("p", { className: "shop-desc", textContent: t });
+      if (t.split("\n").length <= 6 && t.length <= 260) return [p];
+      p.classList.add("clamp");
+      const more = el("button", { type: "button", className: "more-btn", textContent: "อ่านต่อ ▾", ariaExpanded: "false",
+        onclick: () => { const shut = p.classList.toggle("clamp"); more.textContent = shut ? "อ่านต่อ ▾" : "ย่อ ▴"; more.ariaExpanded = String(!shut); } });
+      return [p, more];
+    }
     // หลายรูป: เลื่อนดูได้ (มือถือปัด / คอมกดที่รูป = รูปถัดไป)
     function shopPics(srcs, name) {
       const box = el("div", { className: "shop-pics", title: srcs.length > 1 ? "กดดูรูปถัดไป" : "" },

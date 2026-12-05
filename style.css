@@ -629,7 +629,10 @@ body.day .horizon::after { background:#4c8a2f; }
 .shop-edit-form .check { display:flex; align-items:center; gap:6px; }
 .shop-edit-form .check input { width:auto; margin:0; flex:none; }
 .shop-card p { margin:0 0 12px; flex:1; font-family:"Kanit",system-ui,sans-serif; white-space:pre-line; word-break:break-word; color:#e8e8e8; }
-.shop-links { display:flex; flex-wrap:wrap; gap:8px; }
+.shop-links { display:flex; flex-wrap:wrap; gap:8px; margin-top:auto; }
+.shop-card p.clamp { flex:0 0 auto; margin-bottom:4px; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:6; line-clamp:6; overflow:hidden; }
+.more-btn { align-self:flex-start; margin:0 0 12px; padding:0; background:none; border:0; color:#ffd84a; font:600 .9rem "Kanit",system-ui,sans-serif; cursor:pointer; text-decoration:underline; }
+.more-btn:focus-visible { outline:2px solid #ffd84a; }
 /* หลายรูป: ปัด/กดเลื่อนทีละรูป + ป้ายเลขรูป */
 .shop-pics-wrap { position:relative; }
 .shop-pics { display:flex; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; cursor:pointer; border:3px solid #111; background:#222; }
