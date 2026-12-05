@@ -680,6 +680,92 @@ window.DEFAULT_SITE = {
       ],
       "links": [],
       "schedule": []
+    },
+    {
+      "name": "Necro Ch.【YKN】",
+      "tagline": "",
+      "id": "UCA683XjCZswBmgm4hVghctw",
+      "handle": "@NecrooCh",
+      "avatar": "https://yt3.googleusercontent.com/IusDijTALYcNR54w0TxBtGxsrsnvtONebkPbQJJnOYadR1ljiY-GHU7FS_jmnt-ZzPKqiZSy3g=s240-c-k-c0x00ffffff-no-rj",
+      "contact": "",
+      "about": "",
+      "featured": [],
+      "playlists": [
+        {
+          "title": "【𝐌𝐢𝐫𝐚𝐜𝐥𝐞 𝐒𝐒𝟑】",
+          "id": "PLAoCOKbzV8fE"
+        },
+        {
+          "title": "JormJon",
+          "id": "PLb4gILOKK9Bk"
+        },
+        {
+          "title": "RungRoch",
+          "id": "PLIgaAzZtYg5iboCUHGYtPXweFKAP_TsrM"
+        },
+        {
+          "title": "Estell Academy",
+          "id": "PLIgaAzZtYg5g9wH90h_kUJAA1H8adY-tq"
+        },
+        {
+          "title": "Animaly Academy",
+          "id": "PLIgaAzZtYg5h8rmun0TlWCz51tCn2RfdW"
+        },
+        {
+          "title": "The Nemorphine",
+          "id": "PLIgaAzZtYg5j06iOKhxVNVqpKJnZwTcZT"
+        },
+        {
+          "title": "TheDivisionØ",
+          "id": "PLIgaAzZtYg5gZTy7uZHg64wmGdHYX0X5R"
+        },
+        {
+          "title": "StoryTalers",
+          "id": "PLIgaAzZtYg5huhkp2itm65OeUX21uWW9z"
+        },
+        {
+          "title": "The Last Bullet",
+          "id": "PLIgaAzZtYg5gcNc_-lVuYju5n7T6jKOzI"
+        },
+        {
+          "title": "RE:MANA",
+          "id": "PLIgaAzZtYg5jD1L2AU9leP4ARzTXWcg6G"
+        },
+        {
+          "title": "Dream Stage",
+          "id": "PLIgaAzZtYg5hq2L2jnqKnQ_K8NmC2vvEe"
+        },
+        {
+          "title": "Hikari No Hajimari",
+          "id": "PLIgaAzZtYg5h_-vAG1cdYkpuIRZ5hClPK"
+        },
+        {
+          "title": "WizardryAcademy CM",
+          "id": "PLIgaAzZtYg5gcxbtj9Vu7h8UcA6B4O3ut"
+        },
+        {
+          "title": "Kathavillage",
+          "id": "PLIgaAzZtYg5gTxb0I8vXWDA6O9uT-tX2c"
+        },
+        {
+          "title": "UnknownProjectSS1",
+          "id": "PLIgaAzZtYg5jaaMqYRTifDcAFuPkElmx6"
+        },
+        {
+          "title": "RB SS2 | The Curse of History",
+          "id": "PLIgaAzZtYg5hm5tmis7-bK7ugshMBGwGb"
+        },
+        {
+          "title": "SoraCraft-SMP SS2",
+          "id": "PLIgaAzZtYg5h51-ShVGQkbgx7E3tX1N5c"
+        },
+        {
+          "title": "FriendsCraft RP SS1",
+          "id": "PLIgaAzZtYg5hi21uzPlNv3i8tYGafa2-z"
+        }
+      ],
+      "links": [],
+      "schedule": []
     }
   ]
 };
