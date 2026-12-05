@@ -824,6 +824,64 @@ window.DEFAULT_SITE = {
         }
       ],
       "schedule": []
+    },
+    {
+      "name": "BrownSugar",
+      "tagline": "",
+      "id": "UCzBptpfhbJNkNKY4CixLFvw",
+      "handle": "@brownsugarpow",
+      "avatar": "https://yt3.googleusercontent.com/0TMLuqfHIh9xMlhXjKPiYuwrUaBo2c9ZpQoD1mtiR_wW5zAE9zKoSLuCGZXJ5x4_gIkTgTbGwg=s240-c-k-c0x00ffffff-no-rj",
+      "contact": "",
+      "about": "",
+      "featured": [],
+      "playlists": [
+        {
+          "title": "คลังเสียงประกอบ ECLIPSA",
+          "id": "PLpIV_bNmramASCmsYr8p5NGD1HFL9E3fr"
+        },
+        {
+          "title": "Animaly Academy - เซราฟิล์ม",
+          "id": "PLpIV_bNmramD1oSGn37983Mf9_WhVlFLb"
+        },
+        {
+          "title": "MADIWA SS1 - ริวซังไค โคคุเม็ตสึเก็น",
+          "id": "PLpIV_bNmramBKyi0a1EgIkd3obDI665rl"
+        },
+        {
+          "title": "Slayer Academy - โซราโนะ ริวกะ",
+          "id": "PLpIV_bNmramBP6MNLc__3EXK7j50-JBlc"
+        },
+        {
+          "title": "(รวม)ECLIPSA - Story",
+          "id": "PLpIV_bNmramCpUJ_Ky1ASjfZSoVRSd4o6"
+        },
+        {
+          "title": "(เนื้อเรื่อง) The Broken Script - Minecraft",
+          "id": "PLpIV_bNmramDVAXCqMaWY6A2PLsKnN49P"
+        },
+        {
+          "title": "(เนื้อเรื่อง)The Maverick Series - Minecraft",
+          "id": "PLpIV_bNmramAqDcFPRJQKgESxHXyTrGRl"
+        },
+        {
+          "title": "(เนื้อเรื่อง)The God - Minecraft",
+          "id": "PLpIV_bNmramA72MVvOVV7FA1I4YiVtZ9Z"
+        },
+        {
+          "title": "รวม Edits",
+          "id": "PLpIV_bNmramA3QdYx3TKbubHbwounChKf"
+        },
+        {
+          "title": "Minecraft เกมเพลย์",
+          "id": "PLpIV_bNmramBBjrhNheptt8ILTwCMdXc5"
+        },
+        {
+          "title": "(เนื้อเรื่อง)Minecraft Simple Survival",
+          "id": "PLpIV_bNmramAS2eu8oaPtWEKAPqazvMje"
+        }
+      ],
+      "links": [],
+      "schedule": []
     }
   ]
 };
