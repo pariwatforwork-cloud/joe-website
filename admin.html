@@ -69,6 +69,12 @@
         <p class="hint">รูปที่คนกดอัปโหลดในหน้าแกลเลอรี ยังไม่ขึ้นเว็บจนกว่าจะกด ✅ อนุมัติ แก้ชื่อคนวาดหรือแกลเลอรีได้ก่อนกด</p>
         <p class="status" id="pending-now">เชื่อมต่อ GitHub ด้านบนก่อนเพื่อดูรูปที่รอตรวจ</p>
         <p class="error" id="pending-error" role="alert"></p>
+        <!-- เลือกหลายรูปแล้วอนุมัติ/ไม่ผ่านทีเดียว -->
+        <div class="row" id="pending-bulk" hidden>
+          <label class="check"><input type="checkbox" id="pending-all"> เลือกทั้งหมด</label>
+          <button class="mc green" type="button" id="pending-ok" disabled>✅ อนุมัติที่เลือก</button>
+          <button class="mc red" type="button" id="pending-no" disabled>❌ ไม่ผ่านที่เลือก</button>
+        </div>
         <div class="gallery" id="pending"></div>
       </div>
       <div class="panel" data-subpanel="ap" hidden>
@@ -490,6 +496,33 @@
       } catch (err) { if (tries >= 2 || !/พร้อมกัน/.test(err.message)) throw err; }
     }
   };
+  // ---- เลือกหลายรูปในคิวแฟนอาร์ต แล้วอนุมัติ/ไม่ผ่านทีเดียว (ทำทีละรูปตามลำดับ กัน GitHub ชนกัน) ----
+  const picked = () => [...document.querySelectorAll("#pending .pending-pick:checked")].map(c => c.closest("figure"));
+  function paintBulk() {
+    const all = $("pending").querySelectorAll(".pending-pick").length, n = picked().length;
+    $("pending-bulk").hidden = all < 2;
+    $("pending-all").checked = all > 0 && n === all;
+    $("pending-ok").textContent = `✅ อนุมัติที่เลือก (${n})`; $("pending-no").textContent = `❌ ไม่ผ่านที่เลือก (${n})`;
+    $("pending-ok").disabled = $("pending-no").disabled = !n;
+  }
+  $("pending-all").onchange = e => { for (const c of $("pending").querySelectorAll(".pending-pick")) c.checked = e.target.checked; paintBulk(); };
+  const bulk = async (how, label) => {
+    const figs = picked();
+    $("pending-ok").disabled = $("pending-no").disabled = $("pending-all").disabled = true;
+    let ok = 0;
+    for (const [i, f] of figs.entries()) {
+      $("pending-ok").textContent = `กำลังทำ ${i + 1}/${figs.length}...`;
+      if (await f[how](true)) ok++;
+    }
+    $("pending-all").disabled = false;
+    paintBulk();
+    toast(`${label}แล้ว ${ok}/${figs.length} รูป` + (how === "approve" && ok ? " รูปจะขึ้นเว็บภายใน ~1 นาที" : ""));
+  };
+  $("pending-ok").onclick = () => bulk("approve", "อนุมัติ");
+  $("pending-no").onclick = () => {
+    const n = picked().length;
+    if (confirm(`ไม่อนุมัติ ${n} รูปที่เลือก? รูปจะถูกลบทิ้ง (กู้คืนไม่ได้)`)) bulk("reject", "ลบออกจากคิว");
+  };
   const showPending = async () => {
     $("pending-error").textContent = "";
     try {
@@ -506,36 +539,44 @@
         const style = el("select", { ariaLabel: "แนวรูป" },
           ...Object.entries(ART_STYLES).map(([v, t]) => el("option", { value: v, textContent: t, selected: v === (u.style ?? "other") })));
         const nsfw = el("input", { type: "checkbox", checked: !!u.nsfw });
+        const pick = el("input", { type: "checkbox", className: "pending-pick", onchange: paintBulk });
         const fig = el("figure", {},
+          el("label", { className: "check" }, pick, " เลือกรูปนี้"),
           el("div", { className: "frame" }, img),
           el("figcaption", { textContent: "ส่งเมื่อ " + new Date(u.at).toLocaleString("th-TH") + (u.user_name ? " · โดย Discord: " + u.user_name : "") }), artist, gallery, style,
           el("label", { className: "check" }, nsfw, " 🔞 NSFW (เบลอไว้บนเว็บ)"));
-        const done = msg => { fig.remove(); toast(msg); setPending($("pending").children.length); };
+        const done = msg => { fig.remove(); if (msg) toast(msg); setPending($("pending").children.length); paintBulk(); };
+        // ใช้ทั้งปุ่มของรูปนี้และปุ่ม "ที่เลือก" ด้านบน (quiet = ไม่ขึ้น toast ทีละรูป) สำเร็จ = true
+        fig.approve = async quiet => {
+          const name = artist.value.trim();
+          if (!data) { $("pending-error").textContent = "รูปของ " + u.artist + " ยังโหลดไม่เสร็จ"; return false; }
+          if (!name) { $("pending-error").textContent = "ใส่ชื่อคนวาดก่อน"; return false; }
+          btns.forEach(b => b.disabled = true);
+          try {
+            const src = `fanart/web-${u.id}.${EXT[u.mime] ?? "webp"}`;
+            if (!(await gh("GET", src))) await gh("PUT", src, { message: "แฟนอาร์ตจากเว็บ โดย " + name, content: data });
+            const entry = { id: "web-" + u.id, src, artist: name, added: new Date().toISOString(), style: style.value, ...(nsfw.checked && { nsfw: true }) };
+            await editList(gallery.value, "เพิ่มแฟนอาร์ตจากเว็บ โดย " + name, list => list.some(x => x.id === entry.id) ? list : [entry, ...list]);
+            await api("DELETE", "/uploads/" + u.id);
+            done(quiet ? "" : "อนุมัติแล้ว รูปจะขึ้นเว็บภายใน ~1 นาที");
+            return true;
+          } catch (err) { $("pending-error").textContent = "อนุมัติไม่สำเร็จ: " + err.message; btns.forEach(b => b.disabled = false); return false; }
+        };
+        fig.reject = async quiet => {
+          btns.forEach(b => b.disabled = true);
+          try { await api("DELETE", "/uploads/" + u.id + "?r=reject"); done(quiet ? "" : "ลบรูปออกจากคิวแล้ว"); return true; }
+          catch (err) { $("pending-error").textContent = "ลบไม่สำเร็จ: " + err.message; btns.forEach(b => b.disabled = false); return false; }
+        };
         const btns = [
-          el("button", { className: "mc green", type: "button", textContent: "✅ อนุมัติ", onclick: async () => {
-            if (!data) return;
-            const name = artist.value.trim();
-            if (!name) return $("pending-error").textContent = "ใส่ชื่อคนวาดก่อน";
-            btns.forEach(b => b.disabled = true);
-            try {
-              const src = `fanart/web-${u.id}.${EXT[u.mime] ?? "webp"}`;
-              if (!(await gh("GET", src))) await gh("PUT", src, { message: "แฟนอาร์ตจากเว็บ โดย " + name, content: data });
-              const entry = { id: "web-" + u.id, src, artist: name, added: new Date().toISOString(), style: style.value, ...(nsfw.checked && { nsfw: true }) };
-              await editList(gallery.value, "เพิ่มแฟนอาร์ตจากเว็บ โดย " + name, list => [entry, ...list]);
-              await api("DELETE", "/uploads/" + u.id);
-              done("อนุมัติแล้ว รูปจะขึ้นเว็บภายใน ~1 นาที");
-            } catch (err) { $("pending-error").textContent = "อนุมัติไม่สำเร็จ: " + err.message; btns.forEach(b => b.disabled = false); }
-          } }),
-          el("button", { className: "mc red", type: "button", textContent: "❌ ไม่ผ่าน", onclick: async () => {
-            if (!confirm(`ไม่อนุมัติรูปของ ${u.artist}? รูปจะถูกลบทิ้ง (กู้คืนไม่ได้)`)) return;
-            btns.forEach(b => b.disabled = true);
-            try { await api("DELETE", "/uploads/" + u.id + "?r=reject"); done("ลบรูปออกจากคิวแล้ว"); }
-            catch (err) { $("pending-error").textContent = "ลบไม่สำเร็จ: " + err.message; btns.forEach(b => b.disabled = false); }
+          el("button", { className: "mc green", type: "button", textContent: "✅ อนุมัติ", onclick: () => fig.approve() }),
+          el("button", { className: "mc red", type: "button", textContent: "❌ ไม่ผ่าน", onclick: () => {
+            if (confirm(`ไม่อนุมัติรูปของ ${u.artist}? รูปจะถูกลบทิ้ง (กู้คืนไม่ได้)`)) fig.reject();
           } }),
         ];
         fig.append(el("div", { className: "row", style: "margin-top:6px" }, ...btns));
         return fig;
       }));
+      paintBulk();
     } catch (err) { $("pending-error").textContent = err.message; }
   };
 
