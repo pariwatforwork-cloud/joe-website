@@ -11,9 +11,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <!-- Pixelify Sans = ตัวอังกฤษแบบพิกเซล, Kanit = ภาษาไทย (ฟอนต์พิกเซลไม่มีตัวไทย) -->
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Kanit:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261205l">
-<script src="data.js?v=20261205l"></script>
-<script src="site.js?v=20261205l"></script>
+<link rel="stylesheet" href="style.css?v=20261205m">
+<script src="data.js?v=20261205m"></script>
+<script src="site.js?v=20261205m"></script>
 </head>
 <body>
 <!-- สปอนเซอร์: โลโก้จาก sponsors.json (หลังบ้านอัปเอง) ลอยไปมาเป็นพื้นหลังทั้งเว็บ -->
@@ -54,6 +54,11 @@
         <button class="mc" type="button" id="apply-btn">เพิ่มช่องยูทูป<small>สมัครเอาช่องมาลงเว็บ</small></button>
         <button class="mc red" type="button" id="quit-btn">ออกจากเว็บ<small>ปิดหน้านี้</small></button>
       </div>
+    </div>
+    <!-- ผู้สนับสนุน: กรอบบล็อกทอง โลโก้อยู่ในช่องไอเทม มีแสงวิ้ง ๆ (ข้อมูลจาก sponsors.json แอดมินอัปในหลังบ้าน) -->
+    <div class="sponsors" id="sponsors" hidden>
+      <h2 class="daily-title">⭐ ผู้สนับสนุน ⭐</h2>
+      <div class="sp-grid" id="sp-grid"></div>
     </div>
     <!-- แฟนอาร์ตประจำวัน: ทุกคนเห็นรูปเดียวกันทั้งวัน เปลี่ยนตอนเที่ยงคืน (เวลาไทย) -->
     <div class="daily" id="daily" hidden>
@@ -791,6 +796,16 @@
     fetch("sponsors.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : []).catch(() => []).then(list => {
       const logos = (Array.isArray(list) ? list : []).filter(x => /^sponsors\/[\w.\-]+\.(png|jpe?g|gif|webp)$/i.test(x?.src ?? "")).slice(0, 50);
       if (!logos.length) return;
+      // แผงผู้สนับสนุนหน้าแรก: มีลิงก์ = กดไปหน้าสปอนเซอร์ได้
+      $("sp-grid").replaceChildren(...logos.map((x, i) => {
+        const url = /^https:\/\/\S+$/i.test(x.url ?? "") ? x.url : "";
+        const card = el(url ? "a" : "div", { className: "sp-card", ...(url && { href: url, target: "_blank", rel: "noopener sponsored" }) },
+          el("span", { className: "sp-slot" }, el("img", { src: x.src, alt: x.name ?? "", loading: "lazy" })),
+          el("b", { textContent: x.name ?? "" }));
+        card.style.setProperty("--i", i); // ลอยขึ้นลงไม่พร้อมกัน
+        return card;
+      }));
+      $("sponsors").hidden = false;
       // โลโก้ลอยอยู่แค่ "ที่ว่างข้างจอ" ซ้าย/ขวาของเนื้อหา ไม่บังปุ่มหรือเนื้อหา (วัดใหม่ทุกครั้งที่เปลี่ยนหน้า/ย่อขยายจอ)
       // จอแคบ (มือถือ) ไม่มีที่ว่างข้าง ๆ = ไม่โชว์
       const layout = () => {

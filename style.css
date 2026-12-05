@@ -650,6 +650,26 @@ body.day .horizon::after { background:#4c8a2f; }
 
 /* สปอนเซอร์: โลโก้ลอยอยู่ที่ว่างซ้าย/ขวาของเนื้อหา (ไม่บังปุ่ม) ชัด ๆ มีแสงขาวรอบ ๆ ให้เห็นบนฟ้ามืด */
 .logo-bg { position:fixed; inset:0; z-index:-1; overflow:hidden; pointer-events:none; }
+/* แผงผู้สนับสนุนหน้าแรก: กรอบบล็อกทอง + ช่องไอเทม + แสงวิ้งแบบของมีเอนชานต์ */
+.sponsors { margin:40px auto 0; max-width:760px; text-align:center; }
+.sp-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:14px; padding:14px;
+  background:url(textures/gold.svg) 0 0/32px; border:4px solid #111; box-shadow:inset -4px -5px 0 #0005, inset 4px 4px 0 #fff6, 6px 6px 0 #0008, 0 0 36px 4px #ffd84a66; }
+.sp-card { position:relative; display:flex; flex-direction:column; align-items:center; gap:8px; padding:10px 8px; overflow:hidden;
+  background:#2b2b2bee; border:3px solid #111; box-shadow:inset -3px -3px 0 #000, inset 3px 3px 0 #555; color:#fff; text-decoration:none;
+  font-family:"Kanit",system-ui,sans-serif; transition:transform .15s; }
+.sp-card b { font-weight:600; font-size:.95rem; color:#ffd84a; text-shadow:2px 2px 0 #000; word-break:break-word; }
+.sp-slot { position:relative; display:block; width:100%; aspect-ratio:1; max-width:130px; background:#8b8b8b;
+  box-shadow:inset 3px 3px 0 #373737, inset -3px -3px 0 #fff; animation:sp-bob 2.6s ease-in-out infinite; animation-delay:calc(var(--i) * -.45s); }
+.sp-slot img { position:absolute; inset:7%; width:86%; height:86%; object-fit:contain; filter:drop-shadow(2px 2px 0 #0007); }
+/* แสงวิ้งพาดผ่านเป็นระยะ */
+.sp-card::after { content:""; position:absolute; inset:0; pointer-events:none;
+  background:linear-gradient(115deg, transparent 35%, #fff6 48%, #c58bff55 52%, transparent 65%) -200% 0/250% 100% no-repeat;
+  animation:sp-glint 4s ease-in-out infinite; animation-delay:calc(var(--i) * .6s); }
+a.sp-card:hover { transform:translateY(-4px); box-shadow:inset -3px -3px 0 #000, inset 3px 3px 0 #555, 0 0 18px 4px #ffd84a99; }
+@keyframes sp-bob { 50% { transform:translateY(-6px); } }
+@keyframes sp-glint { 0%, 60% { background-position:-200% 0; } 100% { background-position:200% 0; } }
+@media (max-width:600px) { .sp-grid { grid-template-columns:repeat(2, 1fr); gap:10px; padding:10px; } }
+@media (prefers-reduced-motion: reduce) { .sp-slot, .sp-card::after { animation:none; } }
 /* ตำแหน่งเด้งไปมาคุมด้วย JS (transform) */
 .logo-bg img { position:absolute; left:0; top:0; height:auto; opacity:.9; filter:drop-shadow(0 0 10px #ffffff66) drop-shadow(3px 3px 0 #0009); will-change:transform; }
 .sp-logo { object-fit:contain !important; background:#ddd !important; }
