@@ -766,6 +766,24 @@ window.DEFAULT_SITE = {
       ],
       "links": [],
       "schedule": []
+    },
+    {
+      "name": "ArtKung Stories",
+      "tagline": "อาร์ทคุงไง",
+      "id": "UCknrhV2CF3a-cQ1pfz9We7Q",
+      "handle": "@PATHfrost11",
+      "avatar": "https://phuakphi.site/avatars/PATHfrost11-855cf16e.webp",
+      "contact": "",
+      "about": "",
+      "featured": [],
+      "playlists": [],
+      "links": [
+        {
+          "label": "ลิงก์",
+          "url": "https://www.tiktok.com/@pathfrost11"
+        }
+      ],
+      "schedule": []
     }
   ]
 };
