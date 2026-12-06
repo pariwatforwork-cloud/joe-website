@@ -1,5 +1,29 @@
 [
   {
+    "id": "69738697-d4be-494e-9d50-893dc0359287",
+    "src": "shops/69738697-0.webp",
+    "images": [
+      "shops/69738697-0.webp"
+    ],
+    "name": "NEXIA STUDIO",
+    "desc": "NEXIA STUDIO คือสตูดิโอ Minecraft Roleplay ที่มุ่งมั่นสร้างโปรเจกต์คุณภาพ เพื่อเปิดโอกาสให้ทุกคนได้เข้ามามีส่วนร่วมในเรื่องราว ไม่ว่าจะเป็นผู้เล่นหน้าใหม่หรือผู้ที่มีประสบการณ์",
+    "links": [
+      {
+        "label": "เปิดดู",
+        "url": "https://discord.gg/trn5wdGepu"
+      }
+    ],
+    "owner": {
+      "name": "!.  LUCIUSDCNP",
+      "avatar": "https://cdn.discordapp.com/avatars/1214927813740728360/af36cac78021620daf230ce7fde4897a.png?size=64"
+    },
+    "kind": "project",
+    "cats": [
+      "java"
+    ],
+    "added": "2026-12-06T01:00:13.548Z"
+  },
+  {
     "id": "d88a5885-e0c7-4279-a260-6252c60fd7fd",
     "src": "shops/d88a5885-0.webp",
     "images": [
