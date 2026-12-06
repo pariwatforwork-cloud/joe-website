@@ -1,5 +1,41 @@
 [
   {
+    "id": "20fe1736-d446-4b59-9262-a53da31e8c43",
+    "src": "shops/20fe1736-0.webp",
+    "images": [
+      "shops/20fe1736-0.webp"
+    ],
+    "name": "ÉGO:Ø Project",
+    "desc": "ÉGO:Ø Project คือพื้นที่รวมตัวของคนที่มี EGO ในตัวเองและมุ่งเน้นทำในสิ่งที่คนน้อยคนจะทำและให้ทุกคนได้เป็นในสิ่งที่ตนอยากเป็นอย่างเต็มที่ โดยมุ่งเน้นในด้านการ Roleplay | GamePlay เป็นหลัก",
+    "links": [
+      {
+        "label": "Discord",
+        "url": "https://discord.com/invite/TFVcVS4C73"
+      },
+      {
+        "label": "Tiktok",
+        "url": "https://www.tiktok.com/@ego0project"
+      },
+      {
+        "label": "Youtube",
+        "url": "https://www.youtube.com/@%C3%89GO%C3%98Project"
+      },
+      {
+        "label": "Website",
+        "url": "https://egopwebsite.elainasann.in.th/"
+      }
+    ],
+    "owner": {
+      "name": "MikihinaSann",
+      "avatar": "https://cdn.discordapp.com/avatars/419882149542363137/4a4afb324333289513f19f37ba1ecd3c.png?size=64"
+    },
+    "kind": "project",
+    "cats": [
+      "java"
+    ],
+    "added": "2026-12-06T05:05:44.628Z"
+  },
+  {
     "id": "690412af-750a-48ae-a997-e726454dacb1",
     "src": "shops/690412af-0.webp",
     "images": [
