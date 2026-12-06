@@ -1,5 +1,33 @@
 [
   {
+    "id": "690412af-750a-48ae-a997-e726454dacb1",
+    "src": "shops/690412af-0.webp",
+    "images": [
+      "shops/690412af-0.webp",
+      "shops/690412af-1.webp",
+      "shops/690412af-2.webp",
+      "shops/690412af-3.webp"
+    ],
+    "name": "Asset's ตู้เสื้อผ้า",
+    "desc": "ชุดสำเร็จเต็มตู้เลย จะผลิตออกมาเรื้อยๆจากตู้เสื้อผ้า",
+    "links": [
+      {
+        "label": "ไปที่ร้าน",
+        "url": "https://discord.gg/dPBb2PR9aB"
+      }
+    ],
+    "owner": {
+      "name": "Nanny's",
+      "avatar": "https://cdn.discordapp.com/avatars/1458743509270921420/0444344a22a4bbd957dc3f00cc853c61.png?size=64"
+    },
+    "cats": [
+      "skin",
+      "model",
+      "figura"
+    ],
+    "added": "2026-12-06T02:52:18.268Z"
+  },
+  {
     "id": "ce4ce017-5d10-4e13-b5ed-0ec92562961a",
     "src": "shops/ce4ce017-0.webp",
     "images": [
