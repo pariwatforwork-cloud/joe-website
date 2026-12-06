@@ -1045,6 +1045,41 @@ window.DEFAULT_SITE = {
         }
       ],
       "schedule": []
+    },
+    {
+      "name": "NajiSaya_TH",
+      "tagline": "",
+      "id": "UCwu3lP09i1yNtFonP70EBZA",
+      "handle": "@najisaya_th",
+      "avatar": "https://yt3.googleusercontent.com/AQPchD2W1udJJEl9iMr9dwDtfcgda8v67Xry_AvN3yw4eACU49F0G9j9JsZCHWkcYBit5ftp=s240-c-k-c0x00ffffff-no-rj",
+      "contact": "",
+      "about": "",
+      "featured": [],
+      "playlists": [
+        {
+          "title": "Hoshino Nesia | Madiwa Breakout",
+          "id": "PLlmw0l97JQo1P3LbK6PKCP-ZBH_SBrp7x"
+        },
+        {
+          "title": "ไนร่า | FriendsCraftSMPSS7",
+          "id": "PLlmw0l97JQo1q5aRelPa0MzGvVKin4qGo"
+        },
+        {
+          "title": "เอ็น | Archdemon High School",
+          "id": "PLlmw0l97JQo0yXjpqgwGLCe1jM4HYEPw3"
+        },
+        {
+          "title": "เอ็น | Miracle high school",
+          "id": "PLlmw0l97JQo3Uj1NGuy4ZzvaeUAJ9yFIg"
+        }
+      ],
+      "links": [
+        {
+          "label": "ลิงก์",
+          "url": "https://www.tiktok.com/@nanny_s_saya?is_from_webapp=1&sender_device=pc"
+        }
+      ],
+      "schedule": []
     }
   ]
 };
