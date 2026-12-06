@@ -974,6 +974,7 @@ window.DEFAULT_SITE = {
     {
       "name": "ShaneKaru",
       "tagline": "",
+      "platform": "youtube",
       "id": "UCO1fQGYFIoi8Ce4DWLHu2LQ",
       "handle": "@xShaneKaru",
       "avatar": "https://yt3.googleusercontent.com/cVH1TtTcXOY9KFEJ6gajJO_Rk1okJgcgURdmPiy3uK_7jQUBKiA2ueRgi_LAt9QI-DBlvLWyCw=s240-c-k-c0x00ffffff-no-rj",
@@ -1049,6 +1050,7 @@ window.DEFAULT_SITE = {
     {
       "name": "NajiSaya_TH",
       "tagline": "",
+      "platform": "youtube",
       "id": "UCwu3lP09i1yNtFonP70EBZA",
       "handle": "@najisaya_th",
       "avatar": "https://yt3.googleusercontent.com/AQPchD2W1udJJEl9iMr9dwDtfcgda8v67Xry_AvN3yw4eACU49F0G9j9JsZCHWkcYBit5ftp=s240-c-k-c0x00ffffff-no-rj",
@@ -1079,6 +1081,20 @@ window.DEFAULT_SITE = {
           "url": "https://www.tiktok.com/@nanny_s_saya?is_from_webapp=1&sender_device=pc"
         }
       ],
+      "schedule": []
+    },
+    {
+      "name": "de_roswell",
+      "tagline": "สนใจสั่งสกินและฟีกุร่าสามารถกดลิ้งค์ดิสมาได้เลยนะคะ",
+      "platform": "tiktok",
+      "id": "",
+      "handle": "@de_roswell",
+      "avatar": "https://phuakphi.site/avatars/de_roswell-7abcfa37.webp",
+      "contact": "",
+      "about": "",
+      "featured": [],
+      "playlists": [],
+      "links": [],
       "schedule": []
     }
   ]
