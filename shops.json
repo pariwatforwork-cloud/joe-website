@@ -1,5 +1,29 @@
 [
   {
+    "id": "4c801ac9-069d-4dcb-bea2-4f409184b1ae",
+    "src": "shops/4c801ac9-0.webp",
+    "images": [
+      "shops/4c801ac9-0.webp",
+      "shops/4c801ac9-1.webp"
+    ],
+    "name": "GoldenBux - บริการรับเติมโรบัคราคาถูก",
+    "desc": "บริการรับเติมโรบัคพลัสราคาถูก เชื่อถือได้\r\nติดต่อผ่าน Fanpage Facebook ได้เลย\r\nhttps://www.facebook.com/goldenbuxshop/",
+    "links": [
+      {
+        "label": "Fanpage Facebook",
+        "url": "https://www.facebook.com/goldenbuxshop/"
+      }
+    ],
+    "owner": {
+      "name": ".-.",
+      "avatar": "https://cdn.discordapp.com/avatars/505629023284756480/632f35bb908b6c9e59ec92355035dafb.png?size=64"
+    },
+    "cats": [
+      "other"
+    ],
+    "added": "2026-12-07T15:50:17.161Z"
+  },
+  {
     "id": "bb0adace-853c-435f-b19c-83e687b631ce",
     "src": "shops/c894df74-0.webp",
     "images": [
