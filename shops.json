@@ -1,5 +1,30 @@
 [
   {
+    "id": "d3aaafd2-735b-4edd-b58a-4a9bcf9d16df",
+    "src": "shops/d3aaafd2-0.webp",
+    "images": [
+      "shops/d3aaafd2-0.webp"
+    ],
+    "name": "꒰ ᨳ             fluffy blush ⃝𓆪             . .",
+    "desc": "꒰     ยินดีต้อนรับเข้าสู่ร้าน fluffy blush ค่ะ ะ\r\nร้านเรารับทำทั้ง skin , commission , addon , model , screenshot , discord , editing และ sign ค่ะ . . ♡         หากสนใจสามารถเข้ามาส่อง ๆ หรือสั่งงานได้เลย na ka แม่ค้าทุกคน na rak mak mak .",
+    "links": [
+      {
+        "label": "discord",
+        "url": "https://discord.gg/zWv9YXcTmD"
+      }
+    ],
+    "owner": {
+      "name": "monixxca",
+      "avatar": "https://cdn.discordapp.com/avatars/1247062405058662403/eeaea46c3764753b260c7c804dbeffee.png?size=64"
+    },
+    "cats": [
+      "skin",
+      "art",
+      "model"
+    ],
+    "added": "2026-12-07T06:30:13.503Z"
+  },
+  {
     "id": "a8f3d247-b2db-4ba4-9916-4cbd94de7761",
     "src": "shops/a8f3d247-0.webp",
     "images": [
