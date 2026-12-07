@@ -1,16 +1,24 @@
 [
   {
     "id": "bb0adace-853c-435f-b19c-83e687b631ce",
-    "src": "shops/bb0adace-0.webp",
+    "src": "shops/c894df74-0.webp",
     "images": [
-      "shops/bb0adace-0.webp"
+      "shops/c894df74-0.webp",
+      "shops/c894df74-1.webp",
+      "shops/c894df74-2.webp",
+      "shops/c894df74-3.webp",
+      "shops/c894df74-4.webp"
     ],
     "name": "AFTERLIFE STORE",
-    "desc": "รับทำ Skin Figura Model Origin Commission Animation Loop Character Design Model Vtube นะคะ\r\n\r\nงานทุกอย่างมีราคาเริ่มต้นและร้านมีกฎที่เข้มงวดมากๆนะคะะ เข้ามาแล้วอย่าลืมทำตามกฎน้า",
+    "desc": "รับทำ Skin Figura Model Origin Commission Animation Loop Character Design Model Vtube นะคะ\r\n\r\nที่ร้านมีบริการเติมเกมและเช่าแอพด้วยน้า\r\n\r\nราคาเริ่มต้นแต่ละบริการ\r\n\r\nSkin 512 Start 90\r\n\r\nFigura Start 15\r\n\r\nModel Start 50 & 200\r\n\r\nOrigin\r\n- Active Skill Start  100\r\n-Passive Skill Start 50\r\n\r\nCommission, Animation Loop, Character Design, Model Vtuber\r\nStart 200",
     "links": [
       {
-        "label": "ไปที่ร้าน",
+        "label": "Discord",
         "url": "https://discord.gg/MNWw9MVQZW"
+      },
+      {
+        "label": "Ko-Fi CMS",
+        "url": "https://ko-fi.com/bluemarrypawpaw"
       }
     ],
     "owner": {
@@ -18,11 +26,10 @@
       "avatar": "https://cdn.discordapp.com/avatars/1179066410555682876/7648d333d974019c5e125944dcb51c38.png?size=64"
     },
     "cats": [
-      "art",
-      "anim",
-      "figura"
+      "other"
     ],
-    "added": "2026-12-07T15:15:13.509Z"
+    "added": "2026-12-07T15:15:13.509Z",
+    "edited": "2026-12-07T15:23:19.814Z"
   },
   {
     "id": "d3aaafd2-735b-4edd-b58a-4a9bcf9d16df",
