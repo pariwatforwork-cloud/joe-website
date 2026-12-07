@@ -1096,6 +1096,28 @@ window.DEFAULT_SITE = {
       "playlists": [],
       "links": [],
       "schedule": []
+    },
+    {
+      "name": "Bluemarry",
+      "tagline": "ฝากช่องเล็กๆที่เอาไว้ไลฟ์เล่นมายคราฟ วาดรูปทำงานนะคะะ",
+      "platform": "tiktok",
+      "handle": "@bluemarry_pawy",
+      "avatar": "https://phuakphi.site/avatars/bluemarry_pawy-e2b03f90.jpg",
+      "contact": "",
+      "about": "",
+      "featured": [],
+      "playlists": [],
+      "links": [
+        {
+          "label": "ลิงก์",
+          "url": "https://discord.gg/et3MyC9ZJK"
+        },
+        {
+          "label": "ลิงก์",
+          "url": "https://youtube.com/@snow_pawy?si=B405ORIBeqlkBR8y"
+        }
+      ],
+      "schedule": []
     }
   ]
 };
