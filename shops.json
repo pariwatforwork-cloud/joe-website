@@ -1,5 +1,30 @@
 [
   {
+    "id": "bb0adace-853c-435f-b19c-83e687b631ce",
+    "src": "shops/bb0adace-0.webp",
+    "images": [
+      "shops/bb0adace-0.webp"
+    ],
+    "name": "AFTERLIFE STORE",
+    "desc": "รับทำ Skin Figura Model Origin Commission Animation Loop Character Design Model Vtube นะคะ\r\n\r\nงานทุกอย่างมีราคาเริ่มต้นและร้านมีกฎที่เข้มงวดมากๆนะคะะ เข้ามาแล้วอย่าลืมทำตามกฎน้า",
+    "links": [
+      {
+        "label": "ไปที่ร้าน",
+        "url": "https://discord.gg/MNWw9MVQZW"
+      }
+    ],
+    "owner": {
+      "name": "?Bluemarry",
+      "avatar": "https://cdn.discordapp.com/avatars/1179066410555682876/7648d333d974019c5e125944dcb51c38.png?size=64"
+    },
+    "cats": [
+      "art",
+      "anim",
+      "figura"
+    ],
+    "added": "2026-12-07T15:15:13.509Z"
+  },
+  {
     "id": "d3aaafd2-735b-4edd-b58a-4a9bcf9d16df",
     "src": "shops/d3aaafd2-0.webp",
     "images": [
