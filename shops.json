@@ -1,5 +1,38 @@
 [
   {
+    "id": "902df7f5-92bb-48c9-99a4-13fce1ef47ce",
+    "src": "shops/902df7f5-0.webp",
+    "images": [
+      "shops/902df7f5-0.webp",
+      "shops/902df7f5-1.webp",
+      "shops/902df7f5-2.webp",
+      "shops/902df7f5-3.webp",
+      "shops/902df7f5-4.webp"
+    ],
+    "name": "GangMu Shop",
+    "desc": "🦋 ตอนนี้ทางร้านของเรามี 🦋\r\n• สกินสั่งทำ\r\n• สกินสำเร็จ\r\n• Commission \r\n• Figura\r\n• Model",
+    "links": [
+      {
+        "label": "Discord",
+        "url": "https://discord.gg/eVf2m3rfuG"
+      },
+      {
+        "label": "Tiktok",
+        "url": "https://www.tiktok.com/@gangmushop?_r=1&_t=ZS-9C2s0H0k5V1"
+      }
+    ],
+    "owner": {
+      "name": "SweetCarx",
+      "avatar": "https://cdn.discordapp.com/avatars/1065612860232830986/4075ea25fd0f76c2bc0b46d8f816e938.png?size=64"
+    },
+    "cats": [
+      "skin",
+      "art",
+      "figura"
+    ],
+    "added": "2026-12-08T03:17:20.121Z"
+  },
+  {
     "id": "4c801ac9-069d-4dcb-bea2-4f409184b1ae",
     "src": "shops/4c801ac9-0.webp",
     "images": [
