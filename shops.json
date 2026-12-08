@@ -208,12 +208,13 @@
   },
   {
     "id": "690412af-750a-48ae-a997-e726454dacb1",
-    "src": "shops/690412af-0.webp",
+    "src": "shops/1ab89430-0.webp",
     "images": [
-      "shops/690412af-0.webp",
-      "shops/690412af-1.webp",
-      "shops/690412af-2.webp",
-      "shops/690412af-3.webp"
+      "shops/1ab89430-0.webp",
+      "shops/1ab89430-1.webp",
+      "shops/1ab89430-2.webp",
+      "shops/1ab89430-3.webp",
+      "shops/1ab89430-4.webp"
     ],
     "name": "Asset's ตู้เสื้อผ้า",
     "desc": "ชุดสำเร็จเต็มตู้เลย จะผลิตออกมาเรื้อยๆจากตู้เสื้อผ้า",
@@ -233,6 +234,7 @@
       "figura"
     ],
     "added": "2026-12-06T02:52:18.268Z",
+    "edited": "2026-12-08T08:08:19.671Z",
     "verified": true
   },
   {
