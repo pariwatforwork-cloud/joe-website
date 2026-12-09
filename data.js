@@ -1118,6 +1118,69 @@ window.DEFAULT_SITE = {
         }
       ],
       "schedule": []
+    },
+    {
+      "name": "Khole_bbq",
+      "tagline": "ฝากติดตามกันด้วยนะคะ รักเหล่าเครื่องเทศทุกคนเลยค่ะ   (⁠*⁠´⁠ω⁠｀⁠*⁠)",
+      "id": "UCwdZmXq2_BEPiuNWCNtrI3g",
+      "handle": "@khole_bbq",
+      "avatar": "https://yt3.googleusercontent.com/ifKmTvyyCaPCnVsqkYznKiSYZl_cGBULWt8nqunt32SPkHL0poZmgmQQz8bqDqE0rWywTTgzW08=s240-c-k-c0x00ffffff-no-rj",
+      "contact": "",
+      "about": "",
+      "featured": [],
+      "playlists": [
+        {
+          "title": "โคฮารุ โคลเอ้ | SUMMER : SS2",
+          "id": "PLZDt8VsE3SnY"
+        },
+        {
+          "title": "Anastasia Valentina | Blight Academy Anantakarn",
+          "id": "PLX44Fl21YKl4"
+        },
+        {
+          "title": "Aura Sinclair | Crimson Hex",
+          "id": "PLn305VNwMFrCuqnxeso8jrhUUjet25UqU"
+        },
+        {
+          "title": "เนเนะ |  matsuri",
+          "id": "PLn305VNwMFrDyF_vSh-tUVrma7NlztbRv"
+        },
+        {
+          "title": "เคยเกย์ จังเลน | Blight Academyss2",
+          "id": "PLn305VNwMFrBQKoL3Bb1b0tqjgSaApvto"
+        },
+        {
+          "title": "เรืองริน คล้ายวงสกุล | underground",
+          "id": "PLn305VNwMFrDq1FW_HJm3B7bJMP0V8QNW"
+        },
+        {
+          "title": "Fiona Victoria | Ascend of online",
+          "id": "PLn305VNwMFrCoxA1rsD4PTFaMc8iP5sGh"
+        },
+        {
+          "title": "Cara Madison |  Blight Academyss1",
+          "id": "PLn305VNwMFrC_LwBCgYiUfSv3Rt2KECo2"
+        },
+        {
+          "title": "แก้วตา ขวัญใจ | bloodmoonlegacy",
+          "id": "PLn305VNwMFrCaWQGIcz3LtO5o6aU8vq6c"
+        },
+        {
+          "title": "Eiden Valtieri | Seventh season2",
+          "id": "PLn305VNwMFrCL4t0i2neEOJIXK-TXFzAF"
+        }
+      ],
+      "links": [
+        {
+          "label": "ลิงก์",
+          "url": "https://discord.gg/DTWhrtwsyG"
+        },
+        {
+          "label": "ลิงก์",
+          "url": "https://www.tiktok.com/@khole_.bbq7?is_from_webapp=1&sender_device=pc"
+        }
+      ],
+      "schedule": []
     }
   ]
 };
