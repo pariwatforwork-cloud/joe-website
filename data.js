@@ -1101,6 +1101,7 @@ window.DEFAULT_SITE = {
       "name": "Bluemarry",
       "tagline": "ฝากช่องเล็กๆที่เอาไว้ไลฟ์เล่นมายคราฟ วาดรูปทำงานนะคะะ",
       "platform": "tiktok",
+      "id": "",
       "handle": "@bluemarry_pawy",
       "avatar": "https://phuakphi.site/avatars/bluemarry_pawy-e2b03f90.jpg",
       "contact": "",
@@ -1122,6 +1123,7 @@ window.DEFAULT_SITE = {
     {
       "name": "Khole_bbq",
       "tagline": "ฝากติดตามกันด้วยนะคะ รักเหล่าเครื่องเทศทุกคนเลยค่ะ   (⁠*⁠´⁠ω⁠｀⁠*⁠)",
+      "platform": "youtube",
       "id": "UCwdZmXq2_BEPiuNWCNtrI3g",
       "handle": "@khole_bbq",
       "avatar": "https://yt3.googleusercontent.com/ifKmTvyyCaPCnVsqkYznKiSYZl_cGBULWt8nqunt32SPkHL0poZmgmQQz8bqDqE0rWywTTgzW08=s240-c-k-c0x00ffffff-no-rj",
