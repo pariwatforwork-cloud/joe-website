@@ -1183,6 +1183,53 @@ window.DEFAULT_SITE = {
         }
       ],
       "schedule": []
+    },
+    {
+      "name": "พัมกิ้น",
+      "tagline": "ไลฟ์ทุกวันที่อยากไลฟ์",
+      "id": "UCBCPEFnrGCkpcaLbgiECamg",
+      "handle": "@pumpkinsub0",
+      "avatar": "https://yt3.googleusercontent.com/cDKZwpgZH0z6tI01wP6jxq93Zz8waArEgwjQKCiRPQQern_hEMuKX7pPYG1U9Ev-0ZUk6hCCZw=s240-c-k-c0x00ffffff-no-rj",
+      "contact": "",
+      "about": "",
+      "featured": [],
+      "playlists": [
+        {
+          "title": "Crimson Hex",
+          "id": "PLOUUSi4Jq08qjSw8aEtX5SwmFHVQgFLHi"
+        },
+        {
+          "title": "Jormjon",
+          "id": "PLToezwXBl_A8"
+        },
+        {
+          "title": "Tokyo Outlaw Academy",
+          "id": "PLUqv1LV9vmqY"
+        },
+        {
+          "title": "Kaiju Force",
+          "id": "PLX7Jk1UISuXI"
+        },
+        {
+          "title": "LARPZOM",
+          "id": "PLOsOlUDRHrZ8"
+        },
+        {
+          "title": "โรลเพลย์เต็มระบบ",
+          "id": "PLOUUSi4Jq08pU3Tmeahbfnj3j3r7mRPXh"
+        },
+        {
+          "title": "เจริญจิต วิทยาคม Seasons 2",
+          "id": "PLOUUSi4Jq08q12R-NAgnOBL0nrx07Vy0x"
+        }
+      ],
+      "links": [
+        {
+          "label": "TikTok",
+          "url": "https://tiktok.com/@pumpkinsub0"
+        }
+      ],
+      "schedule": []
     }
   ]
 };
