@@ -1187,6 +1187,7 @@ window.DEFAULT_SITE = {
     {
       "name": "พัมกิ้น",
       "tagline": "ไลฟ์ทุกวันที่อยากไลฟ์",
+      "platform": "youtube",
       "id": "UCBCPEFnrGCkpcaLbgiECamg",
       "handle": "@pumpkinsub0",
       "avatar": "https://yt3.googleusercontent.com/cDKZwpgZH0z6tI01wP6jxq93Zz8waArEgwjQKCiRPQQern_hEMuKX7pPYG1U9Ev-0ZUk6hCCZw=s240-c-k-c0x00ffffff-no-rj",
