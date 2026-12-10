@@ -1253,6 +1253,33 @@ window.DEFAULT_SITE = {
         }
       ],
       "schedule": []
+    },
+    {
+      "name": "Esca",
+      "tagline": "",
+      "id": "UCKtsQYxwOYUYD3cKYkSEl2Q",
+      "handle": "@EricaSalvia",
+      "avatar": "https://yt3.googleusercontent.com/Svs59R7Yh_9PKcTUeS13thTvignIJ5KiW4T9tCSAbfoBAE676cV2rFUBL9cCfkRh0FP6MQiO=s240-c-k-c0x00ffffff-no-rj",
+      "contact": "",
+      "about": "",
+      "featured": [],
+      "playlists": [
+        {
+          "title": "Esca music",
+          "id": "PLUGeO1gvRhbhLhk7K_hlWe00uk3Cszug-"
+        }
+      ],
+      "links": [
+        {
+          "label": "DC",
+          "url": "https://discord.gg/gNYfZgTduS"
+        },
+        {
+          "label": "TK",
+          "url": "https://www.tiktok.com/@escasalvia"
+        }
+      ],
+      "schedule": []
     }
   ]
 };
