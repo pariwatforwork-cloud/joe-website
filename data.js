@@ -1231,6 +1231,28 @@ window.DEFAULT_SITE = {
         }
       ],
       "schedule": []
+    },
+    {
+      "name": "CaLurse CH",
+      "tagline": "",
+      "id": "UCiEB5liK4L8iBldILeUrJsQ",
+      "handle": "@calursech",
+      "avatar": "https://yt3.googleusercontent.com/3GWnAjxOFpubATn10js-uq2uhdkwcNde9hI0iekrwhZJgjCvwZ9dQf9nOySVJrJNQ90XUYZrWg=s240-c-k-c0x00ffffff-no-rj",
+      "contact": "",
+      "about": "",
+      "featured": [],
+      "playlists": [],
+      "links": [
+        {
+          "label": "ลิงก์",
+          "url": "https://discord.gg/UXj4q2rM3K"
+        },
+        {
+          "label": "ลิงก์",
+          "url": "https://www.tiktok.com/@calurse_ch_"
+        }
+      ],
+      "schedule": []
     }
   ]
 };
