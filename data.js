@@ -1233,30 +1233,9 @@ window.DEFAULT_SITE = {
       "schedule": []
     },
     {
-      "name": "CaLurse CH",
-      "tagline": "",
-      "id": "UCiEB5liK4L8iBldILeUrJsQ",
-      "handle": "@calursech",
-      "avatar": "https://yt3.googleusercontent.com/3GWnAjxOFpubATn10js-uq2uhdkwcNde9hI0iekrwhZJgjCvwZ9dQf9nOySVJrJNQ90XUYZrWg=s240-c-k-c0x00ffffff-no-rj",
-      "contact": "",
-      "about": "",
-      "featured": [],
-      "playlists": [],
-      "links": [
-        {
-          "label": "ลิงก์",
-          "url": "https://discord.gg/UXj4q2rM3K"
-        },
-        {
-          "label": "ลิงก์",
-          "url": "https://www.tiktok.com/@calurse_ch_"
-        }
-      ],
-      "schedule": []
-    },
-    {
       "name": "Esca",
       "tagline": "",
+      "platform": "youtube",
       "id": "UCKtsQYxwOYUYD3cKYkSEl2Q",
       "handle": "@EricaSalvia",
       "avatar": "https://yt3.googleusercontent.com/Svs59R7Yh_9PKcTUeS13thTvignIJ5KiW4T9tCSAbfoBAE676cV2rFUBL9cCfkRh0FP6MQiO=s240-c-k-c0x00ffffff-no-rj",
@@ -1277,6 +1256,94 @@ window.DEFAULT_SITE = {
         {
           "label": "TK",
           "url": "https://www.tiktok.com/@escasalvia"
+        }
+      ],
+      "schedule": []
+    },
+    {
+      "name": "CaLurse CH",
+      "tagline": "",
+      "platform": "youtube",
+      "id": "UCiEB5liK4L8iBldILeUrJsQ",
+      "handle": "@calursech",
+      "avatar": "https://yt3.googleusercontent.com/3GWnAjxOFpubATn10js-uq2uhdkwcNde9hI0iekrwhZJgjCvwZ9dQf9nOySVJrJNQ90XUYZrWg=s240-c-k-c0x00ffffff-no-rj",
+      "contact": "",
+      "about": "",
+      "featured": [],
+      "playlists": [
+        {
+          "title": "Summer SS2",
+          "id": "PLBnyTzvd2hK8"
+        },
+        {
+          "title": "Blackveil : Requiem",
+          "id": "PLAVvaMfV4510"
+        },
+        {
+          "title": "Tokyo outlaw academy",
+          "id": "PLCRYb7PdkLJw"
+        },
+        {
+          "title": "Blight Academy SS3",
+          "id": "PLGan_k24bVS8"
+        },
+        {
+          "title": "DEKRAIZEN",
+          "id": "PLV5b1J3iGprs"
+        },
+        {
+          "title": "Night Secret Academy SS2",
+          "id": "PLEy-j1-iF931DwYIL6pr4S5Mw-MKBQoCk"
+        },
+        {
+          "title": "Soul Link",
+          "id": "PLEy-j1-iF930N2hUgdiLM5QBrskiY2H8T"
+        },
+        {
+          "title": "Blight Academy SS2",
+          "id": "PLEy-j1-iF933tqzi8L8C2zEJSHE1ohrpy"
+        },
+        {
+          "title": "Cover",
+          "id": "PLEy-j1-iF931cl-GsiAxvR6cSlMLhU4bG"
+        },
+        {
+          "title": "Summer Project",
+          "id": "PLEy-j1-iF933y02X9_HlDowuI6L5Qp9j1"
+        },
+        {
+          "title": "Blight Acdemy",
+          "id": "PLEy-j1-iF933auuKJ_JuF3CK3ZdxJxdvT"
+        },
+        {
+          "title": "FREE TALK",
+          "id": "PLEy-j1-iF930t4o1eZm02IJio1afnvJOK"
+        },
+        {
+          "title": "Savent Academy",
+          "id": "PLEy-j1-iF932Z04xXwdJhZZJFB0Ll2Q51"
+        },
+        {
+          "title": "LOPSANGHAN",
+          "id": "PLEy-j1-iF932vP-XELER0Zmiq24ni1ayp"
+        },
+        {
+          "title": "Mind Asylum",
+          "id": "PLEy-j1-iF932TNswYXCp0Dj_tMWRiW1rJ"
+        },
+        {
+          "title": "Valorant",
+          "id": "PLEy-j1-iF930zOETTAf1Jsf1w-Hi3QsFH"
+        }
+      ],
+      "links": [
+        {
+          "label": "ลิงก์",
+          "url": "https://discord.gg/UXj4q2rM3K"
+        },
+        {
+          "label": "ลิงก์",
+          "url": "https://www.tiktok.com/@calurse_ch_"
         }
       ],
       "schedule": []
