@@ -1347,6 +1347,69 @@ window.DEFAULT_SITE = {
         }
       ],
       "schedule": []
+    },
+    {
+      "name": "OSARU CH.",
+      "tagline": "",
+      "id": "UCqoAYdD6DqoKV5IYzG3xsbQ",
+      "handle": "@osarusudlor",
+      "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_nOs0JYh0wFbopd8WJa6Z0mURvCRlMDRtXJAdZ0y6rU8DY=s240-c-k-c0x00ffffff-no-rj",
+      "contact": "",
+      "about": "",
+      "featured": [],
+      "playlists": [
+        {
+          "title": "DEATH DOW",
+          "id": "PLY8k-Zj4XaZ8"
+        },
+        {
+          "title": "Jormjon",
+          "id": "PLJ7CEqbICO6Q"
+        },
+        {
+          "title": "Arc Horizon",
+          "id": "PLd4MR0cp6_dsQkKZouqgRmzi-_AVn-i87"
+        },
+        {
+          "title": "Rinto Academy",
+          "id": "PLd4MR0cp6_dsM1wYqYZUxJCIg2xOSR6vr"
+        },
+        {
+          "title": "รากเลือด",
+          "id": "PLd4MR0cp6_ds_ED1IlQ0JEnQ0r_hLwfWN"
+        },
+        {
+          "title": "Afterfall",
+          "id": "PLd4MR0cp6_dsmU8FUrl5gaACHlBDSC4-f"
+        },
+        {
+          "title": "Lopsanghan",
+          "id": "PLd4MR0cp6_dtwbt6OoNcc5N7yRmLewIm_"
+        },
+        {
+          "title": "Dreamstage",
+          "id": "PLd4MR0cp6_ds4kpo4dJRrlcGj6cyp1tio"
+        },
+        {
+          "title": "Friendcraftsmpss7",
+          "id": "PLd4MR0cp6_dvn3DNuVbcHfgt7pzNuSpH2"
+        },
+        {
+          "title": "KAtha Village",
+          "id": "PLd4MR0cp6_dsTbgNPqfATUr04zOzZZOMf"
+        }
+      ],
+      "links": [
+        {
+          "label": "Discord",
+          "url": "https://discord.gg/TEVDn9vdhG"
+        },
+        {
+          "label": "Tiktok",
+          "url": "https://www.tiktok.com/@jaoosaru?_r=1&_t=ZS-9C8HMG0gJT4"
+        }
+      ],
+      "schedule": []
     }
   ]
 };
