@@ -1,5 +1,30 @@
 [
   {
+    "id": "26c6618f-f910-4102-a2cf-dbedd1c59d84",
+    "src": "shops/26c6618f-0.webp",
+    "images": [
+      "shops/26c6618f-0.webp"
+    ],
+    "name": "MIMIE BB",
+    "desc": "⭐  ร้านทำสกิน ฟิกกุร่า ปั้นโมเดล วาดรูป  (Minecraft java only naka)\r\n\r\n✉️  สกิน รับทำตั้งแต่ 128 -1024  ราคาเริ่มต้น 50 - 350\r\n✉️ ฟิกกุร่า & โมเดล ร้านเรารับทำแทบจะทุกอย่างค่ะ\r\n✉️ วาดรูป",
+    "links": [
+      {
+        "label": "ไปที่ร้าน",
+        "url": "https://discord.gg/EQrtvR9gyQ"
+      }
+    ],
+    "owner": {
+      "name": "farin",
+      "avatar": "https://cdn.discordapp.com/avatars/716528573510320188/611375c018edfab97d5b2a9e27473075.png?size=64"
+    },
+    "cats": [
+      "skin",
+      "art",
+      "figura"
+    ],
+    "added": "2026-12-11T04:57:13.521Z"
+  },
+  {
     "id": "aeb0bd2a-7b4d-4376-b7e6-922a44b36c04",
     "src": "shops/aeb0bd2a-0.jpg",
     "images": [
