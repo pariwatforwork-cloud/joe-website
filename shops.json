@@ -1,5 +1,37 @@
 [
   {
+    "id": "c3a0d29b-ac33-4e3b-8e9a-4649e82e940e",
+    "src": "shops/c3a0d29b-0.webp",
+    "images": [
+      "shops/c3a0d29b-0.webp"
+    ],
+    "name": "VORTEX STUDIO",
+    "desc": "VORTEX STUDIO ของเราคือสตูดิโอ Minecraft Roleplay ที่เน้นด้านคุณภาพ และให้ความสำคัญกับการมีส่วนร่วมของผู้เล่น นำระบบใหม่ๆเข้ามาให้ผู้เล่นได้สนุก รับฟังผู้เล่นด้วยเหตุและผล ไม่มีประสบการณ์ก็เล่นได้ สามารถติดตามการสมัคร Roleplay ได้ที่ Tiktok ของสตูดิโอ หรือ Discord Community ได้เลยครับบบ",
+    "links": [
+      {
+        "label": "Discord",
+        "url": "https://discord.gg/umyJ3Rd59G"
+      },
+      {
+        "label": "Tiktok",
+        "url": "https://www.tiktok.com/@vortexstudio12?_r=1&_t=ZS-9C8GOPNP0dw"
+      },
+      {
+        "label": "YouTube",
+        "url": "https://youtube.com/@vortexstudio-m4i?si=ji9_7-bDkN9LcMA1"
+      }
+    ],
+    "owner": {
+      "name": "หมาโง่",
+      "avatar": "https://cdn.discordapp.com/avatars/912921935837560842/5b67561cf4233b021504c46c58eaab3a.png?size=64"
+    },
+    "kind": "project",
+    "cats": [
+      "java"
+    ],
+    "added": "2026-12-11T07:36:13.616Z"
+  },
+  {
     "id": "26c6618f-f910-4102-a2cf-dbedd1c59d84",
     "src": "shops/26c6618f-0.webp",
     "images": [
