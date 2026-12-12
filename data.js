@@ -1351,6 +1351,7 @@ window.DEFAULT_SITE = {
     {
       "name": "OSARU CH.",
       "tagline": "",
+      "platform": "youtube",
       "id": "UCqoAYdD6DqoKV5IYzG3xsbQ",
       "handle": "@osarusudlor",
       "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_nOs0JYh0wFbopd8WJa6Z0mURvCRlMDRtXJAdZ0y6rU8DY=s240-c-k-c0x00ffffff-no-rj",
