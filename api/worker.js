@@ -773,7 +773,7 @@ async function kentoApply(request, env, allow) {
   if (!mem.ok) { console.error("kento member", mem.status, await mem.text()); return json({ error: "เช็คข้อมูลจากดิสไม่ได้ ลองใหม่อีกทีนะ" }, 502, allow); }
   const [have, roles, chans] = await Promise.all([mem.json(), bot("GET", `/guilds/${KENTO_GUILD}/roles`).then((r) => r.json()), bot("GET", `/guilds/${KENTO_GUILD}/channels`).then((r) => r.json())]);
   const named = (rx) => roles.some((r) => rx.test(r.name) && have.roles.includes(r.id));
-  if (named(/นักแสดง/)) return json({ error: "คุณเป็นนักแสดงอยู่แล้วน้า ไม่ต้องสมัครใหม่" }, 409, allow);
+  if (named(/นักแสดง|สอบผ่าน/)) return json({ error: "คุณสอบผ่านเข้าโปรเจคแล้วน้า ไม่ต้องสมัครใหม่" }, 409, allow);
   if (named(/รอสัมภาษณ์/)) return json({ error: "คุณได้รับเรียกสัมภาษณ์แล้ว ดูวัน-เวลาใน DM จากบอทนะ" }, 409, allow);
   if (named(/Blacklist|BLACKLIST/)) return json({ error: "ติด Blacklist อยู่ สมัครไม่ได้ ติดต่อทีมงานในดิสนะ" }, 403, allow);
   const room = chans.find?.((c) => c.name === KENTO_ROOM && c.type === 0);
