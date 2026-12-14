@@ -10,10 +10,16 @@
 //   GET /shop-requests, GET|DELETE /shop-requests/<id> -> หลังบ้าน
 //   GET|PUT|DELETE /admin/gh/<path>          -> แอดมินที่ล็อกอิน Discord เขียนไฟล์แฟนอาร์ต/เพลงใน repo ผ่าน API
 //   GET  /admin-log?before=<id>&kind=<k>     -> แอดมิน: ประวัติหลังบ้าน { log: [{ id, at, who, kind, text }] }
+//   GET  /kento/slots                        -> ที่ว่างของกลุ่มที่จำกัดคน { AKATSUKI: { max, left }, ... }
+//   GET  /kento/my                           -> ใบสมัครล่าสุดของฉัน { status: none|pending|call|ok|no|gone, data, feedback: { ช่อง: เหตุผล }, note, call }
+//   GET  /kento/admin                        -> หลังบ้าน KENTO: ใบสมัครทั้งหมด + สถานะ (เฉพาะทีมงานในดิส) { apps, slots }
+//   POST /kento/delete { uids: [...] }       -> หลังบ้าน KENTO: ลบใบสมัครที่เลือก (D1 + การ์ดในดิส) เฉพาะทีมงาน
+//   POST /kento/apply (JSON)                -> ใบสมัคร KENTO ACADEMY (kento.phuakphi.site) โพสต์ลงห้อง 📥・ใบสมัคร ในดิส ให้ทีมงานกดอนุมัติ
 // voter/visitor = รหัสสุ่มที่เบราว์เซอร์สร้างเก็บไว้เอง (ไม่ใช่ข้อมูลส่วนตัว)
 
 const SITE = "https://phuakphi.site";
-const ORIGINS = new Set([SITE, "https://www.phuakphi.site", "https://pariwatforwork-cloud.github.io", "http://localhost:8642"]);
+const ORIGINS = new Set([SITE, "https://www.phuakphi.site", "https://pariwatforwork-cloud.github.io", "http://localhost:8642",
+  "https://kento.phuakphi.site", "http://localhost:8791"]);
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const LIMIT_PER_HOUR = 1000; // กันสคริปต์ปั๊มหัวใจ/ยอดวิว ต่อ IP (เผื่อหลายคนใช้เน็ตเดียวกัน เช่น ที่โรงเรียน)
 
@@ -597,6 +603,196 @@ async function autoApprove(env) {
   if (next) await next[1](env, next[0]);
 }
 
+// ---- ใบสมัคร KENTO ACADEMY: บอท (KENTO_BOT_TOKEN) โพสต์ลงห้องทีมงาน ปุ่ม kt:app:call|no:<uid> (สัมภาษณ์แล้วค่อย ok) บอท KENTO บน VPS รับต่อ ----
+const KENTO_GUILD = "1579047134592761916";
+const KENTO_ROOM = "📥・ใบสมัคร";
+const KENTO_GROUPS = ["AKATSUKI", "KOKURYU"];
+const KENTO_LIMIT = { AKATSUKI: 50, KOKURYU: 50 }; // กลุ่มที่จำกัดคน (ไม่อยู่ในนี้ = ไม่จำกัด)
+
+// ที่ใช้ไป = คนที่มียศกลุ่มนั้น (รวม Leader) + ใบสมัครที่เลือกกลุ่มนั้นแล้วยังรอตรวจ (ข้อความในห้องใบสมัครที่ยังมีปุ่ม)
+// ใบที่กด ❌ ปุ่มหาย = ที่คืน / กด ✅ บอทให้ยศกลุ่ม = นับจากยศแทน
+export function kentoCount(members, roles, msgs) {
+  const out = {};
+  for (const [g, max] of Object.entries(KENTO_LIMIT)) {
+    const ids = new Set(roles.filter((r) => r.name.includes(g)).map((r) => r.id));
+    const inRole = members.filter((m) => m.roles.some((r) => ids.has(r))).length;
+    const pending = msgs.filter((m) => m.components?.length && m.embeds?.[0]?.fields?.some((x) => x.name.includes("กลุ่ม") && x.value === g)).length;
+    out[g] = { max, left: Math.max(0, max - inRole - pending) };
+  }
+  return out;
+}
+const kentoBot = (env) => (method, path, body) => fetch(`${discordApi(env)}/v10${path}`, { method,
+  headers: { Authorization: "Bot " + env.KENTO_BOT_TOKEN, "Content-Type": "application/json" }, body: body && JSON.stringify(body) });
+// shortcut: ดูแค่ 100 ใบล่าสุดในห้อง และถ้าส่งพร้อมกันตอนเหลือ 1 ที่อาจเกินได้ 1-2 คน ถ้าเจอจริงค่อยย้ายไปนับใน D1
+async function kentoSlots(bot, roles, room) {
+  let members = [], after = "0";
+  for (let n = 0; n < 10; n++) { // สูงสุด 10,000 คน
+    const page = await bot("GET", `/guilds/${KENTO_GUILD}/members?limit=1000&after=${after}`).then((r) => (r.ok ? r.json() : []));
+    members = members.concat(page);
+    if (page.length < 1000) break;
+    after = page.at(-1).user.id;
+  }
+  const msgs = room ? await bot("GET", `/channels/${room.id}/messages?limit=100`).then((r) => (r.ok ? r.json() : [])) : [];
+  return kentoCount(members, roles, msgs);
+}
+let slotCache = { at: 0, data: null }; // กันคนเปิดหน้าเว็บรัว ๆ แล้วยิง Discord ทุกครั้ง (เก็บ 20 วิ ต่อเครื่อง Cloudflare)
+async function kentoSlotsCached(env) {
+  if (slotCache.data && Date.now() - slotCache.at < 20e3) return slotCache.data;
+  const bot = kentoBot(env);
+  const [roles, chans] = await Promise.all([bot("GET", `/guilds/${KENTO_GUILD}/roles`).then((r) => r.json()), bot("GET", `/guilds/${KENTO_GUILD}/channels`).then((r) => r.json())]);
+  slotCache = { at: Date.now(), data: await kentoSlots(bot, roles, chans.find?.((c) => c.name === KENTO_ROOM && c.type === 0)) };
+  return slotCache.data;
+}
+// ช่องในฟอร์ม: [key, หัวข้อในดิส, ยาวสุด, สั้นสุด]
+const KENTO_FIELDS = [["mc", "🎮 ชื่อในเกม", 16, 3], ["age", "🎂 อายุจริง", 10, 1], ["charName", "🪪 ชื่อตัวละคร", 60, 1], ["charAge", "🎂 อายุตัวละคร", 20, 1],
+  ["from", "🏠 มาจากที่ไหน", 100, 1], ["group", "⚔️ กลุ่ม", 20, 1], ["personality", "💭 นิสัย", 500, 1], ["exp", "🎭 เคยเล่นโรลเพลย์", 300, 1], ["story", "📖 เนื้อเรื่องตัวละคร", 2000, 1]];
+
+export function kentoCheck(body) {
+  const f = {};
+  for (const [k, label, max, min] of KENTO_FIELDS) {
+    f[k] = String(body?.[k] ?? "").trim();
+    if (f[k].length < min) return { error: min > 1 ? `${label} ต้องยาวอย่างน้อย ${min} ตัวอักษร` : `กรอก${label.slice(label.indexOf(" ") + 1)}ด้วยนะ` };
+    if (f[k].length > max) return { error: `${label} ยาวเกิน ${max} ตัวอักษร` };
+  }
+  // เนื้อเรื่อง: พิมพ์ 50 ตัวขึ้นไป หรือวางลิงก์เดียว (Google Docs / Canva ฯลฯ) ทีมงานกดเปิดจากการ์ดในดิสได้
+  if (f.story.length < 50 && !/^https?:\/\/\S+$/.test(f.story)) return { error: "📖 เนื้อเรื่องตัวละคร ต้องยาวอย่างน้อย 50 ตัวอักษร หรือวางเป็นลิงก์ (ขึ้นต้น https://)" };
+  if (!/^\w{3,16}$/.test(f.mc)) return { error: "ชื่อในเกมใช้ได้แค่ a-z, 0-9, _ (3-16 ตัว)" };
+  if (!/^\d+$/.test(f.age) || +f.age < 7 || +f.age > 99) return { error: "อายุจริงใส่เป็นตัวเลข" };
+  if (!/^\d{1,4}$/.test(f.charAge) || +f.charAge < 18) return { error: "ตัวละครต้องอายุ 18 ปีขึ้นไป (ใส่เป็นตัวเลข)" }; // โรล 18+
+  if (!KENTO_GROUPS.includes(f.group)) return { error: "เลือกกลุ่มก่อนนะ" };
+  if (body?.agree !== true) return { error: "ต้องกดยอมรับกฎก่อนนะ" };
+  return { f };
+}
+
+// ผลใบสมัครอ่านจากการ์ดในดิส (บอท KENTO เขียนช่อง 📞 / ✅ / ❌ / ✏️ แก้: <หัวข้อช่อง> ลงการ์ดตอนทีมงานกดปุ่ม)
+const afterFirstLine = (v) => (v ?? "").split("\n").slice(1).join("\n").replace(/\n?\(ส่ง DM ไม่ได้[^)]*\)/, "").trim();
+export function kentoStatus(msg) {
+  if (!msg) return { status: "gone" }; // ทีมงานลบการ์ดทิ้ง = ส่งใหม่ได้
+  const fields = msg.embeds?.[0]?.fields ?? [];
+  const has = (p) => fields.find((x) => x.name.startsWith(p));
+  const no = has("❌"), ok = has("✅"), call = has("📞");
+  const feedback = {};
+  for (const x of fields) {
+    if (!x.name.startsWith("✏️ แก้: ")) continue;
+    const k = KENTO_FIELDS.find(([, label]) => label === x.name.replace("✏️ แก้: ", ""))?.[0];
+    if (k) feedback[k] = x.value;
+  }
+  return { status: no ? "no" : ok ? "ok" : call ? "call" : "pending", feedback, note: no ? afterFirstLine(no.value) : "", call: call ? afterFirstLine(call.value) : "" };
+}
+async function kentoMine(env, user, bot) {
+  const row = await env.DB.prepare("SELECT data, channel_id, msg_id FROM kento_apply WHERE user_id = ?").bind(user.id).first();
+  if (!row) return { status: "none" };
+  const r = row.msg_id ? await bot("GET", `/channels/${row.channel_id}/messages/${row.msg_id}`) : null;
+  if (r && !r.ok && r.status !== 404) throw new Error("discord " + r.status);
+  return { ...kentoStatus(r?.ok ? await r.json() : null), data: JSON.parse(row.data) };
+}
+
+export const kentoMessage = (user, f) => ({
+  content: "📥 มีใบสมัครใหม่ รอทีมงานตรวจ", allowed_mentions: { parse: [] },
+  embeds: [{ color: 0xff8fc7, title: `📥 ใบสมัคร: ${f.charName}`, thumbnail: { url: user.avatar },
+    description: `👤 <@${user.id}> (${user.name})\n\n**📖 เนื้อเรื่องตัวละคร**\n${f.story}`,
+    fields: KENTO_FIELDS.filter(([k]) => k !== "story").map(([k, name]) => ({ name, value: f[k] || "-", inline: !["personality", "exp"].includes(k) })),
+    footer: { text: "สมัครผ่าน kento.phuakphi.site" }, timestamp: new Date().toISOString() }],
+  components: [{ type: 1, components: [
+    { type: 2, style: 1, label: "เรียกสัมภาษณ์", emoji: { name: "📞" }, custom_id: `kt:app:call:${user.id}` },
+    { type: 2, style: 4, label: "ไม่ผ่าน", emoji: { name: "❌" }, custom_id: `kt:app:no:${user.id}` }] }],
+});
+
+// ทีมงาน KENTO = เจ้าของดิส / ยศที่มีสิทธิ์แอดมิน / ยศชื่อ หัวหน้าโปรเจค หรือ ทีมงาน (เทียบแค่ตัวหนังสือ เปลี่ยนลายยศได้ เหมือนบอท)
+const coreName = (s) => String(s).replace(/[^\p{L}\p{M}\p{N}]|[\uFE0F\u200D]/gu, "").toLowerCase();
+export function kentoIsStaff(uid, ownerId, memberRoles, roles) {
+  if (uid === ownerId) return true;
+  return roles.some((r) => memberRoles.includes(r.id) && ((BigInt(r.permissions ?? 0) & 8n) !== 0n || ["หัวหน้าโปรเจค", "ทีมงาน"].includes(coreName(r.name))));
+}
+// แถวใน D1 + การ์ดในห้องใบสมัคร (id → ข้อความ) = รายการหลังบ้าน ล่าสุดก่อน
+export function kentoAdminList(rows, cards, guild = KENTO_GUILD) {
+  return rows.map((row) => {
+    const msg = cards.get(row.msg_id), who = msg?.embeds?.[0]?.description?.split("\n")[0] ?? "";
+    return { uid: row.user_id, at: row.at, data: JSON.parse(row.data), name: who.match(/\((.*)\)$/)?.[1] ?? "", avatar: msg?.embeds?.[0]?.thumbnail?.url ?? "",
+      ...kentoStatus(msg ?? null), link: msg ? `https://discord.com/channels/${guild}/${row.channel_id}/${row.msg_id}` : "" };
+  });
+}
+// ล็อกอิน + มียศทีมงานในดิส KENTO: ได้ { bot, chans } / ไม่ผ่าน = { res } ส่งกลับได้เลย
+async function kentoStaff(request, env, allow) {
+  const user = await sessionUser(request, env);
+  if (!user) return { res: json({ error: "ล็อกอินด้วย Discord ก่อนนะ", login: true }, 401, allow) };
+  if (!env.KENTO_BOT_TOKEN) return { res: json({ error: "ยังไม่พร้อม" }, 503, allow) };
+  const bot = kentoBot(env);
+  const [mem, roles, guild, chans] = await Promise.all([bot("GET", `/guilds/${KENTO_GUILD}/members/${user.id}`), bot("GET", `/guilds/${KENTO_GUILD}/roles`).then((r) => r.json()),
+    bot("GET", `/guilds/${KENTO_GUILD}`).then((r) => r.json()), bot("GET", `/guilds/${KENTO_GUILD}/channels`).then((r) => r.json())]);
+  if (!mem.ok || !kentoIsStaff(user.id, guild.owner_id, (await mem.json()).roles, roles)) return { res: json({ error: "หน้านี้สำหรับทีมงาน KENTO เท่านั้น", staff: false }, 403, allow) };
+  return { bot, chans };
+}
+// ลบใบสมัครที่เลือก: ลบแถวใน D1 + การ์ดในห้องใบสมัคร (ที่กลุ่มคืน) แล้วคนนั้นสมัครใหม่ได้
+async function kentoDelete(request, env, allow) {
+  const { res, bot } = await kentoStaff(request, env, allow);
+  if (res) return res;
+  const uids = (await request.json().catch(() => null))?.uids;
+  if (!Array.isArray(uids) || !uids.length || uids.length > 100 || !uids.every((u) => /^\d{17,20}$/.test(u))) return json({ error: "เลือกใบสมัครไม่ถูกต้อง" }, 400, allow);
+  const { results } = await env.DB.prepare(`SELECT user_id, channel_id, msg_id FROM kento_apply WHERE user_id IN (${uids.map(() => "?").join(",")})`).bind(...uids).all();
+  for (const row of results) {
+    const r = await bot("DELETE", `/channels/${row.channel_id}/messages/${row.msg_id}`);
+    if (!r.ok && r.status !== 404) { console.error("kento delete card", r.status, await r.text()); return json({ error: "ลบการ์ดในดิสไม่สำเร็จ ลองใหม่อีกทีนะ" }, 502, allow); }
+    await env.DB.prepare("DELETE FROM kento_apply WHERE user_id = ?").bind(row.user_id).run();
+  }
+  slotCache.at = 0;
+  return json({ ok: true, deleted: results.length }, 200, allow);
+}
+async function kentoAdmin(request, env, allow) {
+  const { res, bot, chans } = await kentoStaff(request, env, allow);
+  if (res) return res;
+  const room = chans.find?.((c) => c.name === KENTO_ROOM && c.type === 0);
+  const cards = new Map();
+  // shortcut: อ่านการ์ดย้อนหลังแค่ 1,000 ข้อความในห้อง เก่ากว่านั้นขึ้นว่า "ลบการ์ดแล้ว" ถ้าใบเยอะจริงค่อยเก็บสถานะลง D1
+  for (let before = "", n = 0; room && n < 10; n++) {
+    const page = await bot("GET", `/channels/${room.id}/messages?limit=100${before && "&before=" + before}`).then((r) => (r.ok ? r.json() : []));
+    for (const m of page) cards.set(m.id, m);
+    if (page.length < 100) break;
+    before = page.at(-1).id;
+  }
+  const { results } = await env.DB.prepare("SELECT user_id, at, data, channel_id, msg_id FROM kento_apply ORDER BY at DESC LIMIT 1000").all();
+  return json({ apps: kentoAdminList(results, cards), slots: await kentoSlotsCached(env) }, 200, allow);
+}
+
+async function kentoApply(request, env, allow) {
+  const user = await sessionUser(request, env);
+  if (!user) return json({ error: "ล็อกอินด้วย Discord ก่อนนะ", login: true }, 401, allow);
+  if (Number(request.headers.get("Content-Length") ?? 0) > 32 * 1024) return json({ error: "ข้อความยาวเกินไป" }, 413, allow);
+  const { f, error } = kentoCheck(await request.json().catch(() => null));
+  if (error) return json({ error }, 400, allow);
+  if (!env.KENTO_BOT_TOKEN) return json({ error: "ระบบรับสมัครยังไม่พร้อม บอกทีมงานหน่อยนะ" }, 503, allow);
+
+  const bot = kentoBot(env);
+  // ส่งใหม่ได้เมื่อใบเดิมไม่ผ่าน (แก้ตามที่ทีมงานบอก) หรือทีมงานลบการ์ดทิ้ง / ใบที่ยังรอตรวจ = ห้ามส่งซ้ำ (กันสแปมห้องทีมงาน)
+  const mine = await kentoMine(env, user, bot);
+  if (mine.status === "pending") return json({ error: "ใบสมัครของคุณรอทีมงานตรวจอยู่นะ ยังส่งซ้ำไม่ได้" }, 429, allow);
+  if (mine.status === "call") return json({ error: "คุณได้รับเรียกสัมภาษณ์แล้ว ดูวัน-เวลาใน DM จากบอทนะ" }, 409, allow);
+
+  const mem = await bot("GET", `/guilds/${KENTO_GUILD}/members/${user.id}`);
+  if (mem.status === 404) return json({ error: "ต้องเข้าดิส KENTO ACADEMY ก่อนถึงจะสมัครได้นะ", notMember: true }, 403, allow);
+  if (!mem.ok) { console.error("kento member", mem.status, await mem.text()); return json({ error: "เช็คข้อมูลจากดิสไม่ได้ ลองใหม่อีกทีนะ" }, 502, allow); }
+  const [have, roles, chans] = await Promise.all([mem.json(), bot("GET", `/guilds/${KENTO_GUILD}/roles`).then((r) => r.json()), bot("GET", `/guilds/${KENTO_GUILD}/channels`).then((r) => r.json())]);
+  const named = (rx) => roles.some((r) => rx.test(r.name) && have.roles.includes(r.id));
+  if (named(/นักแสดง/)) return json({ error: "คุณเป็นนักแสดงอยู่แล้วน้า ไม่ต้องสมัครใหม่" }, 409, allow);
+  if (named(/รอสัมภาษณ์/)) return json({ error: "คุณได้รับเรียกสัมภาษณ์แล้ว ดูวัน-เวลาใน DM จากบอทนะ" }, 409, allow);
+  if (named(/Blacklist|BLACKLIST/)) return json({ error: "ติด Blacklist อยู่ สมัครไม่ได้ ติดต่อทีมงานในดิสนะ" }, 403, allow);
+  const room = chans.find?.((c) => c.name === KENTO_ROOM && c.type === 0);
+  if (!room) return json({ error: "ทีมงานยังไม่ได้เปิดห้องรับใบสมัคร บอกทีมงานหน่อยนะ" }, 503, allow);
+  if (KENTO_LIMIT[f.group]) {
+    slotCache = { at: Date.now(), data: await kentoSlots(bot, roles, room) }; // นับสด ๆ ตอนส่ง ไม่ใช้ของเก่า
+    if (!slotCache.data[f.group].left) return json({ error: `กลุ่ม ${f.group} เต็มแล้ว (${KENTO_LIMIT[f.group]} คน) เลือกกลุ่มอื่นนะ`, slots: slotCache.data }, 409, allow);
+  }
+
+  const sent = await bot("POST", `/channels/${room.id}/messages`, kentoMessage(user, f));
+  if (!sent.ok) { console.error("kento post", sent.status, await sent.text()); return json({ error: "ส่งเข้าดิสไม่สำเร็จ ลองใหม่อีกทีนะ" }, 502, allow); }
+  slotCache.at = 0; // ใบใหม่ = ที่ว่างเปลี่ยน
+  const card = await sent.json();
+  await env.DB.prepare(`INSERT INTO kento_apply (user_id, at, data, channel_id, msg_id) VALUES (?, ?, ?, ?, ?)
+    ON CONFLICT(user_id) DO UPDATE SET at = excluded.at, data = excluded.data, channel_id = excluded.channel_id, msg_id = excluded.msg_id`)
+    .bind(user.id, Date.now(), JSON.stringify(f), room.id, card.id).run();
+  return json({ ok: true }, 200, allow);
+}
+
 export default {
   async scheduled(event, env) {
     await autoApprove(env).catch((e) => console.error("autoApprove", e)); // พัง (เช่น GitHub 409) = รอบหน้าลองใหม่เอง
@@ -639,6 +835,30 @@ export default {
         return json({ log: results }, 200, allow);
       }
 
+      if (request.method === "GET" && pathname === "/kento/slots") {
+        if (!ORIGINS.has(origin)) return json({ error: "origin" }, 403, allow);
+        if (!env.KENTO_BOT_TOKEN) return json({ error: "ยังไม่พร้อม" }, 503, allow);
+        return json(await kentoSlotsCached(env), 200, allow);
+      }
+      if (request.method === "GET" && pathname === "/kento/my") {
+        if (!ORIGINS.has(origin)) return json({ error: "origin" }, 403, allow);
+        const user = await sessionUser(request, env);
+        if (!user) return json({ error: "ล็อกอินด้วย Discord ก่อนนะ", login: true }, 401, allow);
+        if (!env.KENTO_BOT_TOKEN) return json({ status: "none" }, 200, allow);
+        return json(await kentoMine(env, user, kentoBot(env)), 200, allow);
+      }
+      if (request.method === "GET" && pathname === "/kento/admin") {
+        if (!ORIGINS.has(origin)) return json({ error: "origin" }, 403, allow);
+        return await kentoAdmin(request, env, allow);
+      }
+      if (request.method === "POST" && pathname === "/kento/delete") {
+        if (!ORIGINS.has(origin)) return json({ error: "origin" }, 403, allow);
+        return await kentoDelete(request, env, allow);
+      }
+      if (request.method === "POST" && pathname === "/kento/apply") {
+        if (!ORIGINS.has(origin)) return json({ error: "origin" }, 403, allow);
+        return await kentoApply(request, env, allow);
+      }
       if (request.method === "POST" && pathname === "/upload") {
         if (!ORIGINS.has(origin)) return json({ error: "origin" }, 403, allow);
         if (await overLimit(env, request)) return json({ error: "ช้าลงหน่อยนะ" }, 429, allow);
