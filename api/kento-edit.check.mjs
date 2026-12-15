@@ -1,6 +1,6 @@
 // ทดสอบแก้ใบสมัคร KENTO (จำลอง D1 + Discord ไม่ต้องรัน wrangler): node kento-edit.check.mjs
 import assert from "assert";
-const { default: worker } = await import("./worker.js");
+const { default: worker, kentoAdminList } = await import("./worker.js");
 const UID = "123456789012345678";
 const row = { data: JSON.stringify({ mc: "Old_1", age: "15", charName: "เก่า", charAge: "18", from: "x", group: "AKATSUKI", personality: "x", exp: "x", story: "y".repeat(60) }), channel_id: "1", msg_id: "2", at: 1 };
 let updated = null, calls = [], cardFields = [];
@@ -30,4 +30,8 @@ assert.equal((await send(f)).status, 429);
 // ทีมงานกด 📞 แล้ว = แก้ไม่ได้
 cardFields = [{ name: "📞 นัดสัมภาษณ์", value: "x\nพรุ่งนี้" }];
 assert.equal((await send({ ...f, edit: true })).status, 409);
+// หลังบ้าน: การ์ดที่ผู้สมัครแก้ = edited
+const rows = [{ user_id: UID, at: 1, data: row.data, channel_id: "1", msg_id: "2" }, { user_id: "9", at: 1, data: row.data, channel_id: "1", msg_id: "3" }];
+const cards = new Map([["2", { embeds: [{ footer: { text: "สมัครผ่าน kento.phuakphi.site · แก้ไขโดยผู้สมัคร" } }] }], ["3", { embeds: [{ footer: { text: "สมัครผ่าน kento.phuakphi.site" } }] }]]);
+assert.deepEqual(kentoAdminList(rows, cards).map((x) => x.edited), [true, false]);
 console.log("✓ แก้ใบสมัครผ่านทุกข้อ");

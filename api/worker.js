@@ -714,6 +714,7 @@ export function kentoAdminList(rows, cards, guild = KENTO_GUILD) {
   return rows.map((row) => {
     const msg = cards.get(row.msg_id), who = msg?.embeds?.[0]?.description?.split("\n")[0] ?? "";
     return { uid: row.user_id, at: row.at, data: JSON.parse(row.data), name: who.match(/\((.*)\)$/)?.[1] ?? "", avatar: msg?.embeds?.[0]?.thumbnail?.url ?? "",
+      edited: !!msg?.embeds?.[0]?.footer?.text?.includes(KENTO_EDITED), // บอทกดปุ่มแล้วยังเก็บ footer เดิมไว้
       ...kentoStatus(msg ?? null), link: msg ? `https://discord.com/channels/${guild}/${row.channel_id}/${row.msg_id}` : "" };
   });
 }
@@ -767,6 +768,7 @@ async function kentoAdmin(request, env, allow) {
 
 // แก้ใบที่ยังรอตรวจ: เขียนทับการ์ดเดิมในห้องใบสมัคร (ปุ่มเดิมยังอยู่) + ข้อมูลใน D1
 // shortcut: ถ้าทีมงานกด 📞 ในวินาทีเดียวกับที่ผู้สมัครกดบันทึก ช่อง 📞 บนการ์ดอาจถูกทับ ถ้าเจอจริงค่อยอ่านการ์ดก่อน PATCH แล้วเก็บช่องที่บอทเขียนไว้
+const KENTO_EDITED = "แก้ไขโดยผู้สมัคร"; // ท้ายการ์ด = ป้าย ✏️ แก้แล้ว ในหลังบ้าน
 async function kentoEdit(env, bot, user, f, mine, allow) {
   const row = await env.DB.prepare("SELECT channel_id, msg_id FROM kento_apply WHERE user_id = ?").bind(user.id).first();
   if (f.group !== mine.data?.group && KENTO_LIMIT[f.group]) { // ย้ายกลุ่ม: กลุ่มใหม่ต้องยังมีที่ (การ์ดเรายังนับอยู่กลุ่มเดิม)
@@ -776,7 +778,7 @@ async function kentoEdit(env, bot, user, f, mine, allow) {
   }
   const msg = kentoMessage(user, f);
   msg.content = "✏️ ผู้สมัครแก้ใบสมัครแล้ว รอทีมงานตรวจ";
-  msg.embeds[0].footer.text += " · แก้ไขโดยผู้สมัคร";
+  msg.embeds[0].footer.text += " · " + KENTO_EDITED;
   const r = await bot("PATCH", `/channels/${row.channel_id}/messages/${row.msg_id}`, msg);
   if (!r.ok) { console.error("kento edit", r.status, await r.text()); return json({ error: "แก้การ์ดในดิสไม่สำเร็จ ลองใหม่อีกทีนะ" }, 502, allow); }
   slotCache.at = 0;
