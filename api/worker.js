@@ -15,6 +15,7 @@
 //   GET  /kento/admin                        -> หลังบ้าน KENTO: ใบสมัครทั้งหมด + สถานะ (เฉพาะทีมงานในดิส) { apps, slots }
 //   POST /kento/delete { uids: [...] }       -> หลังบ้าน KENTO: ลบใบสมัครที่เลือก (D1 + การ์ดในดิส) เฉพาะทีมงาน
 //   POST /kento/apply (JSON)                -> ใบสมัคร KENTO ACADEMY (kento.phuakphi.site) โพสต์ลงห้อง 📥・ใบสมัคร ในดิส ให้ทีมงานกดอนุมัติ
+//                                               { ..., edit: true } = แก้ใบตัวเองที่ยังรอตรวจ (แก้การ์ดเดิมในดิส ไม่โพสต์ใหม่)
 // voter/visitor = รหัสสุ่มที่เบราว์เซอร์สร้างเก็บไว้เอง (ไม่ใช่ข้อมูลส่วนตัว)
 
 const SITE = "https://phuakphi.site";
@@ -764,18 +765,39 @@ async function kentoAdmin(request, env, allow) {
   return json({ apps: kentoAdminList(results, cards), slots: slotCache.data }, 200, allow);
 }
 
+// แก้ใบที่ยังรอตรวจ: เขียนทับการ์ดเดิมในห้องใบสมัคร (ปุ่มเดิมยังอยู่) + ข้อมูลใน D1
+// shortcut: ถ้าทีมงานกด 📞 ในวินาทีเดียวกับที่ผู้สมัครกดบันทึก ช่อง 📞 บนการ์ดอาจถูกทับ ถ้าเจอจริงค่อยอ่านการ์ดก่อน PATCH แล้วเก็บช่องที่บอทเขียนไว้
+async function kentoEdit(env, bot, user, f, mine, allow) {
+  const row = await env.DB.prepare("SELECT channel_id, msg_id FROM kento_apply WHERE user_id = ?").bind(user.id).first();
+  if (f.group !== mine.data?.group && KENTO_LIMIT[f.group]) { // ย้ายกลุ่ม: กลุ่มใหม่ต้องยังมีที่ (การ์ดเรายังนับอยู่กลุ่มเดิม)
+    const roles = await bot("GET", `/guilds/${KENTO_GUILD}/roles`).then((r) => r.json());
+    slotCache = { at: Date.now(), data: await kentoSlots(bot, roles, { id: row.channel_id }) };
+    if (!slotCache.data[f.group].left) return json({ error: `กลุ่ม ${f.group} เต็มแล้ว (${KENTO_LIMIT[f.group]} คน) เลือกกลุ่มอื่นนะ`, slots: slotCache.data }, 409, allow);
+  }
+  const msg = kentoMessage(user, f);
+  msg.content = "✏️ ผู้สมัครแก้ใบสมัครแล้ว รอทีมงานตรวจ";
+  msg.embeds[0].footer.text += " · แก้ไขโดยผู้สมัคร";
+  const r = await bot("PATCH", `/channels/${row.channel_id}/messages/${row.msg_id}`, msg);
+  if (!r.ok) { console.error("kento edit", r.status, await r.text()); return json({ error: "แก้การ์ดในดิสไม่สำเร็จ ลองใหม่อีกทีนะ" }, 502, allow); }
+  slotCache.at = 0;
+  await env.DB.prepare("UPDATE kento_apply SET data = ? WHERE user_id = ?").bind(JSON.stringify(f), user.id).run();
+  return json({ ok: true, edited: true }, 200, allow);
+}
 async function kentoApply(request, env, allow) {
   const user = await sessionUser(request, env);
   if (!user) return json({ error: "ล็อกอินด้วย Discord ก่อนนะ", login: true }, 401, allow);
   if (Number(request.headers.get("Content-Length") ?? 0) > 32 * 1024) return json({ error: "ข้อความยาวเกินไป" }, 413, allow);
-  const { f, error } = kentoCheck(await request.json().catch(() => null));
+  const body = await request.json().catch(() => null);
+  const { f, error } = kentoCheck(body);
   if (error) return json({ error }, 400, allow);
   if (!env.KENTO_BOT_TOKEN) return json({ error: "ระบบรับสมัครยังไม่พร้อม บอกทีมงานหน่อยนะ" }, 503, allow);
 
   const bot = kentoBot(env);
   // ส่งใหม่ได้เมื่อใบเดิมไม่ผ่าน (แก้ตามที่ทีมงานบอก) หรือทีมงานลบการ์ดทิ้ง / ใบที่ยังรอตรวจ = ห้ามส่งซ้ำ (กันสแปมห้องทีมงาน)
   const mine = await kentoMine(env, user, bot);
-  if (mine.status === "pending") return json({ error: "ใบสมัครของคุณรอทีมงานตรวจอยู่นะ ยังส่งซ้ำไม่ได้" }, 429, allow);
+  if (mine.status === "pending") return body?.edit === true ? kentoEdit(env, bot, user, f, mine, allow)
+    : json({ error: "ใบสมัครของคุณรอทีมงานตรวจอยู่นะ ยังส่งซ้ำไม่ได้" }, 429, allow);
+  if (body?.edit === true) return json({ error: "ใบสมัครนี้ทีมงานตรวจไปแล้ว แก้ไม่ได้แล้วนะ" }, 409, allow);
   if (mine.status === "call") return json({ error: "คุณได้รับเรียกสัมภาษณ์แล้ว ดูวัน-เวลาใน DM จากบอทนะ" }, 409, allow);
 
   const mem = await bot("GET", `/guilds/${KENTO_GUILD}/members/${user.id}`);

@@ -1,0 +1,33 @@
+// ทดสอบแก้ใบสมัคร KENTO (จำลอง D1 + Discord ไม่ต้องรัน wrangler): node kento-edit.check.mjs
+import assert from "assert";
+const { default: worker } = await import("./worker.js");
+const UID = "123456789012345678";
+const row = { data: JSON.stringify({ mc: "Old_1", age: "15", charName: "เก่า", charAge: "18", from: "x", group: "AKATSUKI", personality: "x", exp: "x", story: "y".repeat(60) }), channel_id: "1", msg_id: "2", at: 1 };
+let updated = null, calls = [], cardFields = [];
+const DB = { prepare: (sql) => ({ bind: (...a) => ({
+  first: async () => sql.includes("FROM sessions") ? { user_id: UID, name: "joe", avatar: "" } : sql.includes("kento_apply") ? row : null,
+  run: async () => { if (sql.startsWith("UPDATE kento_apply")) updated = a; return {}; },
+  all: async () => ({ results: [] }) }) }) };
+globalThis.fetch = async (u, o = {}) => {
+  calls.push([o.method ?? "GET", String(u)]);
+  if (String(u).includes("/messages/2") && (o.method ?? "GET") === "GET") return new Response(JSON.stringify({ embeds: [{ fields: cardFields }] }));
+  return new Response("{}");
+};
+const env = { DB, KENTO_BOT_TOKEN: "t" };
+const send = (body) => worker.fetch(new Request("https://x/kento/apply", { method: "POST", headers: { Origin: "https://kento.phuakphi.site", Authorization: "Bearer " + "a".repeat(64), "Content-Type": "application/json" },
+  body: JSON.stringify(body) }), env, { waitUntil() {} });
+const f = { ...JSON.parse(row.data), charName: "ใหม่", agree: true };
+
+// รอตรวจ + edit:true = แก้การ์ดเดิม (PATCH) + อัปเดต D1 ไม่โพสต์ใหม่
+let r = await send({ ...f, edit: true });
+assert.equal(r.status, 200, await r.clone().text());
+assert.equal((await r.json()).edited, true);
+assert.ok(calls.some(([m, u]) => m === "PATCH" && u.endsWith("/channels/1/messages/2")));
+assert.ok(!calls.some(([m, u]) => m === "POST" && u.endsWith("/channels/1/messages")));
+assert.equal(JSON.parse(updated[0]).charName, "ใหม่");
+// รอตรวจ แต่ไม่ได้ส่ง edit = ยังห้ามส่งซ้ำ
+assert.equal((await send(f)).status, 429);
+// ทีมงานกด 📞 แล้ว = แก้ไม่ได้
+cardFields = [{ name: "📞 นัดสัมภาษณ์", value: "x\nพรุ่งนี้" }];
+assert.equal((await send({ ...f, edit: true })).status, 409);
+console.log("✓ แก้ใบสมัครผ่านทุกข้อ");
