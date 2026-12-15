@@ -624,7 +624,7 @@ export function kentoCount(members, roles, msgs) {
 const kentoBot = (env) => (method, path, body) => fetch(`${discordApi(env)}/v10${path}`, { method,
   headers: { Authorization: "Bot " + env.KENTO_BOT_TOKEN, "Content-Type": "application/json" }, body: body && JSON.stringify(body) });
 // shortcut: ดูแค่ 100 ใบล่าสุดในห้อง และถ้าส่งพร้อมกันตอนเหลือ 1 ที่อาจเกินได้ 1-2 คน ถ้าเจอจริงค่อยย้ายไปนับใน D1
-async function kentoSlots(bot, roles, room) {
+async function kentoMembers(bot) {
   let members = [], after = "0";
   for (let n = 0; n < 10; n++) { // สูงสุด 10,000 คน
     const page = await bot("GET", `/guilds/${KENTO_GUILD}/members?limit=1000&after=${after}`).then((r) => (r.ok ? r.json() : []));
@@ -632,6 +632,10 @@ async function kentoSlots(bot, roles, room) {
     if (page.length < 1000) break;
     after = page.at(-1).user.id;
   }
+  return members;
+}
+async function kentoSlots(bot, roles, room) {
+  const members = await kentoMembers(bot);
   const msgs = room ? await bot("GET", `/channels/${room.id}/messages?limit=100`).then((r) => (r.ok ? r.json() : [])) : [];
   return kentoCount(members, roles, msgs);
 }
@@ -721,7 +725,7 @@ async function kentoStaff(request, env, allow) {
   const [mem, roles, guild, chans] = await Promise.all([bot("GET", `/guilds/${KENTO_GUILD}/members/${user.id}`), bot("GET", `/guilds/${KENTO_GUILD}/roles`).then((r) => r.json()),
     bot("GET", `/guilds/${KENTO_GUILD}`).then((r) => r.json()), bot("GET", `/guilds/${KENTO_GUILD}/channels`).then((r) => r.json())]);
   if (!mem.ok || !kentoIsStaff(user.id, guild.owner_id, (await mem.json()).roles, roles)) return { res: json({ error: "หน้านี้สำหรับทีมงาน KENTO เท่านั้น", staff: false }, 403, allow) };
-  return { bot, chans };
+  return { bot, chans, roles };
 }
 // ลบใบสมัครที่เลือก: ลบแถวใน D1 + การ์ดในห้องใบสมัคร (ที่กลุ่มคืน) แล้วคนนั้นสมัครใหม่ได้
 async function kentoDelete(request, env, allow) {
@@ -739,19 +743,25 @@ async function kentoDelete(request, env, allow) {
   return json({ ok: true, deleted: results.length }, 200, allow);
 }
 async function kentoAdmin(request, env, allow) {
-  const { res, bot, chans } = await kentoStaff(request, env, allow);
+  const { res, bot, chans, roles } = await kentoStaff(request, env, allow);
   if (res) return res;
   const room = chans.find?.((c) => c.name === KENTO_ROOM && c.type === 0);
-  const cards = new Map();
-  // shortcut: อ่านการ์ดย้อนหลังแค่ 1,000 ข้อความในห้อง เก่ากว่านั้นขึ้นว่า "ลบการ์ดแล้ว" ถ้าใบเยอะจริงค่อยเก็บสถานะลง D1
-  for (let before = "", n = 0; room && n < 10; n++) {
-    const page = await bot("GET", `/channels/${room.id}/messages?limit=100${before && "&before=" + before}`).then((r) => (r.ok ? r.json() : []));
-    for (const m of page) cards.set(m.id, m);
-    if (page.length < 100) break;
-    before = page.at(-1).id;
-  }
-  const { results } = await env.DB.prepare("SELECT user_id, at, data, channel_id, msg_id FROM kento_apply ORDER BY at DESC LIMIT 1000").all();
-  return json({ apps: kentoAdminList(results, cards), slots: await kentoSlotsCached(env) }, 200, allow);
+  const cardsP = (async () => {
+    const cards = new Map(); // ใหม่ก่อน (หน้าแรก = 100 ใบล่าสุด ใช้นับที่ว่างต่อ)
+    // shortcut: อ่านการ์ดย้อนหลังแค่ 1,000 ข้อความในห้อง เก่ากว่านั้นขึ้นว่า "ลบการ์ดแล้ว" ถ้าใบเยอะจริงค่อยเก็บสถานะลง D1
+    for (let before = "", n = 0; room && n < 10; n++) {
+      const page = await bot("GET", `/channels/${room.id}/messages?limit=100${before && "&before=" + before}`).then((r) => (r.ok ? r.json() : []));
+      for (const m of page) cards.set(m.id, m);
+      if (page.length < 100) break;
+      before = page.at(-1).id;
+    }
+    return cards;
+  })();
+  const fresh = slotCache.data && Date.now() - slotCache.at < 20e3;
+  const [cards, { results }, members] = await Promise.all([cardsP,
+    env.DB.prepare("SELECT user_id, at, data, channel_id, msg_id FROM kento_apply ORDER BY at DESC LIMIT 1000").all(), fresh ? null : kentoMembers(bot)]);
+  if (!fresh) slotCache = { at: Date.now(), data: kentoCount(members, roles, [...cards.values()].slice(0, 100)) };
+  return json({ apps: kentoAdminList(results, cards), slots: slotCache.data }, 200, allow);
 }
 
 async function kentoApply(request, env, allow) {
