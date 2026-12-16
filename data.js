@@ -1411,6 +1411,37 @@ window.DEFAULT_SITE = {
         }
       ],
       "schedule": []
+    },
+    {
+      "name": "PARIWAT",
+      "tagline": "กดติดตามยัง?",
+      "platform": "youtube",
+      "id": "UCbFBdunU9rTHIooyxLmi1MQ",
+      "handle": "@PARIWAT",
+      "avatar": "https://yt3.googleusercontent.com/4WTOFxkfBu43vkZH6Rq2OTqewd2UCpnT1rU-NTLxofkJMcCRCLo-KVYkoz-AeOSKGBQAm_3s=s240-c-k-c0x00ffffff-no-rj",
+      "contact": "",
+      "about": "",
+      "featured": [],
+      "playlists": [
+        {
+          "title": "Jojo Map",
+          "id": "PLemwSWdT0j9CKI1elvsAjYBYbiIvYFPv1"
+        },
+        {
+          "title": "Funky Friday",
+          "id": "PLemwSWdT0j9DyDfbtp1YppvZqG0oHWBZO"
+        },
+        {
+          "title": "Bloxfruit",
+          "id": "PLemwSWdT0j9AMqQSJP1NgycktH65vutyH"
+        },
+        {
+          "title": "Friday Night Funkin'",
+          "id": "PLemwSWdT0j9ARwSAOvsM20VoIbx-DQJun"
+        }
+      ],
+      "links": [],
+      "schedule": []
     }
   ]
 };
