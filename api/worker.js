@@ -14,13 +14,16 @@
 //   GET  /kento/my                           -> ใบสมัครล่าสุดของฉัน { status: none|pending|call|ok|no|gone, data, feedback: { ช่อง: เหตุผล }, note, call }
 //   GET  /kento/admin                        -> หลังบ้าน KENTO: ใบสมัครทั้งหมด + สถานะ (เฉพาะทีมงานในดิส) { apps, slots }
 //   POST /kento/delete { uids: [...] }       -> หลังบ้าน KENTO: ลบใบสมัครที่เลือก (D1 + การ์ดในดิส) เฉพาะทีมงาน
+//   GET  /frost/my                           -> เว็บเติมยศ FROST: ออเดอร์ล่าสุดของฉัน { orders: [...] }
+//   POST /frost/slip (multipart: image, ign, rank) -> รับสลิปเข้าคิว บอท Frost ตรวจกับ EasySlip แล้วให้ยศในเกม
+//   GET  /frost/queue, POST /frost/done      -> (บอท Frost, Bearer FROST_BOT_SECRET) ดึงคิว / แจ้งผลให้ยศ
 //   POST /kento/apply (JSON)                -> ใบสมัคร KENTO ACADEMY (kento.phuakphi.site) โพสต์ลงห้อง 📥・ใบสมัคร ในดิส ให้ทีมงานกดอนุมัติ
 //                                               { ..., edit: true } = แก้ใบตัวเองที่ยังรอตรวจ (แก้การ์ดเดิมในดิส ไม่โพสต์ใหม่)
 // voter/visitor = รหัสสุ่มที่เบราว์เซอร์สร้างเก็บไว้เอง (ไม่ใช่ข้อมูลส่วนตัว)
 
 const SITE = "https://phuakphi.site";
 const ORIGINS = new Set([SITE, "https://www.phuakphi.site", "https://pariwatforwork-cloud.github.io", "http://localhost:8642",
-  "https://kento.phuakphi.site", "http://localhost:8791"]);
+  "https://kento.phuakphi.site", "http://localhost:8791", "https://frost.phuakphi.site", "http://localhost:8792"]);
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const LIMIT_PER_HOUR = 1000; // กันสคริปต์ปั๊มหัวใจ/ยอดวิว ต่อ IP (เผื่อหลายคนใช้เน็ตเดียวกัน เช่น ที่โรงเรียน)
 
@@ -768,6 +771,52 @@ async function kentoAdmin(request, env, allow) {
 
 // แก้ใบที่ยังรอตรวจ: เขียนทับการ์ดเดิมในห้องใบสมัคร (ปุ่มเดิมยังอยู่) + ข้อมูลใน D1
 // shortcut: ถ้าทีมงานกด 📞 ในวินาทีเดียวกับที่ผู้สมัครกดบันทึก ช่อง 📞 บนการ์ดอาจถูกทับ ถ้าเจอจริงค่อยอ่านการ์ดก่อน PATCH แล้วเก็บช่องที่บอทเขียนไว้
+// ---- เว็บเติมยศ FROST SMP: ที่นี่แค่รับสลิปเข้าคิว / บอท Frost ตรวจสลิปกับ EasySlip (key อยู่ที่บอทที่เดียว) + กันสลิปซ้ำกับสมุดของดิส + ให้ยศผ่าน RCON ----
+// shortcut: ราคาซ้ำกับ config.js ของบอท ถ้าเปลี่ยนราคาต้องแก้ 2 ที่ (บอทเช็กยอดซ้ำอีกรอบตอนให้ยศ ราคาไม่ตรง = ปฏิเสธ)
+export const FROST_RANKS = { smpplus: { label: "SMP+", price: 67 }, cute: { label: "CUTE♥", price: 75 }, frost: { label: "FROST", price: 115 } };
+const FROST_IGN = /^(?=.{3,16}$).?[A-Za-z0-9_]+$/; // เหมือน IGN_RE ของบอท (Bedrock = . นำหน้า)
+export const frostIgn = (s) => { let n = String(s ?? "").trim().replace(/\s+/g, "_"); if (n.startsWith(".")) n = n.slice(0, 16); return FROST_IGN.test(n) ? n : null; };
+async function frostSlip(request, env, allow) {
+  const user = await sessionUser(request, env);
+  if (!user) return json({ error: "ล็อกอินด้วย Discord ก่อนนะ", login: true }, 401, allow);
+  if (Number(request.headers.get("Content-Length") ?? 0) > 3 * 1024 * 1024) return json({ error: "รูปใหญ่เกินไป" }, 413, allow);
+  const form = await request.formData().catch(() => null);
+  const rank = String(form?.get("rank") ?? ""), r = FROST_RANKS[rank], ign = frostIgn(form?.get("ign")), image = form?.get("image");
+  if (!r) return json({ error: "เลือกยศก่อนนะ" }, 400, allow);
+  if (!ign) return json({ error: "ชื่อในเกมไม่ถูกต้อง (อังกฤษ ตัวเลข _ ยาว 3-16 ตัว มือถือ/Bedrock ใส่ . นำหน้า เช่น .Steve)" }, 400, allow);
+  if (!(image instanceof File) || !/^image\/(jpeg|png|webp)$/.test(image.type) || image.size > 2 * 1024 * 1024) return json({ error: "แนบรูปสลิป (JPG/PNG) ไม่เกิน 2MB" }, 400, allow);
+  // กันยิงรัว / เปลืองโควต้า EasySlip: ส่งได้ 8 ครั้งต่อชั่วโมงต่อคน (นับทั้งผ่านและไม่ผ่าน)
+  const since = Date.now() - 3600e3;
+  const { n } = await env.DB.prepare("SELECT COUNT(*) AS n FROM frost_orders WHERE user_id = ? AND at > ?").bind(user.id, since).first();
+  if (n >= 8) return json({ error: "ส่งสลิปบ่อยเกินไป รอสักครู่ หรือติดต่อทีมงานในดิส" }, 429, allow);
+  const bytes = new Uint8Array(await image.arrayBuffer());
+  let bin = ""; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  const out = await env.DB.prepare(`INSERT INTO frost_orders (rank, ign, user_id, user_name, at, status, slip, slip_mime) VALUES (?, ?, ?, ?, ?, 'pending', ?, ?)`)
+    .bind(rank, ign, user.id, user.name, Date.now(), btoa(bin), image.type).run();
+  return json({ ok: true, id: out.meta.last_row_id }, 200, allow);
+}
+async function frostMy(request, env, allow) {
+  const user = await sessionUser(request, env);
+  if (!user) return json({ error: "ล็อกอินด้วย Discord ก่อนนะ", login: true }, 401, allow);
+  const { results } = await env.DB.prepare("SELECT id, rank, ign, amount, status, reason, granted_as, at FROM frost_orders WHERE user_id = ? ORDER BY id DESC LIMIT 10").bind(user.id).all();
+  return json({ orders: results }, 200, allow);
+}
+// บอท Frost ใช้: รหัสลับเดียวกันใน .env ของบอท (FROST_WEB_SECRET) และ secret ของ worker (FROST_BOT_SECRET)
+const frostBot = (request, env) => { const t = bearer(request); return !!env.FROST_BOT_SECRET && t.length === env.FROST_BOT_SECRET.length && timingSafeEq(t, env.FROST_BOT_SECRET); };
+function timingSafeEq(a, b) { let x = 0; for (let i = 0; i < a.length; i++) x |= a.charCodeAt(i) ^ b.charCodeAt(i); return x === 0; }
+async function frostQueue(request, env) {
+  const { results } = await env.DB.prepare("SELECT id, trans_ref, rank, ign, user_id, user_name, amount, sender, at, slip, slip_mime FROM frost_orders WHERE status = 'pending' ORDER BY id LIMIT 10").all();
+  return json({ orders: results, prices: Object.fromEntries(Object.entries(FROST_RANKS).map(([k, r]) => [k, r.price])) }, 200, "*");
+}
+async function frostDone(request, env) {
+  const b = await request.json().catch(() => null);
+  if (!Number.isInteger(b?.id) || !["granted", "queued", "rejected"].includes(b?.status)) return json({ error: "bad" }, 400, "*");
+  // trans_ref ไม่ใส่ UNIQUE ทับซ้ำ: บอทกันซ้ำด้วยสมุดของมันแล้ว (สลิปซ้ำ = rejected ไม่มี transRef)
+  await env.DB.prepare("UPDATE frost_orders SET status = ?, reason = ?, granted_as = ?, trans_ref = ?, amount = ?, sender = ?, slip = NULL WHERE id = ? AND status = 'pending'")
+    .bind(b.status, String(b.reason ?? "").slice(0, 300), b.grantedAs ? String(b.grantedAs).slice(0, 32) : null,
+      b.status === "rejected" || !b.transRef ? null : String(b.transRef).slice(0, 64), Number(b.amount) || null, String(b.sender ?? "").slice(0, 100), b.id).run();
+  return json({ ok: true }, 200, "*");
+}
 const KENTO_EDITED = "แก้ไขโดยผู้สมัคร"; // ท้ายการ์ด = ป้าย ✏️ แก้แล้ว ในหลังบ้าน
 async function kentoEdit(env, bot, user, f, mine, allow) {
   const row = await env.DB.prepare("SELECT channel_id, msg_id FROM kento_apply WHERE user_id = ?").bind(user.id).first();
@@ -869,6 +918,15 @@ export default {
         return json({ log: results }, 200, allow);
       }
 
+      if (request.method === "GET" && pathname === "/frost/my") return await frostMy(request, env, allow);
+      if (request.method === "POST" && pathname === "/frost/slip") {
+        if (!ORIGINS.has(origin)) return json({ error: "origin" }, 403, allow);
+        return await frostSlip(request, env, allow);
+      }
+      if (pathname === "/frost/queue" || pathname === "/frost/done") {
+        if (!frostBot(request, env)) return json({ error: "unauthorized" }, 401, "*");
+        return request.method === "POST" ? await frostDone(request, env) : await frostQueue(request, env);
+      }
       if (request.method === "GET" && pathname === "/kento/slots") {
         if (!ORIGINS.has(origin)) return json({ error: "origin" }, 403, allow);
         if (!env.KENTO_BOT_TOKEN) return json({ error: "ยังไม่พร้อม" }, 503, allow);
