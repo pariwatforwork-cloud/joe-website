@@ -966,3 +966,19 @@ footer { min-height:0; padding:56px 16px 28px; border-top:1px solid var(--line);
 .gui .gallery figure { content-visibility:auto; contain-intrinsic-size:auto 280px; } /* แฟนอาร์ตหลายร้อยรูปในหลังบ้าน: วาดเฉพาะที่อยู่ในจอ */
 .latest-title::before, .sp-title::before { content:none; }
 .bit { width:5px; height:5px; border:0; border-radius:50%; box-shadow:0 0 8px 2px #ff6a1f99; } /* เศษบล็อก -> ประกายไฟกลม ๆ เรืองแสง */
+
+/* ติ๊กถูก (ช่องที่แอดมินยืนยัน): ตราหยักสีฟ้าแบบเรียบ แทนติ๊กพิกเซล / ป้ายร้านใช้ติ๊กขาวในวงกลมแทนตัว ✔ */
+span.verified, .verify-btn::before { background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><defs><linearGradient id='g' x2='0' y2='1'><stop offset='0' stop-color='%236cc6ff'/><stop offset='1' stop-color='%231d7fe2'/></linearGradient></defs><path fill='url(%23g)' d='M12.00 0.30L12.60 0.53L13.14 1.12L13.61 1.87L14.02 2.50L14.46 2.82L15.00 2.77L15.68 2.42L16.45 2.01L17.22 1.76L17.85 1.87L18.26 2.36L18.43 3.15L18.46 4.03L18.50 4.78L18.72 5.28L19.22 5.50L19.97 5.54L20.85 5.57L21.64 5.74L22.13 6.15L22.24 6.78L21.99 7.55L21.58 8.32L21.23 9.00L21.18 9.54L21.50 9.98L22.13 10.39L22.88 10.86L23.47 11.40L23.70 12.00L23.47 12.60L22.88 13.14L22.13 13.61L21.50 14.02L21.18 14.46L21.23 15.00L21.58 15.68L21.99 16.45L22.24 17.22L22.13 17.85L21.64 18.26L20.85 18.43L19.97 18.46L19.22 18.50L18.72 18.72L18.50 19.22L18.46 19.97L18.43 20.85L18.26 21.64L17.85 22.13L17.22 22.24L16.45 21.99L15.68 21.58L15.00 21.23L14.46 21.18L14.02 21.50L13.61 22.13L13.14 22.88L12.60 23.47L12.00 23.70L11.40 23.47L10.86 22.88L10.39 22.13L9.98 21.50L9.54 21.18L9.00 21.23L8.32 21.58L7.55 21.99L6.78 22.24L6.15 22.13L5.74 21.64L5.57 20.85L5.54 19.97L5.50 19.22L5.28 18.72L4.78 18.50L4.03 18.46L3.15 18.43L2.36 18.26L1.87 17.85L1.76 17.22L2.01 16.45L2.42 15.68L2.77 15.00L2.82 14.46L2.50 14.02L1.87 13.61L1.12 13.14L0.53 12.60L0.30 12.00L0.53 11.40L1.12 10.86L1.87 10.39L2.50 9.98L2.82 9.54L2.77 9.00L2.42 8.32L2.01 7.55L1.76 6.78L1.87 6.15L2.36 5.74L3.15 5.57L4.03 5.54L4.78 5.50L5.28 5.28L5.50 4.78L5.54 4.03L5.57 3.15L5.74 2.36L6.15 1.87L6.78 1.76L7.55 2.01L8.32 2.42L9.00 2.77L9.54 2.82L9.98 2.50L10.39 1.87L10.86 1.12L11.40 0.53Z'/><path d='M7.6 12.4l3 3 5.9-6.3' fill='none' stroke='%23fff' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/></svg>") center/100% no-repeat; image-rendering:auto; }
+span.verified { width:1em; height:1em; filter:drop-shadow(0 1px 3px #0009); }
+.verify-btn[aria-pressed="true"] { background:#1d7fe2; border-color:#6cc6ff66; }
+.partner, .verified-badge { display:inline-flex; align-items:center; gap:5px; padding:3px 10px 3px 4px; }
+.partner { background:linear-gradient(180deg, #3aa0ff, #1d6fe0); }
+.verified-badge { background:linear-gradient(180deg, #45c25a, #23913a); }
+.partner::before, .verified-badge::before { content:""; width:15px; height:15px; border-radius:50%; flex:none;
+  background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.2 8.3l2.4 2.4 5-5.2' fill='none' stroke='%231d6fe0' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% no-repeat; }
+.verified-badge::before { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.2 8.3l2.4 2.4 5-5.2' fill='none' stroke='%2323913a' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+/* ปุ่มลิงก์ในการ์ดร้าน: มีโลโก้เว็บปลายทางนำหน้า */
+.shop-links .mc { display:inline-flex; align-items:center; justify-content:center; gap:7px; }
+.shop-links .ico { width:18px; height:18px; flex:none; filter:drop-shadow(0 1px 2px #0006); }
+.links .ico { border-radius:6px; }
+.welcome h1.pick-title { color:#fff; letter-spacing:0; text-shadow:0 0 26px #ff5a1f66, 0 2px 0 #0008; } /* เลิกเงาหินซ้อน 3 ชั้นแบบเดิม */

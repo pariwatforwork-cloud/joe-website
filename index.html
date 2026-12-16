@@ -24,7 +24,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <!-- Kanit ตัวเดียวทั้งเว็บ (ไทย + อังกฤษ) -->
 <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261216b">
+<link rel="stylesheet" href="style.css?v=20261216d">
 <link rel="preload" as="image" href="logo.webp" fetchpriority="high">
 <script src="data.js?v=20261206b"></script>
 <script src="site.js?v=20261206j"></script>
@@ -350,7 +350,7 @@
     return box;
   };
 
-  // โลโก้พิกเซลของลิงก์ (icons/*.svg) ดูจากชื่อเว็บในลิงก์ ไม่รู้จัก = รูปโซ่
+  // โลโก้ของลิงก์ (icons/*.svg) ดูจากชื่อเว็บในลิงก์ ไม่รู้จัก = รูปโซ่
   const LINK_SITES = [[/(^|\.)(youtube\.com|youtu\.be)$/, "youtube", "YouTube"], [/(^|\.)tiktok\.com$/, "tiktok", "TikTok"],
     [/(^|\.)(discord\.gg|discord\.com)$/, "discord", "Discord"], [/(^|\.)(x\.com|twitter\.com)$/, "x", "X"],
     [/(^|\.)(facebook\.com|fb\.com|fb\.me)$/, "facebook", "Facebook"], [/(^|\.)instagram\.com$/, "instagram", "Instagram"]];
@@ -955,15 +955,17 @@
         el("h2", {}, s.name),
         // ป้ายยืนยัน (เขียว) + Partner (ฟ้า) ขนาดเท่ากัน
         s.verified || s.partner ? el("div", { className: "shop-badges" },
-          s.verified ? el("span", { className: "verified-badge", title: "แอดมินยืนยันแล้ว", textContent: "✔ ยืนยันแล้ว" }) : "",
-          s.partner ? el("span", { className: "partner", title: "พาร์ทเนอร์ของ Phuakphi (แอดมินยืนยัน)", textContent: "✔ Partner" }) : "") : "",
+          s.verified ? el("span", { className: "verified-badge", title: "แอดมินยืนยันแล้ว", textContent: "ยืนยันแล้ว" }) : "",
+          s.partner ? el("span", { className: "partner", title: "พาร์ทเนอร์ของ Phuakphi (แอดมินยืนยัน)", textContent: "Partner" }) : "") : "",
         s.owner?.name ? el("div", { className: "shop-owner" },
           /^https:\/\/cdn\.discordapp\.com\//.test(s.owner.avatar ?? "") ? el("img", { src: s.owner.avatar, alt: "", loading: "lazy" }) : "",
           el("span", { textContent: "โพสโดย " }), el("b", { textContent: s.owner.name })) : "",
         catsOf(s).length ? el("div", { className: "shop-tags" }, ...catsOf(s).map(k => el("span", { textContent: catMap(s)[k] }))) : "",
         ...shopDesc(s.desc ?? ""),
         el("div", { className: "shop-links" }, ...(Array.isArray(s.links) ? s.links : []).filter(l => /^https:\/\//i.test(l?.url ?? ""))
-          .map(l => el("a", { className: "mc green", href: l.url, target: "_blank", rel: "noopener nofollow", textContent: l.label || (s.kind === "project" ? "เปิดดู" : "ไปที่ร้าน") }))));
+          .map(l => { const ic = linkSite(l.url).icon; // ลิงก์เว็บที่รู้จัก (Discord / TikTok / ...) มีโลโก้นำหน้า
+            return el("a", { className: "mc green", href: l.url, target: "_blank", rel: "noopener nofollow" },
+              ...(ic !== "link" ? [el("img", { className: "ico", src: "icons/" + ic + ".svg", alt: "" })] : []), l.label || (s.kind === "project" ? "เปิดดู" : "ไปที่ร้าน")); })));
       $("shop-list").replaceChildren(...shops.map(s => { const c = shopCard(s); c.dataset.id = s.id; c.dataset.cats = catsOf(s).join(" "); return c; }));
       $("project-list").replaceChildren(...projects.map(s => { const c = shopCard(s); c.dataset.id = s.id; c.dataset.cats = catsOf(s).join(" "); return c; }));
       shopPager.show(1); projectPager.show(1);
