@@ -784,8 +784,8 @@ nav > a, .btn, .links a, .mc, .catalog summary {
 nav > a:hover, .btn:hover, .links a:hover, .mc:hover, .catalog summary:hover {
   background:var(--ash-3); border-color:var(--line-2); box-shadow:0 8px 22px #ff5a1f22; transform:translateY(-1px);
 }
-nav > a:active, .btn:active, .links a:active, .mc:active, .pick a:active span { transform:translateY(1px) scale(.98); box-shadow:none !important; }
-.btn, .mc.green, .pick span, .play, .catalog[open] summary {
+nav > a:active, .btn:active, .links a:active, .mc:active, .pick a:active span:not(.verified) { transform:translateY(1px) scale(.98); box-shadow:none !important; }
+.btn, .mc.green, .pick span:not(.verified), .play, .catalog[open] summary {
   background:var(--fire); color:#fff; border-color:#ffb34766; box-shadow:0 8px 24px #ff5a1f40;
 }
 .btn:hover, .mc.green:hover { background:linear-gradient(135deg, #ea4a1f, #ffa13a); box-shadow:0 10px 30px #ff5a1f66; }
@@ -814,7 +814,7 @@ nav > a:active, .btn:active, .links a:active, .mc:active, .pick a:active span { 
 .pick a:hover { transform:translateY(-6px); border-color:var(--line-2); box-shadow:var(--shadow), 0 0 0 1px #ff8a3d33, 0 18px 40px #ff5a1f22; }
 .pick strong { text-shadow:none; font-weight:700; }
 .pick small { color:var(--muted); }
-.pick span { border-radius:999px; border:0; padding:8px 22px; font-weight:600; }
+.pick span:not(.verified) { border-radius:999px; border:0; padding:8px 22px; font-weight:600; }
 .head img, .pick img { border-radius:50%; border:2px solid var(--line-2); box-shadow:0 0 0 5px #ff6a1f1f, 0 10px 26px #000a; background:var(--ash-2); }
 .is-live .avatar img { border-color:#ff2d2d; box-shadow:0 0 0 5px #ff2d2d55, 0 0 26px 6px #ff2d2d66; }
 .live-badge { border:0; border-radius:999px; background:#e0201d; }
@@ -965,3 +965,4 @@ footer { min-height:0; padding:56px 16px 28px; border-top:1px solid var(--line);
 @media (max-width:600px) { .channel { padding:22px 14px 16px; border-radius:18px; } body::before { opacity:.4; } }
 .gui .gallery figure { content-visibility:auto; contain-intrinsic-size:auto 280px; } /* แฟนอาร์ตหลายร้อยรูปในหลังบ้าน: วาดเฉพาะที่อยู่ในจอ */
 .latest-title::before, .sp-title::before { content:none; }
+.bit { width:5px; height:5px; border:0; border-radius:50%; box-shadow:0 0 8px 2px #ff6a1f99; } /* เศษบล็อก -> ประกายไฟกลม ๆ เรืองแสง */
