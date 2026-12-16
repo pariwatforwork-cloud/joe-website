@@ -769,54 +769,204 @@ async function kentoAdmin(request, env, allow) {
   return json({ apps: kentoAdminList(results, cards), slots: slotCache.data }, 200, allow);
 }
 
-// แก้ใบที่ยังรอตรวจ: เขียนทับการ์ดเดิมในห้องใบสมัคร (ปุ่มเดิมยังอยู่) + ข้อมูลใน D1
-// shortcut: ถ้าทีมงานกด 📞 ในวินาทีเดียวกับที่ผู้สมัครกดบันทึก ช่อง 📞 บนการ์ดอาจถูกทับ ถ้าเจอจริงค่อยอ่านการ์ดก่อน PATCH แล้วเก็บช่องที่บอทเขียนไว้
-// ---- เว็บเติมยศ FROST SMP: ที่นี่แค่รับสลิปเข้าคิว / บอท Frost ตรวจสลิปกับ EasySlip (key อยู่ที่บอทที่เดียว) + กันสลิปซ้ำกับสมุดของดิส + ให้ยศผ่าน RCON ----
-// shortcut: ราคาซ้ำกับ config.js ของบอท ถ้าเปลี่ยนราคาต้องแก้ 2 ที่ (บอทเช็กยอดซ้ำอีกรอบตอนให้ยศ ราคาไม่ตรง = ปฏิเสธ)
-export const FROST_RANKS = { smpplus: { label: "SMP+", price: 67 }, cute: { label: "CUTE♥", price: 75 }, frost: { label: "FROST", price: 115 } };
+// ---- ร้านเว็บ FROST SMP (frost.phuakphi.site): ที่นี่เก็บสินค้า/ออเดอร์ + รับสลิปเข้าคิว
+// บอท Frost ดึงคิวไปตรวจสลิปกับ EasySlip (key อยู่ที่บอทที่เดียว) + กันสลิปซ้ำกับสมุดของดิส + ส่งของผ่าน RCON ตามคำสั่งของสินค้า
+// หลังบ้าน = ทีมงานในดิสหลักของบอท (บอทส่งรายชื่อมาที่ /frost/staff ทุก 5 นาที) หรือแอดมินเว็บ (ADMIN_IDS)
 const FROST_IGN = /^(?=.{3,16}$).?[A-Za-z0-9_]+$/; // เหมือน IGN_RE ของบอท (Bedrock = . นำหน้า)
 export const frostIgn = (s) => { let n = String(s ?? "").trim().replace(/\s+/g, "_"); if (n.startsWith(".")) n = n.slice(0, 16); return FROST_IGN.test(n) ? n : null; };
+export const FROST_CATS = ["rank", "key", "item", "other"];
+const FROST_COLORS = ["ice", "pink", "gold", "green", "purple", "red"];
+const PUBLIC_COLS = "id, cat, name, price, tag, perks, color, (image IS NOT NULL) AS has_image, sort, hidden, updated_at";
+
+// QR พร้อมเพย์ (EMVCo) ตามราคา — เบอร์อยู่ใน secret PROMPTPAY_ID ไม่อยู่ในโค้ดเว็บ (ตรรกะเดียวกับ lib/promptpay.js ของบอท)
+const tlv = (id, v) => id + String(v.length).padStart(2, "0") + v;
+export function promptpayPayload(promptpayId, amount) {
+  let id = String(promptpayId).replace(/\D/g, "");
+  if (id.length === 11 && id.startsWith("66")) id = "0" + id.slice(2);
+  const account = id.length === 10 ? tlv("01", ("0066" + id.slice(1)).padStart(13, "0")) : id.length === 13 ? tlv("02", id) : id.length === 15 ? tlv("03", id) : null;
+  if (!account) return null;
+  const body = tlv("00", "01") + tlv("01", "12") + tlv("29", tlv("00", "A000000677010111") + account) + tlv("58", "TH") + tlv("53", "764") + tlv("54", Number(amount).toFixed(2)) + "6304";
+  let crc = 0xffff;
+  for (let i = 0; i < body.length; i++) { crc ^= body.charCodeAt(i) << 8; for (let j = 0; j < 8; j++) crc = crc & 0x8000 ? ((crc << 1) ^ 0x1021) & 0xffff : (crc << 1) & 0xffff; }
+  return body + crc.toString(16).toUpperCase().padStart(4, "0");
+}
+const b64 = (bytes) => { let s = ""; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s); };
+
+// ข้อมูลสินค้าจากหลังบ้าน -> { p } หรือ { error } (คำสั่งในเกม: บรรทัดละคำสั่ง ต้องมี {ign} อย่างน้อย 1 บรรทัด)
+export function frostProductCheck(b) {
+  const p = {
+    id: String(b?.id ?? "").trim().toLowerCase(), cat: String(b?.cat ?? ""), name: String(b?.name ?? "").trim(), price: Number(b?.price),
+    tag: String(b?.tag ?? "").trim(), perks: String(b?.perks ?? "").replace(/\r/g, "").trim(), color: String(b?.color ?? "ice"),
+    commands: String(b?.commands ?? "").replace(/\r/g, "").split("\n").map((l) => l.trim().replace(/^\//, "")).filter(Boolean).join("\n"),
+    sort: Math.trunc(Number(b?.sort) || 0), hidden: b?.hidden ? 1 : 0,
+  };
+  if (!/^[a-z0-9-]{2,32}$/.test(p.id)) return { error: "รหัสสินค้าใช้ a-z 0-9 - ยาว 2-32 ตัว" };
+  if (!FROST_CATS.includes(p.cat)) return { error: "เลือกหมวดสินค้า" };
+  if (!p.name || p.name.length > 40) return { error: "ชื่อสินค้ายาว 1-40 ตัว" };
+  if (!(p.price >= 1 && p.price <= 100000) || Math.round(p.price * 100) !== p.price * 100) return { error: "ราคา 1-100,000 บาท (ทศนิยมไม่เกิน 2 ตำแหน่ง)" };
+  if (p.tag.length > 60 || p.perks.length > 1500) return { error: "คำอธิบายยาวเกินไป" };
+  if (!FROST_COLORS.includes(p.color)) p.color = "ice";
+  const cmds = p.commands.split("\n").filter(Boolean);
+  if (!cmds.length || cmds.length > 10 || cmds.some((c) => c.length > 200)) return { error: "คำสั่งในเกม 1-10 บรรทัด บรรทัดละไม่เกิน 200 ตัว" };
+  if (!cmds.some((c) => c.includes("{ign}"))) return { error: "คำสั่งในเกมต้องมี {ign} (ชื่อผู้ซื้อ) อย่างน้อย 1 บรรทัด" };
+  return { p };
+}
+
+async function frostIsStaff(request, env) {
+  const user = await sessionUser(request, env);
+  if (!user) return { user: null };
+  if (user.admin) return { user, staff: true };
+  return { user, staff: !!(await env.DB.prepare("SELECT 1 FROM frost_staff WHERE user_id = ? AND at > ?").bind(user.id, Date.now() - 3600e3).first()) };
+}
+
 async function frostSlip(request, env, allow) {
   const user = await sessionUser(request, env);
   if (!user) return json({ error: "ล็อกอินด้วย Discord ก่อนนะ", login: true }, 401, allow);
   if (Number(request.headers.get("Content-Length") ?? 0) > 3 * 1024 * 1024) return json({ error: "รูปใหญ่เกินไป" }, 413, allow);
   const form = await request.formData().catch(() => null);
-  const rank = String(form?.get("rank") ?? ""), r = FROST_RANKS[rank], ign = frostIgn(form?.get("ign")), image = form?.get("image");
-  if (!r) return json({ error: "เลือกยศก่อนนะ" }, 400, allow);
+  const ign = frostIgn(form?.get("ign")), image = form?.get("image");
+  const p = await env.DB.prepare("SELECT id, name, price, commands FROM frost_products WHERE id = ? AND hidden = 0").bind(String(form?.get("rank") ?? "")).first();
+  if (!p) return json({ error: "ไม่พบสินค้านี้ (อาจถูกปิดขายแล้ว) รีเฟรชหน้าแล้วเลือกใหม่นะ" }, 400, allow);
   if (!ign) return json({ error: "ชื่อในเกมไม่ถูกต้อง (อังกฤษ ตัวเลข _ ยาว 3-16 ตัว มือถือ/Bedrock ใส่ . นำหน้า เช่น .Steve)" }, 400, allow);
   if (!(image instanceof File) || !/^image\/(jpeg|png|webp)$/.test(image.type) || image.size > 2 * 1024 * 1024) return json({ error: "แนบรูปสลิป (JPG/PNG) ไม่เกิน 2MB" }, 400, allow);
-  // กันยิงรัว / เปลืองโควต้า EasySlip: ส่งได้ 8 ครั้งต่อชั่วโมงต่อคน (นับทั้งผ่านและไม่ผ่าน)
-  const since = Date.now() - 3600e3;
-  const { n } = await env.DB.prepare("SELECT COUNT(*) AS n FROM frost_orders WHERE user_id = ? AND at > ?").bind(user.id, since).first();
+  // กันยิงรัว / เปลืองโควต้า EasySlip: ส่งได้ 8 ครั้งต่อชั่วโมงต่อคน
+  const { n } = await env.DB.prepare("SELECT COUNT(*) AS n FROM frost_orders WHERE user_id = ? AND at > ? AND mode = 'slip'").bind(user.id, Date.now() - 3600e3).first();
   if (n >= 8) return json({ error: "ส่งสลิปบ่อยเกินไป รอสักครู่ หรือติดต่อทีมงานในดิส" }, 429, allow);
-  const bytes = new Uint8Array(await image.arrayBuffer());
-  let bin = ""; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  const out = await env.DB.prepare(`INSERT INTO frost_orders (rank, ign, user_id, user_name, at, status, slip, slip_mime) VALUES (?, ?, ?, ?, ?, 'pending', ?, ?)`)
-    .bind(rank, ign, user.id, user.name, Date.now(), btoa(bin), image.type).run();
+  const out = await env.DB.prepare(`INSERT INTO frost_orders (rank, ign, user_id, user_name, at, status, slip, slip_mime, product_name, price, commands, mode)
+    VALUES (?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, 'slip')`)
+    .bind(p.id, ign, user.id, user.name, Date.now(), b64(new Uint8Array(await image.arrayBuffer())), image.type, p.name, p.price, p.commands).run();
   return json({ ok: true, id: out.meta.last_row_id }, 200, allow);
 }
 async function frostMy(request, env, allow) {
   const user = await sessionUser(request, env);
   if (!user) return json({ error: "ล็อกอินด้วย Discord ก่อนนะ", login: true }, 401, allow);
-  const { results } = await env.DB.prepare("SELECT id, rank, ign, amount, status, reason, granted_as, at FROM frost_orders WHERE user_id = ? ORDER BY id DESC LIMIT 10").bind(user.id).all();
+  const { results } = await env.DB.prepare("SELECT id, rank, product_name, ign, amount, price, status, reason, granted_as, at FROM frost_orders WHERE user_id = ? AND mode = 'slip' ORDER BY id DESC LIMIT 10").bind(user.id).all();
   return json({ orders: results }, 200, allow);
 }
+
 // บอท Frost ใช้: รหัสลับเดียวกันใน .env ของบอท (FROST_WEB_SECRET) และ secret ของ worker (FROST_BOT_SECRET)
 const frostBot = (request, env) => { const t = bearer(request); return !!env.FROST_BOT_SECRET && t.length === env.FROST_BOT_SECRET.length && timingSafeEq(t, env.FROST_BOT_SECRET); };
 function timingSafeEq(a, b) { let x = 0; for (let i = 0; i < a.length; i++) x |= a.charCodeAt(i) ^ b.charCodeAt(i); return x === 0; }
 async function frostQueue(request, env) {
-  const { results } = await env.DB.prepare("SELECT id, trans_ref, rank, ign, user_id, user_name, amount, sender, at, slip, slip_mime FROM frost_orders WHERE status = 'pending' ORDER BY id LIMIT 10").all();
-  return json({ orders: results, prices: Object.fromEntries(Object.entries(FROST_RANKS).map(([k, r]) => [k, r.price])) }, 200, "*");
+  const { results } = await env.DB.prepare(`SELECT id, rank, product_name, price, commands, mode, note, by_name, ign, user_id, user_name, at, slip, slip_mime
+    FROM frost_orders WHERE status = 'pending' ORDER BY id LIMIT 10`).all();
+  return json({ orders: results }, 200, "*");
 }
 async function frostDone(request, env) {
   const b = await request.json().catch(() => null);
   if (!Number.isInteger(b?.id) || !["granted", "queued", "rejected"].includes(b?.status)) return json({ error: "bad" }, 400, "*");
-  // trans_ref ไม่ใส่ UNIQUE ทับซ้ำ: บอทกันซ้ำด้วยสมุดของมันแล้ว (สลิปซ้ำ = rejected ไม่มี transRef)
+  // trans_ref: บอทกันซ้ำด้วยสมุดของมันแล้ว (สลิปซ้ำ = rejected ไม่มี transRef = ไม่ชน UNIQUE)
   await env.DB.prepare("UPDATE frost_orders SET status = ?, reason = ?, granted_as = ?, trans_ref = ?, amount = ?, sender = ?, slip = NULL WHERE id = ? AND status = 'pending'")
     .bind(b.status, String(b.reason ?? "").slice(0, 300), b.grantedAs ? String(b.grantedAs).slice(0, 32) : null,
       b.status === "rejected" || !b.transRef ? null : String(b.transRef).slice(0, 64), Number(b.amount) || null, String(b.sender ?? "").slice(0, 100), b.id).run();
   return json({ ok: true }, 200, "*");
 }
+async function frostStaffSync(request, env) {
+  const ids = (await request.json().catch(() => null))?.ids;
+  if (!Array.isArray(ids) || ids.length > 500 || !ids.every((x) => /^\d{17,20}$/.test(x))) return json({ error: "bad" }, 400, "*");
+  const now = Date.now();
+  await env.DB.batch([env.DB.prepare("DELETE FROM frost_staff"), ...ids.map((id) => env.DB.prepare("INSERT INTO frost_staff (user_id, at) VALUES (?, ?)").bind(id, now))]);
+  return json({ ok: true, n: ids.length }, 200, "*");
+}
+
+async function frostAdmin(request, env, allow, sub, url) {
+  const { user, staff } = await frostIsStaff(request, env);
+  if (!user) return json({ error: "ล็อกอินด้วย Discord ก่อนนะ", login: true }, 401, allow);
+  if (!staff) return json({ error: "หน้านี้สำหรับทีมงานเท่านั้น", staff: false }, 403, allow);
+  const M = request.method;
+  if (M === "GET" && sub === "me") return json({ ok: true, name: user.name }, 200, allow);
+  if (M === "GET" && sub === "products") {
+    const { results } = await env.DB.prepare(`SELECT ${PUBLIC_COLS}, commands FROM frost_products ORDER BY hidden, sort, price DESC`).all();
+    return json({ products: results }, 200, allow);
+  }
+  if (M === "POST" && sub === "products") {
+    const b = await request.json().catch(() => null);
+    const { p, error } = frostProductCheck(b);
+    if (error) return json({ error }, 400, allow);
+    let image; // undefined = ไม่เปลี่ยนรูป / null = ลบรูป / data URL = รูปใหม่ (หน้าเว็บย่อให้แล้ว)
+    if (b.image === null) image = null;
+    else if (typeof b.image === "string") {
+      const m = b.image.match(/^data:(image\/(?:webp|png|jpeg));base64,([A-Za-z0-9+/=]+)$/);
+      if (!m || m[2].length > 600_000) return json({ error: "รูปสินค้าต้องเป็น PNG/JPG/WEBP ไม่เกิน ~400KB" }, 400, allow);
+      image = { mime: m[1], data: m[2] };
+    }
+    const now = Date.now();
+    await env.DB.prepare(`INSERT INTO frost_products (id, cat, name, price, tag, perks, color, commands, sort, hidden, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET cat = excluded.cat, name = excluded.name, price = excluded.price, tag = excluded.tag, perks = excluded.perks, color = excluded.color,
+        commands = excluded.commands, sort = excluded.sort, hidden = excluded.hidden, updated_at = excluded.updated_at`)
+      .bind(p.id, p.cat, p.name, p.price, p.tag, p.perks, p.color, p.commands, p.sort, p.hidden, now).run();
+    if (image !== undefined) await env.DB.prepare("UPDATE frost_products SET image = ?, image_mime = ? WHERE id = ?").bind(image?.data ?? null, image?.mime ?? null, p.id).run();
+    await logEvent(env, user.name, "frost", `ร้าน Frost: บันทึกสินค้า ${p.name} (${p.price} บาท)${p.hidden ? " [ซ่อน]" : ""}`);
+    return json({ ok: true, id: p.id }, 200, allow);
+  }
+  if (M === "GET" && sub === "orders") {
+    const before = Number(url.searchParams.get("before")) || 2 ** 53, status = url.searchParams.get("status") ?? "";
+    const { results } = await env.DB.prepare(`SELECT id, rank, product_name, ign, user_id, user_name, amount, price, status, reason, granted_as, trans_ref, at, mode, note, by_name
+      FROM frost_orders WHERE id < ? AND (? = '' OR status = ?) ORDER BY id DESC LIMIT 100`).bind(before, status, status).all();
+    // ยอดขาย = สลิปที่ผ่านแล้ว (ได้ของ / รอเข้าเกม) เวลาไทย
+    const day = new Date(Date.now() + 7 * 3600e3); day.setUTCHours(0, 0, 0, 0);
+    const today = day.getTime() - 7 * 3600e3, month = Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), 1) - 7 * 3600e3;
+    const sum = (since) => env.DB.prepare("SELECT COALESCE(SUM(amount), 0) AS baht, COUNT(*) AS n FROM frost_orders WHERE mode = 'slip' AND status IN ('granted', 'queued') AND at >= ?").bind(since).first();
+    const [d, mo, all] = await Promise.all([sum(today), sum(month), sum(0)]);
+    return json({ orders: results, totals: { today: d, month: mo, all } }, 200, allow);
+  }
+  if (M === "POST" && (sub === "give" || sub === "resend")) {
+    const b = await request.json().catch(() => null);
+    let product, ign, note = String(b?.note ?? "").trim().slice(0, 200), userId = user.id, userName = user.name;
+    if (sub === "resend") {
+      const o = await env.DB.prepare("SELECT * FROM frost_orders WHERE id = ?").bind(Number(b?.id) || 0).first();
+      if (!o || !o.commands) return json({ error: "ไม่พบออเดอร์นี้" }, 404, allow);
+      if (o.status === "pending") return json({ error: "ออเดอร์นี้ยังรอบอทอยู่" }, 409, allow);
+      if (o.status === "rejected" && o.mode === "slip") return json({ error: "สลิปไม่ผ่าน ส่งของซ้ำไม่ได้ (ใช้ ให้ของ แทนถ้าจะให้จริง)" }, 409, allow);
+      product = { id: o.rank, name: o.product_name, commands: o.commands, price: o.price }; ign = o.ign; userId = o.user_id; userName = o.user_name;
+      note = `ส่งซ้ำจาก #${o.id}` + (note ? " · " + note : "");
+    } else {
+      product = await env.DB.prepare("SELECT id, name, price, commands FROM frost_products WHERE id = ?").bind(String(b?.product ?? "")).first();
+      ign = frostIgn(b?.ign);
+      if (!product) return json({ error: "เลือกสินค้า" }, 400, allow);
+      if (!ign) return json({ error: "ชื่อในเกมไม่ถูกต้อง" }, 400, allow);
+    }
+    const out = await env.DB.prepare(`INSERT INTO frost_orders (rank, ign, user_id, user_name, at, status, product_name, price, commands, mode, note, by_name)
+      VALUES (?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?)`).bind(product.id, ign, userId, userName, Date.now(), product.name, product.price, product.commands, sub === "give" ? "manual" : "resend", note, user.name).run();
+    await logEvent(env, user.name, "frost", `ร้าน Frost: ${sub === "give" ? "ให้ของ" : "ส่งของซ้ำ"} ${product.name} -> ${ign}${note ? " (" + note + ")" : ""}`);
+    return json({ ok: true, id: out.meta.last_row_id }, 200, allow);
+  }
+  return json({ error: "not found" }, 404, allow);
+}
+
+async function frostRoutes(request, env, allow, origin, url) {
+  const { pathname } = url, M = request.method;
+  if (M === "GET" && pathname === "/frost/products") {
+    const { results } = await env.DB.prepare(`SELECT ${PUBLIC_COLS} FROM frost_products WHERE hidden = 0 ORDER BY sort, price DESC`).all();
+    return json({ products: results }, 200, allow);
+  }
+  const img = pathname.match(/^\/frost\/img\/([a-z0-9-]{2,32})$/);
+  if (M === "GET" && img) {
+    const r = await env.DB.prepare("SELECT image, image_mime FROM frost_products WHERE id = ?").bind(img[1]).first();
+    if (!r?.image) return new Response("not found", { status: 404 });
+    return new Response(Uint8Array.from(atob(r.image), (c) => c.charCodeAt(0)), { headers: { "Content-Type": r.image_mime, "Cache-Control": "public, max-age=86400", "Access-Control-Allow-Origin": "*", "X-Content-Type-Options": "nosniff" } });
+  }
+  if (M === "GET" && pathname === "/frost/qr") {
+    const price = Number(url.searchParams.get("price"));
+    const payload = price >= 1 && price <= 100000 && env.PROMPTPAY_ID ? promptpayPayload(env.PROMPTPAY_ID, price) : null;
+    return payload ? json({ payload }, 200, allow) : json({ error: "ระบบ QR ยังไม่พร้อม แจ้งทีมงานในดิส" }, 503, allow);
+  }
+  if (M === "GET" && pathname === "/frost/my") return frostMy(request, env, allow);
+  if (M === "POST" && pathname === "/frost/slip") return ORIGINS.has(origin) ? frostSlip(request, env, allow) : json({ error: "origin" }, 403, allow);
+  if (["/frost/queue", "/frost/done", "/frost/staff"].includes(pathname)) {
+    if (!frostBot(request, env)) return json({ error: "unauthorized" }, 401, "*");
+    if (pathname === "/frost/staff") return frostStaffSync(request, env);
+    return M === "POST" ? frostDone(request, env) : frostQueue(request, env);
+  }
+  if (pathname.startsWith("/frost/admin/")) {
+    if (M !== "GET" && !ORIGINS.has(origin)) return json({ error: "origin" }, 403, allow);
+    return frostAdmin(request, env, allow, pathname.slice("/frost/admin/".length), url);
+  }
+  return null;
+}
+
+// แก้ใบที่ยังรอตรวจ: เขียนทับการ์ดเดิมในห้องใบสมัคร (ปุ่มเดิมยังอยู่) + ข้อมูลใน D1
+// shortcut: ถ้าทีมงานกด 📞 ในวินาทีเดียวกับที่ผู้สมัครกดบันทึก ช่อง 📞 บนการ์ดอาจถูกทับ ถ้าเจอจริงค่อยอ่านการ์ดก่อน PATCH แล้วเก็บช่องที่บอทเขียนไว้
 const KENTO_EDITED = "แก้ไขโดยผู้สมัคร"; // ท้ายการ์ด = ป้าย ✏️ แก้แล้ว ในหลังบ้าน
 async function kentoEdit(env, bot, user, f, mine, allow) {
   const row = await env.DB.prepare("SELECT channel_id, msg_id FROM kento_apply WHERE user_id = ?").bind(user.id).first();
@@ -918,15 +1068,7 @@ export default {
         return json({ log: results }, 200, allow);
       }
 
-      if (request.method === "GET" && pathname === "/frost/my") return await frostMy(request, env, allow);
-      if (request.method === "POST" && pathname === "/frost/slip") {
-        if (!ORIGINS.has(origin)) return json({ error: "origin" }, 403, allow);
-        return await frostSlip(request, env, allow);
-      }
-      if (pathname === "/frost/queue" || pathname === "/frost/done") {
-        if (!frostBot(request, env)) return json({ error: "unauthorized" }, 401, "*");
-        return request.method === "POST" ? await frostDone(request, env) : await frostQueue(request, env);
-      }
+      if (pathname.startsWith("/frost/")) { const r = await frostRoutes(request, env, allow, origin, url); if (r) return r; }
       if (request.method === "GET" && pathname === "/kento/slots") {
         if (!ORIGINS.has(origin)) return json({ error: "origin" }, 403, allow);
         if (!env.KENTO_BOT_TOKEN) return json({ error: "ยังไม่พร้อม" }, 503, allow);

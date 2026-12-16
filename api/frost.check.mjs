@@ -1,50 +1,84 @@
-// ทดสอบเว็บเติมยศ FROST (จำลอง D1 ไม่ต้องรัน wrangler): node frost.check.mjs
+// ทดสอบร้านเว็บ FROST กับฐานข้อมูลจริงในหน่วยความจำ (node:sqlite แทน D1 รัน migration 008+009): node frost.check.mjs
 import assert from "assert";
-const { default: worker, frostIgn } = await import("./worker.js");
+import { DatabaseSync } from "node:sqlite";
+import { readFileSync } from "fs";
+const { default: worker, frostIgn, frostProductCheck, promptpayPayload } = await import("./worker.js");
 
-assert.equal(frostIgn(" Steve_123 "), "Steve_123");
-assert.equal(frostIgn(".Steve Pro"), ".Steve_Pro");
-assert.equal(frostIgn("ab"), null);
-assert.equal(frostIgn("Steve;op me"), null);
-
-const rows = [];
-const DB = { prepare: (sql) => ({ bind: (...a) => ({
-  first: async () => sql.includes("FROM sessions") ? { user_id: "111111111111111111", name: "joe", avatar: "" }
-    : sql.includes("COUNT(*)") ? { n: rows.filter((r) => r.user_id === a[0] && r.at > a[1]).length } : null,
-  run: async () => {
-    if (sql.startsWith("INSERT INTO frost_orders")) { const [rank, ign, user_id, user_name, at, slip, slip_mime] = a;
-      rows.push({ id: rows.length + 1, rank, ign, user_id, user_name, at, status: "pending", slip, slip_mime }); return { meta: { last_row_id: rows.length } }; }
-    if (sql.startsWith("UPDATE frost_orders")) { const r = rows.find((x) => x.id === a[6] && x.status === "pending");
-      if (r) Object.assign(r, { status: a[0], reason: a[1], granted_as: a[2], trans_ref: a[3], amount: a[4], sender: a[5], slip: null }); }
-    return {};
-  },
-  all: async () => ({ results: rows.filter((r) => r.user_id === a[0]).reverse() }),
-}), all: async () => ({ results: rows.filter((r) => r.status === "pending") }) }) };
-globalThis.fetch = async () => { throw new Error("ห้ามยิงเน็ต: API ไม่เรียก EasySlip เองแล้ว"); };
-const env = { DB, FROST_BOT_SECRET: "s".repeat(32) };
+const sql = new DatabaseSync(":memory:");
+sql.exec("CREATE TABLE sessions (token TEXT, user_id TEXT, name TEXT, avatar TEXT, exp INTEGER); CREATE TABLE admin_log (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER, who TEXT, kind TEXT, text TEXT);");
+for (const f of ["008-frost-orders.sql", "009-frost-shop.sql"]) sql.exec(readFileSync("migrations/" + f, "utf8"));
+const wrap = (q, a = []) => ({
+  first: async () => q.get(...a) ?? null,
+  all: async () => ({ results: q.all(...a) }),
+  run: async () => { const r = q.run(...a); return { meta: { last_row_id: Number(r.lastInsertRowid), changes: r.changes } }; },
+});
+const DB = { prepare: (s) => { const q = sql.prepare(s); return { ...wrap(q), bind: (...a) => wrap(q, a) }; }, batch: async (list) => { for (const x of list) await x.run(); } };
+const sha = async (t) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))].map((b) => b.toString(16).padStart(2, "0")).join("");
+const tok = (c) => c.repeat(64);
+for (const [c, id, name] of [["a", "111111111111111111", "buyer"], ["b", "222222222222222222", "staff"], ["c", "333333333333333333", "nobody"]])
+  sql.prepare("INSERT INTO sessions VALUES (?, ?, ?, '', ?)").run(await sha(tok(c)), id, name, Date.now() + 1e9);
+globalThis.fetch = async () => { throw new Error("ห้ามยิงเน็ต"); };
+const env = { DB, FROST_BOT_SECRET: "s".repeat(32), PROMPTPAY_ID: "0812345678" };
 const ctx = { waitUntil() {} };
-const O = { Origin: "https://frost.phuakphi.site", Authorization: "Bearer " + "a".repeat(64) };
-const send = (rank = "smpplus", ign = "Steve", type = "image/jpeg") => { const f = new FormData(); f.append("rank", rank); f.append("ign", ign);
-  f.append("image", new File([new Uint8Array([1, 2, 3])], "s.jpg", { type })); return worker.fetch(new Request("https://x/frost/slip", { method: "POST", headers: O, body: f }), env, ctx); };
+const ORIGIN = "https://frost.phuakphi.site";
+const call = (path, { method = "GET", who = "a", body, bot } = {}) => worker.fetch(new Request("https://x" + path, { method,
+  headers: { Origin: ORIGIN, Authorization: "Bearer " + (bot ? env.FROST_BOT_SECRET : tok(who)), ...(body && !(body instanceof FormData) && { "Content-Type": "application/json" }) },
+  body: body instanceof FormData ? body : body && JSON.stringify(body) }), env, ctx);
+const j = async (r) => ({ status: r.status, ...(await r.json()) });
 
-let r = await send();
-assert.equal(r.status, 200, await r.clone().text());
-assert.equal(rows[0].status, "pending"); assert.ok(rows[0].slip);
-assert.equal((await send("vip")).status, 400);
-assert.equal((await send("smpplus", "a b c d e f g h i j k")).status, 400);
-assert.equal((await send("smpplus", "Steve", "text/plain")).status, 400);
-for (let i = 0; i < 7; i++) await send();
-assert.equal((await send()).status, 429); // เกิน 8 ครั้ง/ชม.
-// บอทดึงคิว: ต้องมีรหัสลับ
-assert.equal((await worker.fetch(new Request("https://x/frost/queue"), env, ctx)).status, 401);
-const B = { Authorization: "Bearer " + env.FROST_BOT_SECRET };
-const q = await (await worker.fetch(new Request("https://x/frost/queue", { headers: B }), env, ctx)).json();
-assert.ok(q.orders.length >= 1);
-const done = (b) => worker.fetch(new Request("https://x/frost/done", { method: "POST", headers: { ...B, "Content-Type": "application/json" }, body: JSON.stringify(b) }), env, ctx);
-assert.equal((await done({ id: 1, status: "granted", grantedAs: "Steve", transRef: "T1", amount: 67, sender: "ก" })).status, 200);
-assert.equal(rows[0].status, "granted"); assert.equal(rows[0].trans_ref, "T1"); assert.equal(rows[0].slip, null);
-await done({ id: 2, status: "rejected", reason: "สลิปนี้ใช้ไปแล้ว", transRef: "T1" });
-assert.equal(rows[1].trans_ref, null); // ไม่ผ่าน = ไม่เก็บเลขรายการ (ไม่ชน UNIQUE)
-const my = await (await worker.fetch(new Request("https://x/frost/my", { headers: O }), env, ctx)).json();
-assert.ok(my.orders.length);
-console.log("✓ เว็บเติมยศ FROST ผ่านทุกข้อ");
+// ชื่อในเกม / ตรวจข้อมูลสินค้า / QR ตรงกับบอท
+assert.equal(frostIgn(".Steve Pro"), ".Steve_Pro"); assert.equal(frostIgn("Steve;op"), null);
+assert.match(frostProductCheck({ id: "key-rare", cat: "key", name: "คีย์", price: 10, commands: "say hi" }).error, /\{ign\}/);
+assert.equal(frostProductCheck({ id: "key-rare", cat: "key", name: "คีย์", price: 10, commands: "/crate key give {ign} rare 1\n\n" }).p.commands, "crate key give {ign} rare 1");
+assert.equal(promptpayPayload("0812345678", 67), "00020101021229370016A000000677010111011300668123456785802TH5303764540567.0063047314");
+
+// หน้าร้าน: ยศ 3 ตัวจาก migration ไม่ส่งคำสั่งในเกมออกไป
+let r = await j(await call("/frost/products"));
+assert.deepEqual(r.products.map((p) => p.id), ["frost", "cute", "smpplus"]); assert.equal(r.products[0].commands, undefined);
+assert.match((await j(await call("/frost/qr?price=67"))).payload, /540567\.00/);
+
+// หลังบ้าน: คนนอกเข้าไม่ได้ / บอทส่งรายชื่อทีมงาน แล้วเข้าได้
+assert.equal((await call("/frost/admin/me", { who: "b" })).status, 403);
+assert.equal((await call("/frost/staff", { method: "POST", body: { ids: ["222222222222222222"] } })).status, 401);
+assert.equal((await call("/frost/staff", { method: "POST", bot: true, body: { ids: ["222222222222222222"] } })).status, 200);
+assert.equal((await call("/frost/admin/me", { who: "b" })).status, 200);
+assert.equal((await call("/frost/admin/me", { who: "c" })).status, 403);
+// เพิ่มสินค้าใหม่ + รูป / ซ่อนแล้วหายจากหน้าร้าน
+const png = "data:image/png;base64," + btoa("fakepng");
+r = await j(await call("/frost/admin/products", { method: "POST", who: "b", body: { id: "key-rare", cat: "key", name: "คีย์ Rare", price: 29, perks: "สุ่มของหายาก", commands: "crate key give {ign} rare 1", image: png } }));
+assert.equal(r.status, 200);
+assert.ok((await j(await call("/frost/products"))).products.some((p) => p.id === "key-rare" && p.has_image));
+assert.equal((await call("/frost/img/key-rare")).status, 200);
+await call("/frost/admin/products", { method: "POST", who: "b", body: { id: "key-rare", cat: "key", name: "คีย์ Rare", price: 29, commands: "crate key give {ign} rare 1", hidden: true } });
+assert.ok(!(await j(await call("/frost/products"))).products.some((p) => p.id === "key-rare"));
+assert.equal((await call("/frost/img/key-rare")).status, 200); // แก้โดยไม่ส่งรูป = รูปเดิมยังอยู่
+
+// ซื้อ: ส่งสลิปสินค้าที่ซ่อน = ไม่ได้ / สินค้าที่ขาย = เข้าคิวพร้อมราคา+คำสั่ง ณ ตอนซื้อ
+const slip = (rank, ign = "Steve") => { const f = new FormData(); f.append("rank", rank); f.append("ign", ign); f.append("image", new File([new Uint8Array([1, 2])], "s.jpg", { type: "image/jpeg" })); return f; };
+assert.equal((await call("/frost/slip", { method: "POST", body: slip("key-rare") })).status, 400);
+r = await j(await call("/frost/slip", { method: "POST", body: slip("smpplus") }));
+assert.equal(r.status, 200);
+let q = await j(await call("/frost/queue", { bot: true }));
+assert.equal(q.orders[0].price, 67); assert.equal(q.orders[0].commands, "frostgrant {ign} smpplus"); assert.equal(q.orders[0].mode, "slip"); assert.ok(q.orders[0].slip);
+// บอทแจ้งผล -> หน้า "รายการของฉัน" + ยอดขายในหลังบ้าน
+await call("/frost/done", { method: "POST", bot: true, body: { id: r.id, status: "granted", grantedAs: "Steve", transRef: "T1", amount: 67, sender: "ก" } });
+assert.equal((await j(await call("/frost/my"))).orders[0].status, "granted");
+let ad = await j(await call("/frost/admin/orders", { who: "b" }));
+assert.equal(ad.totals.all.baht, 67); assert.equal(ad.totals.today.n, 1);
+// ส่งของซ้ำ + ให้ของด้วยมือ = ออเดอร์ใหม่ mode อื่น ไม่นับเป็นยอดขาย
+assert.equal((await call("/frost/admin/resend", { method: "POST", who: "b", body: { id: r.id } })).status, 200);
+assert.equal((await call("/frost/admin/give", { method: "POST", who: "b", body: { product: "cute", ign: ".Mochi", note: "รางวัลกิจกรรม" } })).status, 200);
+assert.equal((await call("/frost/admin/give", { method: "POST", who: "b", body: { product: "cute", ign: "x y z ; op" } })).status, 400);
+q = await j(await call("/frost/queue", { bot: true }));
+assert.deepEqual(q.orders.map((o) => o.mode), ["resend", "manual"]);
+assert.equal(q.orders[1].commands, "frostgrant {ign} cute");
+ad = await j(await call("/frost/admin/orders", { who: "b" }));
+assert.equal(ad.totals.all.n, 1);
+// สลิปไม่ผ่าน -> ส่งซ้ำไม่ได้
+r = await j(await call("/frost/slip", { method: "POST", body: slip("cute") }));
+await call("/frost/done", { method: "POST", bot: true, body: { id: r.id, status: "rejected", reason: "สลิปนี้ใช้ไปแล้ว", transRef: "T1" } });
+assert.equal((await call("/frost/admin/resend", { method: "POST", who: "b", body: { id: r.id } })).status, 409);
+// กันยิงรัว: 8 สลิป/ชม.
+for (let i = 0; i < 6; i++) await call("/frost/slip", { method: "POST", body: slip("smpplus") });
+assert.equal((await call("/frost/slip", { method: "POST", body: slip("smpplus") })).status, 429);
+console.log("✓ ร้านเว็บ FROST ผ่านทุกข้อ");
