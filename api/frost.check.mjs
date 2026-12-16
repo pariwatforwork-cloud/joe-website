@@ -81,4 +81,16 @@ assert.equal((await call("/frost/admin/resend", { method: "POST", who: "b", body
 // กันยิงรัว: 8 สลิป/ชม.
 for (let i = 0; i < 6; i++) await call("/frost/slip", { method: "POST", body: slip("smpplus") });
 assert.equal((await call("/frost/slip", { method: "POST", body: slip("smpplus") })).status, 429);
+// 🧪 ทดลองคำสั่ง: ทีมงานเท่านั้น / เข้าคิว mode test / ดูผลทีละออเดอร์ / ไม่นับยอดขาย
+assert.equal((await call("/frost/admin/test", { method: "POST", who: "c", body: { commands: "say hi", ign: "Steve" } })).status, 403);
+assert.match((await j(await call("/frost/admin/test", { method: "POST", who: "b", body: { commands: "random: boss a", ign: "Steve" } }))).error, /random/);
+r = await j(await call("/frost/admin/test", { method: "POST", who: "b", body: { commands: "/random: fe spawn a | fe spawn b\nsay {ign}", ign: "Steve", name: "บอสสุ่ม" } }));
+assert.equal(r.status, 200);
+q = await j(await call("/frost/queue", { bot: true }));
+const t1 = q.orders.find((o) => o.id === r.id);
+assert.equal(t1.mode, "test"); assert.equal(t1.commands, "random: fe spawn a | fe spawn b\nsay {ign}");
+await call("/frost/done", { method: "POST", bot: true, body: { id: r.id, status: "granted", reason: "fe spawn b → Boss spawned" } });
+const one = await j(await call("/frost/admin/order?id=" + r.id, { who: "b" }));
+assert.equal(one.status, "granted"); assert.match(one.reason, /Boss spawned/);
+assert.equal((await j(await call("/frost/admin/orders", { who: "b" }))).totals.all.n, 1);
 console.log("✓ ร้านเว็บ FROST ผ่านทุกข้อ");

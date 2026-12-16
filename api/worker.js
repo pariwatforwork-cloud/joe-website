@@ -14,9 +14,11 @@
 //   GET  /kento/my                           -> ใบสมัครล่าสุดของฉัน { status: none|pending|call|ok|no|gone, data, feedback: { ช่อง: เหตุผล }, note, call }
 //   GET  /kento/admin                        -> หลังบ้าน KENTO: ใบสมัครทั้งหมด + สถานะ (เฉพาะทีมงานในดิส) { apps, slots }
 //   POST /kento/delete { uids: [...] }       -> หลังบ้าน KENTO: ลบใบสมัครที่เลือก (D1 + การ์ดในดิส) เฉพาะทีมงาน
-//   GET  /frost/my                           -> เว็บเติมยศ FROST: ออเดอร์ล่าสุดของฉัน { orders: [...] }
-//   POST /frost/slip (multipart: image, ign, rank) -> รับสลิปเข้าคิว บอท Frost ตรวจกับ EasySlip แล้วให้ยศในเกม
-//   GET  /frost/queue, POST /frost/done      -> (บอท Frost, Bearer FROST_BOT_SECRET) ดึงคิว / แจ้งผลให้ยศ
+//   GET  /frost/products, /frost/img/<id>, /frost/qr?price= -> ร้านเว็บ FROST: สินค้าที่เปิดขาย / รูปสินค้า / QR พร้อมเพย์ตามราคา
+//   GET  /frost/my                           -> ออเดอร์ล่าสุดของฉัน { orders: [...] }
+//   POST /frost/slip (multipart: image, ign, rank=รหัสสินค้า) -> รับสลิปเข้าคิว บอท Frost ตรวจกับ EasySlip แล้วส่งของในเกม
+//   GET  /frost/queue, POST /frost/done|staff -> (บอท Frost, Bearer FROST_BOT_SECRET) ดึงคิว / แจ้งผล / ส่งรายชื่อทีมงาน
+//   /frost/admin/me|products|orders|order|give|resend|test -> หลังบ้านร้าน (ทีมงาน) test = 🧪 ทดลองคำสั่งในเซิร์ฟจริง
 //   POST /kento/apply (JSON)                -> ใบสมัคร KENTO ACADEMY (kento.phuakphi.site) โพสต์ลงห้อง 📥・ใบสมัคร ในดิส ให้ทีมงานกดอนุมัติ
 //                                               { ..., edit: true } = แก้ใบตัวเองที่ยังรอตรวจ (แก้การ์ดเดิมในดิส ไม่โพสต์ใหม่)
 // voter/visitor = รหัสสุ่มที่เบราว์เซอร์สร้างเก็บไว้เอง (ไม่ใช่ข้อมูลส่วนตัว)
@@ -792,12 +794,20 @@ export function promptpayPayload(promptpayId, amount) {
 }
 const b64 = (bytes) => { let s = ""; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s); };
 
+// คำสั่งในเกม (บรรทัดละคำสั่ง ตัด / หน้าออก) -> { commands } หรือ { error }
+// "random: คำสั่ง A | คำสั่ง B" = บอทสุ่มรัน 1 คำสั่งต่อการซื้อ 1 ครั้ง
+export function frostCommandsCheck(text, needIgn = true) {
+  const cmds = String(text ?? "").replace(/\r/g, "").split("\n").map((l) => l.trim().replace(/^\//, "")).filter(Boolean);
+  if (!cmds.length || cmds.length > 10 || cmds.some((c) => c.length > 400)) return { error: "คำสั่งในเกม 1-10 บรรทัด บรรทัดละไม่เกิน 400 ตัว" };
+  for (const c of cmds) if (/^random:/i.test(c) && c.slice(7).split("|").map((x) => x.trim().replace(/^\//, "")).filter(Boolean).length < 2) return { error: "บรรทัด random: ต้องมีอย่างน้อย 2 คำสั่ง คั่นด้วย |" };
+  if (needIgn && !cmds.some((c) => c.includes("{ign}"))) return { error: "คำสั่งในเกมต้องมี {ign} (ชื่อผู้ซื้อ) อย่างน้อย 1 บรรทัด" };
+  return { commands: cmds.join("\n") };
+}
 // ข้อมูลสินค้าจากหลังบ้าน -> { p } หรือ { error } (คำสั่งในเกม: บรรทัดละคำสั่ง ต้องมี {ign} อย่างน้อย 1 บรรทัด)
 export function frostProductCheck(b) {
   const p = {
     id: String(b?.id ?? "").trim().toLowerCase(), cat: String(b?.cat ?? ""), name: String(b?.name ?? "").trim(), price: Number(b?.price),
     tag: String(b?.tag ?? "").trim(), perks: String(b?.perks ?? "").replace(/\r/g, "").trim(), color: String(b?.color ?? "ice"),
-    commands: String(b?.commands ?? "").replace(/\r/g, "").split("\n").map((l) => l.trim().replace(/^\//, "")).filter(Boolean).join("\n"),
     sort: Math.trunc(Number(b?.sort) || 0), hidden: b?.hidden ? 1 : 0,
   };
   if (!/^[a-z0-9-]{2,32}$/.test(p.id)) return { error: "รหัสสินค้าใช้ a-z 0-9 - ยาว 2-32 ตัว" };
@@ -806,9 +816,9 @@ export function frostProductCheck(b) {
   if (!(p.price >= 1 && p.price <= 100000) || Math.round(p.price * 100) !== p.price * 100) return { error: "ราคา 1-100,000 บาท (ทศนิยมไม่เกิน 2 ตำแหน่ง)" };
   if (p.tag.length > 60 || p.perks.length > 1500) return { error: "คำอธิบายยาวเกินไป" };
   if (!FROST_COLORS.includes(p.color)) p.color = "ice";
-  const cmds = p.commands.split("\n").filter(Boolean);
-  if (!cmds.length || cmds.length > 10 || cmds.some((c) => c.length > 200)) return { error: "คำสั่งในเกม 1-10 บรรทัด บรรทัดละไม่เกิน 200 ตัว" };
-  if (!cmds.some((c) => c.includes("{ign}"))) return { error: "คำสั่งในเกมต้องมี {ign} (ชื่อผู้ซื้อ) อย่างน้อย 1 บรรทัด" };
+  const c = frostCommandsCheck(b?.commands);
+  if (c.error) return { error: c.error };
+  p.commands = c.commands;
   return { p };
 }
 
@@ -857,7 +867,7 @@ async function frostDone(request, env) {
   if (!Number.isInteger(b?.id) || !["granted", "queued", "rejected"].includes(b?.status)) return json({ error: "bad" }, 400, "*");
   // trans_ref: บอทกันซ้ำด้วยสมุดของมันแล้ว (สลิปซ้ำ = rejected ไม่มี transRef = ไม่ชน UNIQUE)
   await env.DB.prepare("UPDATE frost_orders SET status = ?, reason = ?, granted_as = ?, trans_ref = ?, amount = ?, sender = ?, slip = NULL WHERE id = ? AND status = 'pending'")
-    .bind(b.status, String(b.reason ?? "").slice(0, 300), b.grantedAs ? String(b.grantedAs).slice(0, 32) : null,
+    .bind(b.status, String(b.reason ?? "").slice(0, 1500), b.grantedAs ? String(b.grantedAs).slice(0, 32) : null,
       b.status === "rejected" || !b.transRef ? null : String(b.transRef).slice(0, 64), Number(b.amount) || null, String(b.sender ?? "").slice(0, 100), b.id).run();
   return json({ ok: true }, 200, "*");
 }
@@ -909,6 +919,21 @@ async function frostAdmin(request, env, allow, sub, url) {
     const sum = (since) => env.DB.prepare("SELECT COALESCE(SUM(amount), 0) AS baht, COUNT(*) AS n FROM frost_orders WHERE mode = 'slip' AND status IN ('granted', 'queued') AND at >= ?").bind(since).first();
     const [d, mo, all] = await Promise.all([sum(today), sum(month), sum(0)]);
     return json({ orders: results, totals: { today: d, month: mo, all } }, 200, allow);
+  }
+  // 🧪 ทดลองคำสั่ง (ยังไม่ต้องบันทึกสินค้า): บอทรันจริงในเซิร์ฟ แล้วเก็บข้อความที่เซิร์ฟตอบไว้ใน reason
+  if (M === "POST" && sub === "test") {
+    const b = await request.json().catch(() => null);
+    const c = frostCommandsCheck(b?.commands, false), ign = frostIgn(b?.ign);
+    if (c.error) return json({ error: c.error }, 400, allow);
+    if (!ign) return json({ error: "ใส่ชื่อในเกมที่จะใช้ทดลอง" }, 400, allow);
+    const out = await env.DB.prepare(`INSERT INTO frost_orders (rank, ign, user_id, user_name, at, status, product_name, commands, mode, note, by_name)
+      VALUES ('test', ?, ?, ?, ?, 'pending', '🧪 ทดลองคำสั่ง', ?, 'test', ?, ?)`).bind(ign, user.id, user.name, Date.now(), c.commands, String(b?.name ?? "").slice(0, 40), user.name).run();
+    await logEvent(env, user.name, "frost", `ร้าน Frost: ทดลองคำสั่ง${b?.name ? " (" + b.name + ")" : ""} -> ${ign}`);
+    return json({ ok: true, id: out.meta.last_row_id }, 200, allow);
+  }
+  if (M === "GET" && sub === "order") {
+    const o = await env.DB.prepare("SELECT id, status, reason, granted_as FROM frost_orders WHERE id = ?").bind(Number(url.searchParams.get("id")) || 0).first();
+    return o ? json(o, 200, allow) : json({ error: "ไม่พบ" }, 404, allow);
   }
   if (M === "POST" && (sub === "give" || sub === "resend")) {
     const b = await request.json().catch(() => null);
