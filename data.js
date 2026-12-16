@@ -1442,6 +1442,62 @@ window.DEFAULT_SITE = {
       ],
       "links": [],
       "schedule": []
+    },
+    {
+      "name": "SYN4X",
+      "tagline": "Ayoo, สวัสดีครับ ผมชื่อ ทริป นะครับมาจากช่อง \"ซินโฟว์เอ๊กซ์\" ครับบเป็นช่องแนวมายคราฟ,โรลเพลย์มายคราฟ และก็มีลงคลิป/สตรีมเกมอื่นอยู่บ้าง ฝากเนื้อฝากตัวด้วยคับส์",
+      "platform": "youtube",
+      "id": "UCHck4GroAK-7hmKGgKBWBHA",
+      "handle": "@SYN4Xtipp",
+      "avatar": "https://yt3.googleusercontent.com/zAGg3WCJ4nes_A5H6lNqmjPvl1ID6O_aCKX3nyfXki5VmOEI9PHvGB8cbEMNbTjHOkKZhShH=s240-c-k-c0x00ffffff-no-rj",
+      "contact": "",
+      "about": "",
+      "featured": [],
+      "playlists": [
+        {
+          "title": "EGO:Realm Adventure Guild ¦ Chase Ryu",
+          "id": "PLNLcxcRLFPPk"
+        },
+        {
+          "title": "Blackveil : Requiem | Chase Ryu",
+          "id": "PLLYC_HWWV8DI"
+        },
+        {
+          "title": "REA Of Stage | Geraud Akaranan",
+          "id": "PLeOMCYf3BdEk"
+        },
+        {
+          "title": "Kampanarth | Zihan Jing",
+          "id": "PLuFtmW6i0oh4dpogBJTue-Kfecab-npNa"
+        },
+        {
+          "title": "🪄 | STCC SS3 | The Enchanted Academy",
+          "id": "PLuFtmW6i0oh76aqfTrzI-rFOCfrMv47-O"
+        },
+        {
+          "title": "🛹 | Street Vipers",
+          "id": "PLuFtmW6i0oh6PzZOohFxEyJ1udsGIv2Hq"
+        }
+      ],
+      "links": [
+        {
+          "label": "Bio🗒",
+          "url": "https://openlink.co/syn4x"
+        },
+        {
+          "label": "Tiktok⚫",
+          "url": "https://www.tiktok.com/@siin4xtipp"
+        },
+        {
+          "label": "Youtube🔴",
+          "url": "https://www.youtube.com/@SYN4Xtipp"
+        },
+        {
+          "label": "My Commu🏘",
+          "url": "https://discord.gg/Aw3xm4baGe"
+        }
+      ],
+      "schedule": []
     }
   ]
 };
