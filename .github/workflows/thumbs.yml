@@ -1,0 +1,25 @@
+# รูปย่อแฟนอาร์ต: มีรูปเข้า/ออกโฟลเดอร์ fanart (บอท / อัปโหลดจากเว็บ) = สร้าง fanart/t/*.webp ให้เอง แล้ว commit
+name: fanart thumbs
+on:
+  push:
+    branches: [main]
+    paths: ["fanart/**", "!fanart/t/**", make-thumbs.sh]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: fanart-thumbs
+jobs:
+  thumbs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: command -v ffmpeg || (sudo apt-get update -q && sudo apt-get install -yq ffmpeg)
+      - run: bash make-thumbs.sh
+      - name: commit
+        run: |
+          git add fanart/t
+          git diff --cached --quiet && exit 0
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "อัปเดตรูปย่อแฟนอาร์ต"
+          # บอทอาจ push ไฟล์อื่นพร้อมกัน: ดึงของใหม่แล้วลองอีกรอบ
+          for i in 1 2 3; do git pull -q --rebase && git push -q && exit 0; sleep 5; done
+          exit 1

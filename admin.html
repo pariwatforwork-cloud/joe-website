@@ -9,9 +9,9 @@
 <script>if (top !== self) { document.documentElement.style.display = "none"; top.location = location.href; }</script>
 <meta name="robots" content="noindex">
 <title>หลังบ้าน</title>
-<link rel="icon" type="image/svg+xml" href="/textures/grass-side.svg">
-<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Kanit:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261206j">
+<link rel="icon" type="image/png" href="/logo-64.png">
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=20261216a">
 <script src="data.js?v=20261206b"></script>
 <script src="site.js?v=20261206j"></script>
 </head>
@@ -395,9 +395,12 @@
   const readFanList = async () => { const f = await gh("GET", $("gh-list").value); return { list: JSON.parse(fromB64(f.content)), sha: f.sha }; };
   let busy = false;
 
+  // รูปย่อ fanart/t/<ชื่อ>.webp (Action สร้างให้ ดู make-thumbs.sh) แฟนอาร์ตหลายร้อยรูปจะได้ไม่โหลดรูปเต็มทุกรูป
+  const thumb = src => /^fanart\/[^/]+\.(png|jpe?g|webp|gif)$/i.test(src) ? src.replace(/^fanart\/(.+)\.\w+$/, "fanart/t/$1.webp") : src;
   const showFanAdmin = list => $("fan-admin").replaceChildren(...list.map(f => {
     const fig = el("figure", {},
-      el("div", { className: "frame" }, el("img", { src: f.src, alt: f.artist, loading: "lazy" })),
+      el("div", { className: "frame" }, el("img", { src: thumb(f.src), alt: f.artist, loading: "lazy", decoding: "async",
+        onerror: e => { if (!e.target.dataset.full) { e.target.dataset.full = 1; e.target.src = f.src; } } })),
       el("figcaption", { textContent: (f.nsfw ? "🔞 " : "") + (f.artist || "ไม่ระบุชื่อ") }),
       // ติด/เอาป้าย NSFW ออกจากรูปที่ขึ้นเว็บแล้ว (หน้าเว็บจะเบลอรูปไว้)
       el("button", { className: "mc", type: "button", textContent: f.nsfw ? "🔞 เอาป้าย NSFW ออก" : "🔞 ติดป้าย NSFW", style: "width:100%;margin-top:6px",
@@ -447,8 +450,8 @@
       showFanAdmin((await readFanList()).list); $("gh-token").value = ""; $("gh-token").placeholder = "✅ เชื่อมต่อแล้ว";
       setLinked(true);
       verifyRefresh.forEach(f => f());
+      showSponsors().catch(err => { $("sp-error").textContent = err.message; }); // ไม่ต้องรอเพลงก่อน โหลดพร้อมกัน
       await showMusicNow();
-      showSponsors().catch(err => { $("sp-error").textContent = err.message; });
     } catch (err) { $("gh-error").textContent = err.message; setLinked(false); }
   };
 

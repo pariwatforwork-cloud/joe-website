@@ -20,11 +20,12 @@
 <meta name="twitter:card" content="summary">
 <meta name="theme-color" content="#5ba32b">
 <!-- /og -->
-<link rel="icon" type="image/svg+xml" href="/textures/grass-side.svg">
+<link rel="icon" type="image/png" href="/logo-64.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<!-- Pixelify Sans = ตัวอังกฤษแบบพิกเซล, Kanit = ภาษาไทย (ฟอนต์พิกเซลไม่มีตัวไทย) -->
-<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Kanit:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261206j">
+<!-- Kanit ตัวเดียวทั้งเว็บ (ไทย + อังกฤษ) -->
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=20261216a">
+<link rel="preload" as="image" href="logo.webp" fetchpriority="high">
 <script src="data.js?v=20261206b"></script>
 <script src="site.js?v=20261206j"></script>
 </head>
@@ -55,7 +56,7 @@
 </nav>
 <main id="main">
   <section class="welcome" id="welcome">
-    <div class="logo"><h1 id="welcome-title"></h1><span class="splash" id="splash" aria-hidden="true"></span></div>
+    <div class="logo"><img class="site-logo" src="logo.webp" alt="พวกผี Project" width="880" height="802" fetchpriority="high"><h1 id="welcome-title"></h1><span class="splash" id="splash" aria-hidden="true"></span></div>
     <p id="welcome-text"></p>
     <!-- เมนูแบบหน้าเปิดเกม: ปุ่มใหญ่เข้าเว็บ + ปุ่มลิงก์ของทุกช่อง (ดึงจาก "ลิงก์โซเชียล" ในหลังบ้าน) -->
     <div class="menu">
@@ -715,6 +716,10 @@
       $("viewer").showModal();
     };
     // กรอบน่ารักสุ่มตามชื่อไฟล์ รูปเดิมได้กรอบเดิมทุกครั้ง (ทุกที่ทั้งแกลเลอรี แถบเลื่อน แท่นรางวัล)
+    // การ์ดใช้รูปย่อ fanart/t/<ชื่อ>.webp (Action สร้างให้ ดู make-thumbs.sh) ยังไม่มี = ใช้รูปเต็มแทน / กดดูรูปใหญ่ใช้รูปเต็มเสมอ
+    const thumb = src => /^fanart\/[^/]+\.(png|jpe?g|webp|gif)$/i.test(src) ? src.replace(/^fanart\/(.+)\.\w+$/, "fanart/t/$1.webp") : src;
+    const artImg = (src, alt) => el("img", { src: thumb(src), alt, loading: "lazy", decoding: "async",
+      onerror: e => { if (!e.target.dataset.full) { e.target.dataset.full = 1; e.target.src = src; } } });
     const frameCls = src => { let h = 0; for (const c of src) h = (h * 31 + c.charCodeAt(0)) | 0; return "frame f" + (Math.abs(h) % 8); };
     // รูปที่ขึ้นเว็บไม่เกิน 3 วัน = ติดป้าย "ใหม่!" (รูปที่ใส่เองในหลังบ้านไม่มีวันที่ = ไม่ติด)
     const NEW_MS = 3 * 24 * 60 * 60 * 1000;
@@ -761,7 +766,7 @@
         return el("figure", {},
           el("button", { type: "button", className: frameCls(f.src) + (f.nsfw && !revealed.has(f.src) ? " nsfw" : ""),
             ariaLabel: (f.nsfw ? "รูป NSFW กดแล้วต้องยืนยันก่อนดู " : "") + (isNew(f) ? "รูปใหม่ " : "") + "ดูรูปใหญ่ " + cap, onclick: e => viewArt(f, e.currentTarget) },
-            el("img", { src: f.src, alt: cap, loading: "lazy" }),
+            artImg(f.src, cap),
             ...(f.nsfw ? [el("span", { className: "nsfw-tag", textContent: "🔞 NSFW · กดเพื่อดู" })] : []),
             ...(isNew(f) ? [el("b", { className: "new-badge", textContent: "ใหม่!" })] : [])),
           el("figcaption", {}, el("span", { textContent: cap }), heart(f),
@@ -829,14 +834,14 @@
       markGallery(galleries[2], show);
       // ปก "อวดผลงาน" = รูปล่าสุดที่ไม่ใช่ NSFW (ยังไม่มีรูป = บล็อกทอง)
       const cover = [...show].sort((a, b) => (Date.parse(b.added) || 0) - (Date.parse(a.added) || 0)).find(f => !f.nsfw);
-      if (cover) for (const a of galleries[2].links) a.querySelector("img").src = cover.src;
+      if (cover) for (const a of galleries[2].links) { const i = a.querySelector("img"); i.onerror = () => { i.onerror = null; i.src = cover.src; }; i.src = thumb(cover.src); }
       // หน้าแรก: แฟนอาร์ตล่าสุด 10 รูปจากทุกแกลเลอรี ใหม่สุดก่อน (ไม่รวม NSFW, รูปในหลังบ้านไม่มีวันที่ = ไม่เอา)
       const latest = [...joe.map(f => ({ ...f, who: "แฟนอาร์ตโจ้" })), ...earth.map(f => ({ ...f, who: "แฟนอาร์ตเอิร์ธ" })), ...show.map(f => ({ ...f, who: "อวดผลงาน" }))]
         .filter(f => !f.nsfw && Date.parse(f.added)).sort((a, b) => Date.parse(b.added) - Date.parse(a.added)).slice(0, 10);
       if (!latest.length) return;
       $("latest-grid").replaceChildren(...latest.map(f => el("figure", { className: "latest-card", title: (f.artist ? "วาดโดย " + f.artist : "ไม่ทราบชื่อคนวาด") + " · " + f.who },
         el("button", { type: "button", className: frameCls(f.src), ariaLabel: (isNew(f) ? "รูปใหม่ " : "") + "ดูรูปใหญ่" + (f.artist ? " วาดโดย " + f.artist : ""), onclick: () => openViewer(f) },
-          el("img", { src: f.src, alt: "", loading: "lazy" }),
+          artImg(f.src, ""),
           ...(isNew(f) ? [el("b", { className: "new-badge", textContent: "ใหม่!" })] : [])),
         el("figcaption", {}, el("span", { className: "latest-name", textContent: f.artist || "ไม่ทราบชื่อ" }), heart(f)),
         el("small", { className: "latest-who", textContent: f.who }))));
