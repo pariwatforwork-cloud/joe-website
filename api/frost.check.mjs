@@ -5,8 +5,8 @@ import { readFileSync } from "fs";
 const { default: worker, frostIgn, frostProductCheck, promptpayPayload } = await import("./worker.js");
 
 const sql = new DatabaseSync(":memory:");
-sql.exec("CREATE TABLE sessions (token TEXT, user_id TEXT, name TEXT, avatar TEXT, exp INTEGER); CREATE TABLE admin_log (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER, who TEXT, kind TEXT, text TEXT);");
-for (const f of ["008-frost-orders.sql", "009-frost-shop.sql"]) sql.exec(readFileSync("migrations/" + f, "utf8"));
+sql.exec("CREATE TABLE sessions (token TEXT, user_id TEXT, name TEXT, avatar TEXT, at INTEGER, exp INTEGER); CREATE TABLE admin_log (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER, who TEXT, kind TEXT, text TEXT);");
+for (const f of ["008-frost-orders.sql", "009-frost-shop.sql", "010-frost-link.sql"]) sql.exec(readFileSync("migrations/" + f, "utf8"));
 const wrap = (q, a = []) => ({
   first: async () => q.get(...a) ?? null,
   all: async () => ({ results: q.all(...a) }),
@@ -16,9 +16,9 @@ const DB = { prepare: (s) => { const q = sql.prepare(s); return { ...wrap(q), bi
 const sha = async (t) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))].map((b) => b.toString(16).padStart(2, "0")).join("");
 const tok = (c) => c.repeat(64);
 for (const [c, id, name] of [["a", "111111111111111111", "buyer"], ["b", "222222222222222222", "staff"], ["c", "333333333333333333", "nobody"]])
-  sql.prepare("INSERT INTO sessions VALUES (?, ?, ?, '', ?)").run(await sha(tok(c)), id, name, Date.now() + 1e9);
+  sql.prepare("INSERT INTO sessions VALUES (?, ?, ?, '', 0, ?)").run(await sha(tok(c)), id, name, Date.now() + 1e9);
 globalThis.fetch = async () => { throw new Error("ห้ามยิงเน็ต"); };
-const env = { DB, FROST_BOT_SECRET: "s".repeat(32), PROMPTPAY_ID: "0812345678" };
+const env = { DB, FROST_BOT_SECRET: "s".repeat(32), PROMPTPAY_ID: "0812345678", FROST_LINK_SECRET: "L".repeat(32) };
 const ctx = { waitUntil() {} };
 const ORIGIN = "https://frost.phuakphi.site";
 const call = (path, { method = "GET", who = "a", body, bot } = {}) => worker.fetch(new Request("https://x" + path, { method,
@@ -93,4 +93,27 @@ await call("/frost/done", { method: "POST", bot: true, body: { id: r.id, status:
 const one = await j(await call("/frost/admin/order?id=" + r.id, { who: "b" }));
 assert.equal(one.status, "granted"); assert.match(one.reason, /Boss spawned/);
 assert.equal((await j(await call("/frost/admin/orders", { who: "b" }))).totals.all.n, 1);
+// ล็อกอินด้วยบัญชีมายคราฟ: ขอโค้ด → ปลั๊กอินยืนยัน → หน้าเว็บรับ session ได้ครั้งเดียว → ซื้อได้ในชื่อตัวละคร
+const link = (body, secret = env.FROST_LINK_SECRET) => worker.fetch(new Request("https://x/frost/link", { method: "POST", headers: { Authorization: "Bearer " + secret, "Content-Type": "application/json" }, body: JSON.stringify(body) }), env, ctx);
+const st = await j(await call("/frost/link/start", { method: "POST" }));
+assert.match(st.code, /^\d{6}$/); assert.match(st.poll, /^[0-9a-f]{64}$/);
+assert.ok((await j(await call("/frost/link/poll?poll=" + st.poll))).pending);
+const uuid = "12345678-1234-1234-1234-123456789abc";
+assert.equal((await link({ code: st.code, uuid, name: ".Mochi" }, "x".repeat(32))).status, 401);
+assert.equal((await link({ code: "000000", uuid, name: ".Mochi" })).status, 404);
+assert.equal((await link({ code: st.code, uuid, name: "bad name" })).status, 400);
+assert.equal((await link({ code: st.code, uuid, name: ".Mochi" })).status, 200);
+assert.equal((await link({ code: st.code, uuid, name: ".Other" })).status, 404); // โค้ดใช้ไปแล้ว
+const got = await j(await call("/frost/link/poll?poll=" + st.poll));
+assert.match(got.token, /^[0-9a-f]{64}$/); assert.equal(got.name, ".Mochi");
+assert.equal((await call("/frost/link/poll?poll=" + st.poll)).status, 410); // รับได้ครั้งเดียว
+const mcTok = got.token;
+const me = await (await worker.fetch(new Request("https://x/auth/me", { headers: { Origin: ORIGIN, Authorization: "Bearer " + mcTok } }), env, ctx)).json();
+assert.equal(me.name, ".Mochi"); assert.equal(me.admin, false);
+const f2 = new FormData(); f2.append("rank", "cute"); f2.append("ign", ".Mochi"); f2.append("image", new File([new Uint8Array([1])], "s.jpg", { type: "image/jpeg" }));
+r = await j(await worker.fetch(new Request("https://x/frost/slip", { method: "POST", headers: { Origin: ORIGIN, Authorization: "Bearer " + mcTok }, body: f2 }), env, ctx));
+assert.equal(r.status, 200);
+assert.equal(sql.prepare("SELECT user_id FROM frost_orders WHERE id = ?").get(r.id).user_id, "mc:" + uuid);
+// คนที่ล็อกอินด้วยมายคราฟ ไม่ใช่ทีมงาน
+assert.equal((await worker.fetch(new Request("https://x/frost/admin/me", { headers: { Origin: ORIGIN, Authorization: "Bearer " + mcTok } }), env, ctx)).status, 403);
 console.log("✓ ร้านเว็บ FROST ผ่านทุกข้อ");

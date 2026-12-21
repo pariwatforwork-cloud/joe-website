@@ -19,6 +19,8 @@
 //   POST /frost/slip (multipart: image, ign, rank=รหัสสินค้า) -> รับสลิปเข้าคิว บอท Frost ตรวจกับ EasySlip แล้วส่งของในเกม
 //   GET  /frost/queue, POST /frost/done|staff -> (บอท Frost, Bearer FROST_BOT_SECRET) ดึงคิว / แจ้งผล / ส่งรายชื่อทีมงาน
 //   /frost/admin/me|products|orders|order|give|resend|test -> หลังบ้านร้าน (ทีมงาน) test = 🧪 ทดลองคำสั่งในเซิร์ฟจริง
+//   POST /frost/link/start, GET /frost/link/poll?poll= -> ล็อกอินด้วยบัญชีมายคราฟ: ขอโค้ด 6 หลัก / รอผู้เล่นพิมพ์ /web <โค้ด> ในเกม
+//   POST /frost/link {code, uuid, name}     -> (ปลั๊กอิน FrostLink, Bearer FROST_LINK_SECRET) ยืนยันโค้ดจากในเกม
 //   POST /kento/apply (JSON)                -> ใบสมัคร KENTO ACADEMY (kento.phuakphi.site) โพสต์ลงห้อง 📥・ใบสมัคร ในดิส ให้ทีมงานกดอนุมัติ
 //                                               { ..., edit: true } = แก้ใบตัวเองที่ยังรอตรวจ (แก้การ์ดเดิมในดิส ไม่โพสต์ใหม่)
 // voter/visitor = รหัสสุ่มที่เบราว์เซอร์สร้างเก็บไว้เอง (ไม่ใช่ข้อมูลส่วนตัว)
@@ -959,6 +961,48 @@ async function frostAdmin(request, env, allow, sub, url) {
   return json({ error: "not found" }, 404, allow);
 }
 
+// ---- ล็อกอินด้วยบัญชีมายคราฟ (ปลั๊กอิน FrostLink ในเซิร์ฟ: /web <โค้ด>) ----
+const LINK_MS = 5 * 60e3;
+async function frostLinkStart(env, allow) {
+  const now = Date.now();
+  if (Math.random() < 0.1) await env.DB.prepare("DELETE FROM frost_links WHERE at < ?").bind(now - LINK_MS).run();
+  const poll = randomHex(32);
+  for (let i = 0; i < 5; i++) { // โค้ดซ้ำกับที่ยังไม่หมดอายุ = สุ่มใหม่
+    const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 900000 + 100000);
+    const busy = await env.DB.prepare("SELECT 1 FROM frost_links WHERE code = ? AND at > ?").bind(code, now - LINK_MS).first();
+    if (busy) continue;
+    await env.DB.prepare("INSERT OR REPLACE INTO frost_links (code, poll, at) VALUES (?, ?, ?)").bind(code, await sha(poll), now).run();
+    return json({ code, poll, expires_in: LINK_MS / 1000 }, 200, allow);
+  }
+  return json({ error: "ลองใหม่อีกครั้ง" }, 503, allow);
+}
+// ปลั๊กอินยืนยัน: โค้ดถูก + ยังไม่หมดอายุ + ยังไม่ถูกใช้ → สร้าง session ของตัวละครนี้ เก็บรอหน้าเว็บมารับ
+export const frostMcName = (s) => (/^\.?[A-Za-z0-9_]{1,17}$/.test(String(s ?? "")) ? String(s) : null);
+async function frostLinkConfirm(request, env) {
+  const b = await request.json().catch(() => null);
+  const code = String(b?.code ?? "").trim(), name = frostMcName(b?.name), uuid = String(b?.uuid ?? "").toLowerCase();
+  if (!/^\d{6}$/.test(code) || !name || !/^[0-9a-f-]{32,36}$/.test(uuid)) return json({ error: "ข้อมูลไม่ถูกต้อง" }, 400, "*");
+  const now = Date.now();
+  const row = await env.DB.prepare("SELECT code FROM frost_links WHERE code = ? AND at > ? AND session IS NULL").bind(code, now - LINK_MS).first();
+  if (!row) return json({ error: "โค้ดไม่ถูกต้องหรือหมดอายุ กดขอโค้ดใหม่บนเว็บ" }, 404, "*");
+  const token = randomHex(32);
+  // Java = หัวจาก UUID / Bedrock (Floodgate) = ไม่มีสกินที่ mc-heads รู้จัก ใช้หัวตามชื่อแทน
+  const avatar = `https://mc-heads.net/avatar/${name.startsWith(".") ? "MHF_Steve" : uuid.replace(/-/g, "")}/64`;
+  await env.DB.prepare("INSERT INTO sessions (token, user_id, name, avatar, at, exp) VALUES (?, ?, ?, ?, ?, ?)")
+    .bind(await sha(token), "mc:" + uuid, name, avatar, now, now + SESSION_MS).run();
+  await env.DB.prepare("UPDATE frost_links SET uuid = ?, name = ?, session = ? WHERE code = ?").bind(uuid, name, token, code).run();
+  return json({ ok: true }, 200, "*");
+}
+async function frostLinkPoll(env, allow, poll) {
+  if (!/^[0-9a-f]{64}$/.test(poll)) return json({ error: "bad" }, 400, allow);
+  const row = await env.DB.prepare("SELECT code, at, session, name FROM frost_links WHERE poll = ?").bind(await sha(poll)).first();
+  if (!row || row.at < Date.now() - LINK_MS) return json({ error: "โค้ดหมดอายุ กดขอโค้ดใหม่", expired: true }, 410, allow);
+  if (!row.session) return json({ pending: true }, 200, allow);
+  await env.DB.prepare("DELETE FROM frost_links WHERE code = ?").bind(row.code).run(); // รับ session ได้ครั้งเดียว
+  return json({ token: row.session, name: row.name }, 200, allow);
+}
+const frostLinkAuth = (request, env) => { const t = bearer(request); return !!env.FROST_LINK_SECRET && t.length === env.FROST_LINK_SECRET.length && timingSafeEq(t, env.FROST_LINK_SECRET); };
+
 async function frostRoutes(request, env, allow, origin, url) {
   const { pathname } = url, M = request.method;
   if (M === "GET" && pathname === "/frost/products") {
@@ -977,6 +1021,9 @@ async function frostRoutes(request, env, allow, origin, url) {
     return payload ? json({ payload }, 200, allow) : json({ error: "ระบบ QR ยังไม่พร้อม แจ้งทีมงานในดิส" }, 503, allow);
   }
   if (M === "GET" && pathname === "/frost/my") return frostMy(request, env, allow);
+  if (M === "POST" && pathname === "/frost/link/start") return ORIGINS.has(origin) ? frostLinkStart(env, allow) : json({ error: "origin" }, 403, allow);
+  if (M === "GET" && pathname === "/frost/link/poll") return frostLinkPoll(env, allow, url.searchParams.get("poll") ?? "");
+  if (M === "POST" && pathname === "/frost/link") return frostLinkAuth(request, env) ? frostLinkConfirm(request, env) : json({ error: "unauthorized" }, 401, "*");
   if (M === "POST" && pathname === "/frost/slip") return ORIGINS.has(origin) ? frostSlip(request, env, allow) : json({ error: "origin" }, 403, allow);
   if (["/frost/queue", "/frost/done", "/frost/staff"].includes(pathname)) {
     if (!frostBot(request, env)) return json({ error: "unauthorized" }, 401, "*");
