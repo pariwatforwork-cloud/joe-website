@@ -937,8 +937,8 @@ function timingSafeEq(a, b) { let x = 0; for (let i = 0; i < a.length; i++) x |=
 export function frostAnnounce(o) {
   const friend = o.user_id.startsWith("mc:") && o.user_name && o.user_name.toLowerCase() !== o.ign.toLowerCase(); // ล็อกอินด้วย Discord ไม่รู้ชื่อในเกมคนจ่าย
   const t = (text, color) => ({ text, color });
-  return "tellraw @a " + JSON.stringify(["", { ...t("❄ FROST SHOP » ", "aqua"), bold: true }, t(friend ? o.user_name : "{ign}", "yellow"), t(" ได้ซื้อ ", "white"), t(o.product_name || o.rank, "gold"),
-    ...(friend ? [t(" ให้ ", "white"), t("{ign}", "yellow")] : []), t(" ในเว็บ ", "white"), t("frost.phuakphi.site", "gray")]);
+  return "tellraw @a " + JSON.stringify(["", t("❄ FROST ", "#7fd4ff"), t("SHOP ", "#c8f0ff"), t("» ", "dark_gray"), t(friend ? o.user_name : "{ign}", "white"), t(" ได้ซื้อ ", "gray"), t(o.product_name || o.rank, "#ffc21a"),
+    ...(friend ? [t(" ให้ ", "gray"), t("{ign}", "white")] : []), t(" ในเว็บ", "gray")]); // ไม่หนาและไม่ใส่ลิงก์ = ไม่ล้นเป็น 2 บรรทัดในแชท
 }
 // บอทรู้จักแค่ slip/manual/resend/test: เติมพ้อย = สลิปปกติ / ใช้พ้อยซื้อ = ให้ของเลยไม่มีสลิป
 async function frostQueue(request, env) {

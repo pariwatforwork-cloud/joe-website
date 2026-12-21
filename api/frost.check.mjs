@@ -199,8 +199,8 @@ await rankSync({ uuid, name: ".Mochi", ranks: ["default"] }); assert.equal(await
 // ประกาศในเกม: ซื้อของที่ไม่ใช่ยศ = มี 1 บรรทัดท้าย / ยศ เติมพ้อย ทีมงานให้ของ ส่งซ้ำ = ไม่มี / ไม่บอกผลสุ่ม
 {
   const { frostAnnounce } = await import("./worker.js"), said = (c) => JSON.parse(c.replace("tellraw @a ", "")).map((x) => x.text ?? x).join("");
-  assert.equal(said(frostAnnounce({ user_id: "mc:1", user_name: "Steve", ign: "steve", product_name: "CUTE♥" })), "❄ FROST SHOP » {ign} ได้ซื้อ CUTE♥ ในเว็บ frost.phuakphi.site");
-  assert.equal(said(frostAnnounce({ user_id: "mc:1", user_name: "Steve", ign: "Alex", product_name: 'A"B' })), '❄ FROST SHOP » Steve ได้ซื้อ A"B ให้ {ign} ในเว็บ frost.phuakphi.site');
+  assert.equal(said(frostAnnounce({ user_id: "mc:1", user_name: "Steve", ign: "steve", product_name: "CUTE♥" })), "❄ FROST SHOP » {ign} ได้ซื้อ CUTE♥ ในเว็บ");
+  assert.equal(said(frostAnnounce({ user_id: "mc:1", user_name: "Steve", ign: "Alex", product_name: 'A"B' })), '❄ FROST SHOP » Steve ได้ซื้อ A"B ให้ {ign} ในเว็บ');
   assert.ok(!frostAnnounce({ user_id: "123", user_name: "ชื่อดิส", ign: "Alex", product_name: "X" }).includes("ชื่อดิส"));
   sql.exec("UPDATE frost_orders SET status = 'granted' WHERE status = 'pending'");
   sql.prepare("UPDATE frost_orders SET points = 500 WHERE id = (SELECT max(id) FROM frost_orders WHERE user_id LIKE 'mc:%')").run();
