@@ -196,7 +196,7 @@ await rankSync({ uuid, name: ".Mochi", ranks: ["default"] }); assert.equal(await
   await doneBy(r.id, "granted"); assert.equal((await mine()).won, won);
   await call("/frost/admin/resend", { method: "POST", who: "b", body: { id: r.id } }); assert.equal(lastOrder().commands, o.commands); assert.equal(lastOrder().won, won);
 }
-// ประกาศในเกม: ซื้อ (พ้อย/สลิป) = มี 1 บรรทัดท้าย / เติมพ้อย ทีมงานให้ของ ส่งซ้ำ = ไม่มี / ไม่บอกผลสุ่ม
+// ประกาศในเกม: ซื้อของที่ไม่ใช่ยศ = มี 1 บรรทัดท้าย / ยศ เติมพ้อย ทีมงานให้ของ ส่งซ้ำ = ไม่มี / ไม่บอกผลสุ่ม
 {
   const { frostAnnounce } = await import("./worker.js"), said = (c) => JSON.parse(c.replace("tellraw @a ", "")).map((x) => x.text ?? x).join("");
   assert.equal(said(frostAnnounce({ user_id: "mc:1", user_name: "Steve", ign: "steve", product_name: "CUTE♥" })), "❄ FROST SHOP » {ign} ได้ซื้อ CUTE♥ ในเว็บ frost.phuakphi.site");
@@ -209,7 +209,7 @@ await rankSync({ uuid, name: ".Mochi", ranks: ["default"] }); assert.equal(await
   const tu = slip("topup", ""); tu.set("amount", "20"); await call("/frost/slip", { method: "POST", who: "b", body: tu });
   await call("/frost/admin/give", { method: "POST", who: "b", body: { product: "frost", ign: "Steve" } });
   const q = (await j(await call("/frost/queue", { bot: true }))).orders; assert.equal(q.length, 4);
-  assert.deepEqual(q.map((o) => o.commands.split("\n").filter((c) => c.startsWith("tellraw")).length), [1, 1, 0, 0]);
+  assert.deepEqual(q.map((o) => o.commands.split("\n").filter((c) => c.startsWith("tellraw")).length), [1, 0, 0, 0]); // ยศ = FrostGrant ประกาศเอง
   assert.ok(!("sale" in q[0])); assert.ok(!q[0].commands.split("\n").at(-1).includes(won)); assert.ok(!sql.prepare("SELECT commands FROM frost_orders WHERE id = ?").get(r.id).commands.includes("tellraw"));
 }
 console.log("✓ ร้านเว็บ FROST ผ่านทุกข้อ");
