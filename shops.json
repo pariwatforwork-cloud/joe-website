@@ -1,5 +1,29 @@
 [
   {
+    "id": "510baa07-6f5f-4a66-a55b-0b0fb8bbadce",
+    "src": "shops/510baa07-0.jpg",
+    "images": [
+      "shops/510baa07-0.jpg"
+    ],
+    "name": "Stella studio",
+    "desc": "Stella studio หมู่จักรวาลที่รอผู้เฝ้ามองมาค้นพบหรือสนใจมาเป็นส่วนเดียวกันสามารถคลิกลิงก์ได้เลยย",
+    "links": [
+      {
+        "label": "เปิดดู",
+        "url": "https://bot.phetrcharat.site/"
+      }
+    ],
+    "owner": {
+      "name": "𖥻 ׁ ׅ  maysa ! ⊹ ࣪ ˖ ໒꒱",
+      "avatar": "https://cdn.discordapp.com/avatars/1495353686376058882/36a55f745f69a6abd9c0af8e02cb7584.png?size=64"
+    },
+    "kind": "project",
+    "cats": [
+      "bedrock"
+    ],
+    "added": "2026-12-21T20:48:50.239Z"
+  },
+  {
     "id": "c3a0d29b-ac33-4e3b-8e9a-4649e82e940e",
     "src": "shops/c3a0d29b-0.webp",
     "images": [
