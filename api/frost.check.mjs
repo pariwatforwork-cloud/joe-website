@@ -6,7 +6,7 @@ const { default: worker, frostIgn, frostProductCheck, promptpayPayload } = await
 
 const sql = new DatabaseSync(":memory:");
 sql.exec("CREATE TABLE sessions (token TEXT, user_id TEXT, name TEXT, avatar TEXT, at INTEGER, exp INTEGER); CREATE TABLE admin_log (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER, who TEXT, kind TEXT, text TEXT);");
-for (const f of ["008-frost-orders.sql", "009-frost-shop.sql", "010-frost-link.sql"]) sql.exec(readFileSync("migrations/" + f, "utf8"));
+for (const f of ["008-frost-orders.sql", "009-frost-shop.sql", "010-frost-link.sql", "011-frost-points.sql"]) sql.exec(readFileSync("migrations/" + f, "utf8"));
 const wrap = (q, a = []) => ({
   first: async () => q.get(...a) ?? null,
   all: async () => ({ results: q.all(...a) }),
@@ -65,7 +65,7 @@ assert.equal(q.orders[0].price, 67); assert.equal(q.orders[0].commands, "frostgr
 // บอทแจ้งผล -> หน้า "รายการของฉัน" + ยอดขายในหลังบ้าน
 await call("/frost/done", { method: "POST", bot: true, body: { id: r.id, status: "granted", grantedAs: "Steve", transRef: "T1", amount: 67, sender: "ก" } });
 assert.equal((await j(await call("/frost/my"))).orders[0].status, "granted");
-assert.equal(await points(), 67); assert.equal(await points("c"), 0); // พ้อยแยกตามบัญชี
+assert.equal(await points(), 3); assert.equal(await points("c"), 0); // ซื้อด้วยเงินได้คืน 5% ปัดลง / แยกตามบัญชี
 let ad = await j(await call("/frost/admin/orders", { who: "b" }));
 assert.equal(ad.totals.all.baht, 67); assert.equal(ad.totals.today.n, 1);
 // ส่งของซ้ำ + ให้ของด้วยมือ = ออเดอร์ใหม่ mode อื่น ไม่นับเป็นยอดขาย
@@ -78,11 +78,11 @@ assert.equal(q.orders[1].commands, "frostgrant {ign} cute");
 ad = await j(await call("/frost/admin/orders", { who: "b" }));
 assert.equal(ad.totals.all.n, 1);
 for (const o of q.orders) await call("/frost/done", { method: "POST", bot: true, body: { id: o.id, status: "granted" } });
-assert.equal(await points(), 67); assert.equal(await points("b"), 0); // ส่งซ้ำ/ให้ของ ไม่ได้พ้อย
+assert.equal(await points(), 3); assert.equal(await points("b"), 0); // ส่งซ้ำ/ให้ของ ไม่ได้พ้อย
 // สลิปไม่ผ่าน -> ส่งซ้ำไม่ได้
 r = await j(await call("/frost/slip", { method: "POST", body: slip("cute") }));
 await call("/frost/done", { method: "POST", bot: true, body: { id: r.id, status: "rejected", reason: "สลิปนี้ใช้ไปแล้ว", transRef: "T1" } });
-assert.equal(await points(), 67); // สลิปไม่ผ่าน ไม่ได้พ้อย
+assert.equal(await points(), 3); // สลิปไม่ผ่าน ไม่ได้พ้อย
 assert.equal((await call("/frost/admin/resend", { method: "POST", who: "b", body: { id: r.id } })).status, 409);
 // กันยิงรัว: 8 สลิป/ชม.
 for (let i = 0; i < 6; i++) await call("/frost/slip", { method: "POST", body: slip("smpplus") });
@@ -122,4 +122,30 @@ assert.equal(r.status, 200);
 assert.equal(sql.prepare("SELECT user_id FROM frost_orders WHERE id = ?").get(r.id).user_id, "mc:" + uuid);
 // คนที่ล็อกอินด้วยมายคราฟ ไม่ใช่ทีมงาน
 assert.equal((await worker.fetch(new Request("https://x/frost/admin/me", { headers: { Origin: ORIGIN, Authorization: "Bearer " + mcTok } }), env, ctx)).status, 403);
+// ---- พ้อย: เติมด้วยสลิป / ใช้ซื้อของ / คืนเมื่อส่งของไม่สำเร็จ ----
+const topup = (amount, who = "c") => { const f = new FormData(); f.append("rank", "topup"); f.append("amount", amount); f.append("image", new File([new Uint8Array([1])], "s.jpg", { type: "image/jpeg" })); return call("/frost/slip", { method: "POST", who, body: f }); };
+const doneBy = (id, status, x = {}) => call("/frost/done", { method: "POST", bot: true, body: { id, status, ...x } });
+const pbuy = (product, who = "c", ign = "Steve") => call("/frost/points/buy", { method: "POST", who, body: { product, ign } });
+for (const bad of ["9", "10.5", "-50", "abc", "100001"]) assert.equal((await topup(bad)).status, 400);
+sql.exec("DELETE FROM frost_orders WHERE status = 'pending'");
+r = await j(await topup("100")); assert.equal(r.status, 200); assert.equal(await points("c"), 0);
+q = await j(await call("/frost/queue", { bot: true }));
+assert.equal(q.orders[0].mode, "slip"); assert.equal(q.orders[0].price, 100); assert.equal(q.orders[0].commands, "list"); assert.ok(frostIgn(q.orders[0].ign));
+await doneBy(r.id, "queued", { transRef: "T9", amount: 100 }); assert.equal(await points("c"), 100); // เซิร์ฟเกมปิด พ้อยก็เข้า
+await doneBy(r.id, "granted", { transRef: "T9", amount: 100 }); assert.equal(await points("c"), 100); // แจ้งผลซ้ำ ไม่ได้พ้อยซ้ำ
+assert.equal((await j(await call("/frost/admin/orders", { who: "b" }))).totals.all.baht, 167); // เงินเติมพ้อยนับเป็นยอดขาย
+assert.equal((await call("/frost/admin/resend", { method: "POST", who: "b", body: { id: r.id } })).status, 409);
+r = await j(await topup("50")); await doneBy(r.id, "rejected", { reason: "สลิปซ้ำ" }); assert.equal(await points("c"), 100);
+// ซื้อพร้อมกัน 2 ครั้ง พ้อยพอแค่ครั้งเดียว
+const two = await Promise.all([pbuy("smpplus"), pbuy("smpplus")]);
+assert.deepEqual(two.map((x) => x.status).sort(), [200, 409]); assert.equal(await points("c"), 33);
+r = await two.find((x) => x.status === 200).json();
+q = await j(await call("/frost/queue", { bot: true }));
+assert.equal(q.orders[0].mode, "manual"); assert.equal(q.orders[0].commands, "frostgrant {ign} smpplus"); assert.equal(q.orders[0].id, r.id);
+await doneBy(r.id, "rejected", { reason: "เซิร์ฟปิด" }); assert.equal(await points("c"), 100); // ส่งของไม่สำเร็จ = คืนพ้อย
+assert.equal((await call("/frost/admin/resend", { method: "POST", who: "b", body: { id: r.id } })).status, 409);
+r = await j(await pbuy("smpplus")); await doneBy(r.id, "granted", { grantedAs: "Steve" }); assert.equal(await points("c"), 33);
+assert.equal((await pbuy("frost")).status, 409); assert.equal((await pbuy("key-rare")).status, 400); assert.equal((await pbuy("cute", "c", "a;op")).status, 400); assert.equal((await pbuy("cute", "z")).status, 401);
+assert.equal((await j(await call("/frost/my", { who: "c" }))).orders[0].points, -67);
+assert.equal((await j(await call("/frost/admin/orders", { who: "b" }))).totals.all.baht, 167); // ใช้พ้อย ไม่นับยอดขายซ้ำ
 console.log("✓ ร้านเว็บ FROST ผ่านทุกข้อ");
