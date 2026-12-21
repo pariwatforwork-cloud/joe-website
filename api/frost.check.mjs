@@ -61,7 +61,7 @@ assert.equal(r.status, 200);
 const points = async (who = "a") => (await j(await call("/frost/my", { who }))).points;
 assert.equal(await points(), 0); // สลิปยังไม่ตรวจ = ยังไม่ได้พ้อย
 let q = await j(await call("/frost/queue", { bot: true }));
-assert.equal(q.orders[0].price, 67); assert.equal(q.orders[0].commands, "frostgrant {ign} smpplus"); assert.equal(q.orders[0].mode, "slip"); assert.ok(q.orders[0].slip);
+assert.equal(q.orders[0].price, 67); assert.equal(q.orders[0].commands.split("\n")[0], "frostgrant {ign} smpplus"); assert.equal(q.orders[0].mode, "slip"); assert.ok(q.orders[0].slip);
 // บอทแจ้งผล -> หน้า "รายการของฉัน" + ยอดขายในหลังบ้าน
 await call("/frost/done", { method: "POST", bot: true, body: { id: r.id, status: "granted", grantedAs: "Steve", transRef: "T1", amount: 67, sender: "ก" } });
 assert.equal((await j(await call("/frost/my"))).orders[0].status, "granted");
@@ -141,7 +141,7 @@ const two = await Promise.all([pbuy("smpplus"), pbuy("smpplus")]);
 assert.deepEqual(two.map((x) => x.status).sort(), [200, 409]); assert.equal(await points("c"), 33);
 r = await two.find((x) => x.status === 200).json();
 q = await j(await call("/frost/queue", { bot: true }));
-assert.equal(q.orders[0].mode, "manual"); assert.equal(q.orders[0].commands, "frostgrant {ign} smpplus"); assert.equal(q.orders[0].id, r.id);
+assert.equal(q.orders[0].mode, "manual"); assert.equal(q.orders[0].commands.split("\n")[0], "frostgrant {ign} smpplus"); assert.equal(q.orders[0].id, r.id);
 await doneBy(r.id, "rejected", { reason: "เซิร์ฟปิด" }); assert.equal(await points("c"), 100); // ส่งของไม่สำเร็จ = คืนพ้อย
 assert.equal((await call("/frost/admin/resend", { method: "POST", who: "b", body: { id: r.id } })).status, 409);
 r = await j(await pbuy("smpplus")); await doneBy(r.id, "granted", { grantedAs: "Steve" }); assert.equal(await points("c"), 33);
@@ -194,5 +194,21 @@ await rankSync({ uuid, name: ".Mochi", ranks: ["default"] }); assert.equal(await
   assert.equal((await mine()).won, null); // ยังไม่ส่ง = ไม่บอกผล
   await doneBy(r.id, "granted"); assert.equal((await mine()).won, won);
   await call("/frost/admin/resend", { method: "POST", who: "b", body: { id: r.id } }); assert.equal(lastOrder().commands, o.commands); assert.equal(lastOrder().won, won);
+}
+// ประกาศในเกม: ซื้อ (พ้อย/สลิป) = มี 1 บรรทัดท้าย / เติมพ้อย ทีมงานให้ของ ส่งซ้ำ = ไม่มี / ไม่บอกผลสุ่ม
+{
+  const { frostAnnounce } = await import("./worker.js"), said = (c) => JSON.parse(c.replace("tellraw @a ", "")).map((x) => x.text ?? x).join("");
+  assert.equal(said(frostAnnounce({ user_id: "mc:1", user_name: "Steve", ign: "steve", product_name: "CUTE♥" })), "❄ FROST SHOP » {ign} ได้ซื้อ CUTE♥ ในเว็บ frost.phuakphi.site");
+  assert.equal(said(frostAnnounce({ user_id: "mc:1", user_name: "Steve", ign: "Alex", product_name: 'A"B' })), '❄ FROST SHOP » Steve ได้ซื้อ A"B ให้ {ign} ในเว็บ frost.phuakphi.site');
+  assert.ok(!frostAnnounce({ user_id: "123", user_name: "ชื่อดิส", ign: "Alex", product_name: "X" }).includes("ชื่อดิส"));
+  sql.exec("UPDATE frost_orders SET status = 'granted' WHERE status = 'pending'");
+  sql.prepare("UPDATE frost_orders SET points = 500 WHERE id = (SELECT max(id) FROM frost_orders WHERE user_id LIKE 'mc:%')").run();
+  r = await j(await mcPts("spin", ".Mochi", 25)); const won = lastOrder().won;
+  await call("/frost/slip", { method: "POST", who: "b", body: slip("frost", "Steve") });
+  const tu = slip("topup", ""); tu.set("amount", "20"); await call("/frost/slip", { method: "POST", who: "b", body: tu });
+  await call("/frost/admin/give", { method: "POST", who: "b", body: { product: "frost", ign: "Steve" } });
+  const q = (await j(await call("/frost/queue", { bot: true }))).orders; assert.equal(q.length, 4);
+  assert.deepEqual(q.map((o) => o.commands.split("\n").filter((c) => c.startsWith("tellraw")).length), [1, 1, 0, 0]);
+  assert.ok(!("sale" in q[0])); assert.ok(!q[0].commands.split("\n").at(-1).includes(won)); assert.ok(!sql.prepare("SELECT commands FROM frost_orders WHERE id = ?").get(r.id).commands.includes("tellraw"));
 }
 console.log("✓ ร้านเว็บ FROST ผ่านทุกข้อ");

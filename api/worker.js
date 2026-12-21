@@ -933,11 +933,18 @@ async function frostMy(request, env, allow) {
 // บอท Frost ใช้: รหัสลับเดียวกันใน .env ของบอท (FROST_WEB_SECRET) และ secret ของ worker (FROST_BOT_SECRET)
 const frostBot = (request, env) => { const t = bearer(request); return !!env.FROST_BOT_SECRET && t.length === env.FROST_BOT_SECRET.length && timingSafeEq(t, env.FROST_BOT_SECRET); };
 function timingSafeEq(a, b) { let x = 0; for (let i = 0; i < a.length; i++) x |= a.charCodeAt(i) ^ b.charCodeAt(i); return x === 0; }
+// ประกาศในแชทเกมว่ามีคนซื้อ: ต่อท้ายคำสั่งตอนบอทมารับ ไม่เก็บลงออเดอร์ = ส่งซ้ำไม่ประกาศซ้ำ · บอทรันต่อเมื่อของส่งสำเร็จ · ไม่บอกผลสุ่ม (วงล้อในเว็บยังหมุนอยู่)
+export function frostAnnounce(o) {
+  const friend = o.user_id.startsWith("mc:") && o.user_name && o.user_name.toLowerCase() !== o.ign.toLowerCase(); // ล็อกอินด้วย Discord ไม่รู้ชื่อในเกมคนจ่าย
+  const t = (text, color) => ({ text, color });
+  return "tellraw @a " + JSON.stringify(["", { ...t("❄ FROST SHOP » ", "aqua"), bold: true }, t(friend ? o.user_name : "{ign}", "yellow"), t(" ได้ซื้อ ", "white"), t(o.product_name || o.rank, "gold"),
+    ...(friend ? [t(" ให้ ", "white"), t("{ign}", "yellow")] : []), t(" ในเว็บ ", "white"), t("frost.phuakphi.site", "gray")]);
+}
 // บอทรู้จักแค่ slip/manual/resend/test: เติมพ้อย = สลิปปกติ / ใช้พ้อยซื้อ = ให้ของเลยไม่มีสลิป
 async function frostQueue(request, env) {
-  const { results } = await env.DB.prepare(`SELECT id, rank, product_name, price, commands, CASE mode WHEN 'topup' THEN 'slip' WHEN 'points' THEN 'manual' ELSE mode END AS mode, note, by_name, ign, user_id, user_name, at, slip, slip_mime
+  const { results } = await env.DB.prepare(`SELECT id, rank, product_name, price, commands, CASE mode WHEN 'topup' THEN 'slip' WHEN 'points' THEN 'manual' ELSE mode END AS mode, mode IN ('slip', 'points') AS sale, note, by_name, ign, user_id, user_name, at, slip, slip_mime
     FROM frost_orders WHERE status = 'pending' ORDER BY id LIMIT 10`).all();
-  return json({ orders: results }, 200, "*");
+  return json({ orders: results.map(({ sale, ...o }) => (sale && o.commands ? { ...o, commands: o.commands + "\n" + frostAnnounce(o) } : o)) }, 200, "*");
 }
 async function frostDone(request, env) {
   const b = await request.json().catch(() => null);
