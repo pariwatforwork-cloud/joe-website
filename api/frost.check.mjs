@@ -15,7 +15,7 @@ const wrap = (q, a = []) => ({
 const DB = { prepare: (s) => { const q = sql.prepare(s); return { ...wrap(q), bind: (...a) => wrap(q, a) }; }, batch: async (list) => { for (const x of list) await x.run(); } };
 const sha = async (t) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))].map((b) => b.toString(16).padStart(2, "0")).join("");
 const tok = (c) => c.repeat(64);
-for (const [c, id, name] of [["a", "111111111111111111", "buyer"], ["b", "222222222222222222", "staff"], ["c", "333333333333333333", "nobody"]])
+for (const [c, id, name] of [["a", "mc:11111111-1111-4111-8111-111111111111", "buyer"], ["b", "mc:03dade4d-449f-4238-9351-b95589c1bdfa", "PARIWATX"], ["c", "mc:33333333-3333-4333-8333-333333333333", "PARIWATX"], ["d", "222222222222222222", "discord"], ["e", "mc:52a151fb-5bd9-438e-8145-d8311360ec6c", "SkylaxyChannel"]])
   sql.prepare("INSERT INTO sessions VALUES (?, ?, ?, '', 0, ?)").run(await sha(tok(c)), id, name, Date.now() + 1e9);
 globalThis.fetch = async () => { throw new Error("ห้ามยิงเน็ต"); };
 const env = { DB, FROST_BOT_SECRET: "s".repeat(32), PROMPTPAY_ID: "0812345678", FROST_LINK_SECRET: "L".repeat(32) };
@@ -38,11 +38,12 @@ let r = await j(await call("/frost/products"));
 assert.deepEqual(r.products.map((p) => p.id), ["frost", "cute", "smpplus"]); assert.equal(r.products[0].commands, undefined);
 assert.match((await j(await call("/frost/qr?price=67"))).payload, /540567\.00/);
 
-// หลังบ้าน: คนนอกเข้าไม่ได้ / บอทส่งรายชื่อทีมงาน แล้วเข้าได้
-assert.equal((await call("/frost/admin/me", { who: "b" })).status, 403);
-assert.equal((await call("/frost/staff", { method: "POST", body: { ids: ["222222222222222222"] } })).status, 401);
+// หลังบ้าน: เฉพาะ UUID ใน FROST_ADMINS (c ใช้ชื่อเดียวกับแอดมินก็เข้าไม่ได้) / session Discord ใช้กับร้านไม่ได้เลย แม้บอทส่งรายชื่อมา
 assert.equal((await call("/frost/staff", { method: "POST", bot: true, body: { ids: ["222222222222222222"] } })).status, 200);
-assert.equal((await call("/frost/admin/me", { who: "b" })).status, 200);
+env.ADMIN_IDS = "222222222222222222";
+for (const path of ["/frost/admin/me", "/frost/my"]) assert.equal((await call(path, { who: "d" })).status, 401);
+for (const path of ["/frost/slip", "/frost/points/buy"]) assert.equal((await call(path, { method: "POST", who: "d", body: {} })).status, 401);
+for (const who of ["b", "e"]) assert.equal((await call("/frost/admin/me", { who })).status, 200);
 assert.equal((await call("/frost/admin/me", { who: "c" })).status, 403);
 // เพิ่มสินค้าใหม่ + รูป / ซ่อนแล้วหายจากหน้าร้าน
 const png = "data:image/png;base64," + btoa("fakepng");
@@ -162,6 +163,10 @@ assert.equal((await rankSync({ uuid, name: ".Mochi", ranks: ["a,b"] })).status, 
 assert.equal(await own(), null); assert.equal((await mcSlip("frost", ".Mochi", 115)).status, 200); // ยังไม่รู้ยศ = ราคาเต็ม
 await rankSync({ uuid, name: ".Mochi", ranks: ["default", "smpplus"] });
 assert.equal((await own()).id, "smpplus");
+// มียศซิงก์แล้ว = ปลั๊กอินตัวใหม่ → โค้ด 10 หลัก ใช้ล็อกอินได้จริง
+{ const s10 = await j(await call("/frost/link/start", { method: "POST" })); assert.match(s10.code, /^\d{10}$/);
+  assert.equal((await link({ code: s10.code + "123", uuid, name: ".Mochi" })).status, 400);
+  assert.equal((await link({ code: s10.code, uuid, name: ".Mochi" })).status, 200); assert.match((await j(await call("/frost/link/poll?poll=" + s10.poll))).token, /^[0-9a-f]{64}$/); }
 assert.equal((await mcSlip("frost", ".Mochi", 115)).status, 409); // หน้าเว็บโชว์ราคาไม่ตรง = ไม่รับ
 assert.equal((await mcSlip("frost", ".Mochi", 1)).status, 409);
 r = await j(await mcSlip("frost", ".mochi", 48)); assert.equal(r.status, 200); // 115 - 67
