@@ -908,7 +908,6 @@ async function frostAdmin(request, env, allow, sub, url) {
         commands = excluded.commands, sort = excluded.sort, hidden = excluded.hidden, updated_at = excluded.updated_at`)
       .bind(p.id, p.cat, p.name, p.price, p.tag, p.perks, p.color, p.commands, p.sort, p.hidden, now).run();
     if (image !== undefined) await env.DB.prepare("UPDATE frost_products SET image = ?, image_mime = ? WHERE id = ?").bind(image?.data ?? null, image?.mime ?? null, p.id).run();
-    await logEvent(env, user.name, "frost", `ร้าน Frost: บันทึกสินค้า ${p.name} (${p.price} บาท)${p.hidden ? " [ซ่อน]" : ""}`);
     return json({ ok: true, id: p.id }, 200, allow);
   }
   if (M === "GET" && sub === "orders") {
@@ -930,7 +929,6 @@ async function frostAdmin(request, env, allow, sub, url) {
     if (!ign) return json({ error: "ใส่ชื่อในเกมที่จะใช้ทดลอง" }, 400, allow);
     const out = await env.DB.prepare(`INSERT INTO frost_orders (rank, ign, user_id, user_name, at, status, product_name, commands, mode, note, by_name)
       VALUES ('test', ?, ?, ?, ?, 'pending', '🧪 ทดลองคำสั่ง', ?, 'test', ?, ?)`).bind(ign, user.id, user.name, Date.now(), c.commands, String(b?.name ?? "").slice(0, 40), user.name).run();
-    await logEvent(env, user.name, "frost", `ร้าน Frost: ทดลองคำสั่ง${b?.name ? " (" + b.name + ")" : ""} -> ${ign}`);
     return json({ ok: true, id: out.meta.last_row_id }, 200, allow);
   }
   if (M === "GET" && sub === "order") {
@@ -955,7 +953,6 @@ async function frostAdmin(request, env, allow, sub, url) {
     }
     const out = await env.DB.prepare(`INSERT INTO frost_orders (rank, ign, user_id, user_name, at, status, product_name, price, commands, mode, note, by_name)
       VALUES (?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?)`).bind(product.id, ign, userId, userName, Date.now(), product.name, product.price, product.commands, sub === "give" ? "manual" : "resend", note, user.name).run();
-    await logEvent(env, user.name, "frost", `ร้าน Frost: ${sub === "give" ? "ให้ของ" : "ส่งของซ้ำ"} ${product.name} -> ${ign}${note ? " (" + note + ")" : ""}`);
     return json({ ok: true, id: out.meta.last_row_id }, 200, allow);
   }
   return json({ error: "not found" }, 404, allow);
