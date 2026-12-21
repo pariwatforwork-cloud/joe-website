@@ -781,7 +781,7 @@ async function kentoAdmin(request, env, allow) {
 // ล็อกอินด้วยตัวละครในเกมเท่านั้น หลังบ้าน = ตัวละครใน FROST_ADMINS
 const FROST_IGN = /^(?=.{3,16}$).?[A-Za-z0-9_]+$/; // เหมือน IGN_RE ของบอท (Bedrock = . นำหน้า)
 export const frostIgn = (s) => { let n = String(s ?? "").trim().replace(/\s+/g, "_"); if (n.startsWith(".")) n = n.slice(0, 16); return FROST_IGN.test(n) ? n : null; };
-export const FROST_CATS = ["rank", "box", "key", "item", "other"];
+export const FROST_CATS = ["rank", "shard", "box", "key", "item", "other"];
 const FROST_TOPUP_MIN = 10; // บาท (ทุกสลิปกินโควต้า EasySlip) ตัวเลขเดียวกันอยู่ในหน้าเว็บ index.html
 const FROST_COLORS = ["ice", "pink", "gold", "green", "purple", "red"];
 const PUBLIC_COLS = "id, cat, name, price, tag, perks, color, (image IS NOT NULL) AS has_image, sort, hidden, updated_at";
