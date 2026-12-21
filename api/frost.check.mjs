@@ -6,7 +6,7 @@ const { default: worker, frostIgn, frostProductCheck, promptpayPayload } = await
 
 const sql = new DatabaseSync(":memory:");
 sql.exec("CREATE TABLE sessions (token TEXT, user_id TEXT, name TEXT, avatar TEXT, at INTEGER, exp INTEGER); CREATE TABLE admin_log (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER, who TEXT, kind TEXT, text TEXT);");
-for (const f of ["008-frost-orders.sql", "009-frost-shop.sql", "010-frost-link.sql", "011-frost-points.sql", "012-frost-ranks.sql"]) sql.exec(readFileSync("migrations/" + f, "utf8"));
+for (const f of ["008-frost-orders.sql", "009-frost-shop.sql", "010-frost-link.sql", "011-frost-points.sql", "012-frost-ranks.sql", "013-frost-won.sql"]) sql.exec(readFileSync("migrations/" + f, "utf8"));
 const wrap = (q, a = []) => ({
   first: async () => q.get(...a) ?? null,
   all: async () => ({ results: q.all(...a) }),
@@ -94,7 +94,7 @@ r = await j(await call("/frost/admin/test", { method: "POST", who: "b", body: { 
 assert.equal(r.status, 200);
 q = await j(await call("/frost/queue", { bot: true }));
 const t1 = q.orders.find((o) => o.id === r.id);
-assert.equal(t1.mode, "test"); assert.equal(t1.commands, "random: fe spawn a | fe spawn b\nsay {ign}");
+assert.equal(t1.mode, "test"); assert.match(t1.commands, /^fe spawn [ab]\nsay \{ign\}$/);
 await call("/frost/done", { method: "POST", bot: true, body: { id: r.id, status: "granted", reason: "fe spawn b → Boss spawned" } });
 const one = await j(await call("/frost/admin/order?id=" + r.id, { who: "b" }));
 assert.equal(one.status, "granted"); assert.match(one.reason, /Boss spawned/);
@@ -177,4 +177,22 @@ assert.equal((await mcPts("aurora", ".Mochi", 200)).status, 409);
 r = await j(await mcPts("aurora", ".Mochi", 85)); assert.equal(r.status, 200); assert.equal(lastOrder().points, -85);
 await doneBy(r.id, "rejected"); assert.equal((await own()).id, "frost"); // ส่งไม่สำเร็จ ยศไม่เปลี่ยน
 await rankSync({ uuid, name: ".Mochi", ranks: ["default"] }); assert.equal(await own(), null); // โดนถอดยศ = ส่วนลดหาย
+// ของสุ่มแบบมีชื่อ: สุ่มที่ API / ไม่บอกผลก่อนของส่ง / ส่งซ้ำได้ของเดิม / คำสั่งไม่หลุดหน้าเว็บ
+{
+  const { frostRoll, frostSpins } = await import("./worker.js"), line = "random: ตาบอด => fe {ign} blind | ขุด 3×3 => /fe {ign} tunnel";
+  assert.deepEqual(frostSpins(line), ["ตาบอด", "ขุด 3×3"]); assert.equal(frostSpins("random: a | b"), null); assert.equal(frostSpins("give {ign} x"), null);
+  const n = {}; for (let i = 0; i < 4000; i++) { const x = frostRoll(line); n[x.won + ":" + x.commands] = (n[x.won + ":" + x.commands] ?? 0) + 1; }
+  assert.deepEqual(Object.keys(n).sort(), ["ขุด 3×3:fe {ign} tunnel", "ตาบอด:fe {ign} blind"]); assert.ok(Object.values(n).every((v) => v > 1800));
+  assert.deepEqual(frostRoll("give {ign} x\nsay hi"), { commands: "give {ign} x\nsay hi", won: null });
+  assert.match((await j(await call("/frost/admin/test", { method: "POST", who: "b", body: { commands: "random: ก => a | b", ign: "Steve" } }))).error, /ครบ/);
+  sql.prepare("INSERT INTO frost_products (id, cat, name, price, commands) VALUES ('spin', 'item', 'สุ่ม', 25, ?)").run(line);
+  const pub = (await j(await call("/frost/products"))).products.find((p) => p.id === "spin"); assert.equal(pub.spins.length, 2); assert.ok(!("commands" in pub));
+  sql.prepare("UPDATE frost_orders SET points = 500 WHERE id = (SELECT max(id) FROM frost_orders WHERE user_id LIKE 'mc:%')").run();
+  r = await j(await mcPts("spin", ".Mochi", 25)); assert.equal(r.status, 200);
+  const o = lastOrder(), won = o.won; assert.ok(pub.spins.includes(won)); assert.ok(!o.commands.includes("random:"));
+  const mine = async () => (await j(await mcReq("/frost/my"))).orders.find((x) => x.id === r.id);
+  assert.equal((await mine()).won, null); // ยังไม่ส่ง = ไม่บอกผล
+  await doneBy(r.id, "granted"); assert.equal((await mine()).won, won);
+  await call("/frost/admin/resend", { method: "POST", who: "b", body: { id: r.id } }); assert.equal(lastOrder().commands, o.commands); assert.equal(lastOrder().won, won);
+}
 console.log("✓ ร้านเว็บ FROST ผ่านทุกข้อ");

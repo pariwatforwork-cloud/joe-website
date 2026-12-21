@@ -801,11 +801,25 @@ export function promptpayPayload(promptpayId, amount) {
 const b64 = (bytes) => { let s = ""; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s); };
 
 // คำสั่งในเกม (บรรทัดละคำสั่ง ตัด / หน้าออก) -> { commands } หรือ { error }
-// "random: คำสั่ง A | คำสั่ง B" = บอทสุ่มรัน 1 คำสั่งต่อการซื้อ 1 ครั้ง
+// "random: คำสั่ง A | คำสั่ง B" = สุ่ม 1 คำสั่งต่อการซื้อ 1 ครั้ง · ใส่ชื่อทุกตัว "random: ชื่อ A => คำสั่ง A | ชื่อ B => คำสั่ง B" = หน้าเว็บมีวงล้อสุ่ม
+const frostOpts = (line) => (/^random:/i.test(line) ? line.slice(7).split("|").map((x) => { const [, label, cmd] = x.trim().match(/^(?:([^{}"=>]{1,30}?)\s*=>\s*)?(.*)$/); return { label, cmd: cmd.trim().replace(/^\//, "") }; }).filter((o) => o.cmd) : null);
+// ชื่อของที่สุ่มได้ (โชว์บนวงล้อ) หรือ null = ไม่ใช่ของสุ่มแบบมีชื่อ
+export const frostSpins = (commands) => { const o = String(commands ?? "").split("\n").map(frostOpts).find((x) => x?.length > 1 && x.every((y) => y.label)); return o ? o.map((x) => x.label) : null; };
+// สุ่มตั้งแต่ตอนสร้างออเดอร์: บอทได้คำสั่งเดียวที่สุ่มแล้ว · won = ชื่อที่ได้ (บอกลูกค้าหลังของส่งแล้วเท่านั้น ดู frostMy)
+export function frostRoll(commands) {
+  let won = null;
+  const out = String(commands ?? "").split("\n").map((l) => {
+    const o = frostOpts(l); if (!o?.length) return l;
+    const pick = o[crypto.getRandomValues(new Uint32Array(1))[0] % o.length];
+    won ??= pick.label ?? null; return pick.cmd;
+  }).join("\n");
+  return { commands: out, won };
+}
 export function frostCommandsCheck(text, needIgn = true) {
   const cmds = String(text ?? "").replace(/\r/g, "").split("\n").map((l) => l.trim().replace(/^\//, "")).filter(Boolean);
   if (!cmds.length || cmds.length > 10 || cmds.some((c) => c.length > 400)) return { error: "คำสั่งในเกม 1-10 บรรทัด บรรทัดละไม่เกิน 400 ตัว" };
   for (const c of cmds) if (/^random:/i.test(c) && c.slice(7).split("|").map((x) => x.trim().replace(/^\//, "")).filter(Boolean).length < 2) return { error: "บรรทัด random: ต้องมีอย่างน้อย 2 คำสั่ง คั่นด้วย |" };
+  if (cmds.some((c) => { const o = frostOpts(c); return o && o.some((x) => x.label) && !o.every((x) => x.label); })) return { error: "บรรทัด random: ถ้าใส่ชื่อ (ชื่อ => คำสั่ง) ต้องใส่ให้ครบทุกตัว" };
   if (needIgn && !cmds.some((c) => c.includes("{ign}"))) return { error: "คำสั่งในเกมต้องมี {ign} (ชื่อผู้ซื้อ) อย่างน้อย 1 บรรทัด" };
   return { commands: cmds.join("\n") };
 }
@@ -885,9 +899,10 @@ async function frostSlip(request, env, allow) {
   // กันยิงรัว / เปลืองโควต้า EasySlip: ส่งได้ 8 ครั้งต่อชั่วโมงต่อคน
   const { n } = await env.DB.prepare("SELECT COUNT(*) AS n FROM frost_orders WHERE user_id = ? AND at > ? AND mode IN ('slip', 'topup')").bind(user.id, Date.now() - 3600e3).first();
   if (n >= 8) return json({ error: "ส่งสลิปบ่อยเกินไป รอสักครู่ หรือติดต่อทีมงานในดิส" }, 429, allow);
-  const out = await env.DB.prepare(`INSERT INTO frost_orders (rank, ign, user_id, user_name, at, status, slip, slip_mime, product_name, price, commands, mode)
-    VALUES (?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?)`)
-    .bind(p.id, ign, user.id, user.name, Date.now(), b64(new Uint8Array(await image.arrayBuffer())), image.type, p.name, p.price, p.commands, topup ? "topup" : "slip").run();
+  const roll = frostRoll(p.commands);
+  const out = await env.DB.prepare(`INSERT INTO frost_orders (rank, ign, user_id, user_name, at, status, slip, slip_mime, product_name, price, commands, won, mode)
+    VALUES (?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?)`)
+    .bind(p.id, ign, user.id, user.name, Date.now(), b64(new Uint8Array(await image.arrayBuffer())), image.type, p.name, p.price, roll.commands, roll.won, topup ? "topup" : "slip").run();
   return json({ ok: true, id: out.meta.last_row_id }, 200, allow);
 }
 // ใช้พ้อยซื้อของ: เช็กยอด+ตัดพ้อยใน INSERT คำสั่งเดียว = กดรัว/เปิดหลายแท็บก็ใช้เกินยอดไม่ได้ (ส่งของไม่สำเร็จ = frostDone คืนพ้อย)
@@ -900,17 +915,17 @@ async function frostPointsBuy(request, env, allow) {
   if (!ign) return json({ error: "ชื่อในเกมไม่ถูกต้อง (อังกฤษ ตัวเลข _ ยาว 3-16 ตัว มือถือ/Bedrock ใส่ . นำหน้า เช่น .Steve)" }, 400, allow);
   p = await frostPriceFor(env, user, p, ign, b.price);
   if (p.error) return json({ error: p.error }, 409, allow);
-  const cost = Math.ceil(p.price);
-  const out = await env.DB.prepare(`INSERT INTO frost_orders (rank, ign, user_id, user_name, at, status, product_name, price, commands, mode, note, by_name, points)
-    SELECT ?, ?, ?, ?, ?, 'pending', ?, ?, ?, 'points', ?, 'ใช้พ้อยซื้อในเว็บ', ? WHERE (SELECT COALESCE(SUM(points), 0) FROM frost_orders WHERE user_id = ?) >= ?`)
-    .bind(p.id, ign, user.id, user.name, Date.now(), p.name, p.price, p.commands, `จ่าย ${cost} พ้อย`, -cost, user.id, cost).run();
+  const cost = Math.ceil(p.price), roll = frostRoll(p.commands);
+  const out = await env.DB.prepare(`INSERT INTO frost_orders (rank, ign, user_id, user_name, at, status, product_name, price, commands, won, mode, note, by_name, points)
+    SELECT ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, 'points', ?, 'ใช้พ้อยซื้อในเว็บ', ? WHERE (SELECT COALESCE(SUM(points), 0) FROM frost_orders WHERE user_id = ?) >= ?`)
+    .bind(p.id, ign, user.id, user.name, Date.now(), p.name, p.price, roll.commands, roll.won, `จ่าย ${cost} พ้อย`, -cost, user.id, cost).run();
   if (!out.meta.changes) return json({ error: "พ้อยไม่พอ เติมพ้อยก่อนนะ" }, 409, allow);
   return json({ ok: true, id: out.meta.last_row_id }, 200, allow);
 }
 async function frostMy(request, env, allow) {
   const user = await sessionUser(request, env);
   if (!user) return json({ error: "ล็อกอินด้วย Discord ก่อนนะ", login: true }, 401, allow);
-  const { results } = await env.DB.prepare("SELECT id, rank, product_name, ign, amount, price, status, reason, granted_as, at, mode, points FROM frost_orders WHERE user_id = ? AND mode IN ('slip', 'topup', 'points') ORDER BY id DESC LIMIT 10").bind(user.id).all();
+  const { results } = await env.DB.prepare("SELECT id, rank, product_name, ign, amount, price, status, reason, granted_as, at, mode, points, CASE WHEN status IN ('granted', 'queued') THEN won END AS won FROM frost_orders WHERE user_id = ? AND mode IN ('slip', 'topup', 'points') ORDER BY id DESC LIMIT 10").bind(user.id).all();
   const { points } = await env.DB.prepare("SELECT COALESCE(SUM(points), 0) AS points FROM frost_orders WHERE user_id = ?").bind(user.id).first();
   return json({ orders: results, points, own: await frostOwned(env, user) }, 200, allow);
 }
@@ -978,7 +993,7 @@ async function frostAdmin(request, env, allow, sub, url) {
   }
   if (M === "GET" && sub === "orders") {
     const before = Number(url.searchParams.get("before")) || 2 ** 53, status = url.searchParams.get("status") ?? "";
-    const { results } = await env.DB.prepare(`SELECT id, rank, product_name, ign, user_id, user_name, amount, price, status, reason, granted_as, trans_ref, at, mode, note, by_name
+    const { results } = await env.DB.prepare(`SELECT id, rank, product_name, ign, user_id, user_name, amount, price, status, reason, granted_as, trans_ref, at, mode, note, by_name, won
       FROM frost_orders WHERE id < ? AND (? = '' OR status = ?) ORDER BY id DESC LIMIT 100`).bind(before, status, status).all();
     // ยอดขาย = สลิปที่ผ่านแล้ว (ได้ของ / รอเข้าเกม) เวลาไทย
     const day = new Date(Date.now() + 7 * 3600e3); day.setUTCHours(0, 0, 0, 0);
@@ -994,7 +1009,7 @@ async function frostAdmin(request, env, allow, sub, url) {
     if (c.error) return json({ error: c.error }, 400, allow);
     if (!ign) return json({ error: "ใส่ชื่อในเกมที่จะใช้ทดลอง" }, 400, allow);
     const out = await env.DB.prepare(`INSERT INTO frost_orders (rank, ign, user_id, user_name, at, status, product_name, commands, mode, note, by_name)
-      VALUES ('test', ?, ?, ?, ?, 'pending', '🧪 ทดลองคำสั่ง', ?, 'test', ?, ?)`).bind(ign, user.id, user.name, Date.now(), c.commands, String(b?.name ?? "").slice(0, 40), user.name).run();
+      VALUES ('test', ?, ?, ?, ?, 'pending', '🧪 ทดลองคำสั่ง', ?, 'test', ?, ?)`).bind(ign, user.id, user.name, Date.now(), frostRoll(c.commands).commands, String(b?.name ?? "").slice(0, 40), user.name).run();
     return json({ ok: true, id: out.meta.last_row_id }, 200, allow);
   }
   if (M === "GET" && sub === "order") {
@@ -1011,7 +1026,7 @@ async function frostAdmin(request, env, allow, sub, url) {
       if (o.mode === "topup") return json({ error: "ออเดอร์เติมพ้อยไม่มีของให้ส่งซ้ำ" }, 409, allow);
       if (o.status === "rejected" && o.mode === "points") return json({ error: "ออเดอร์นี้คืนพ้อยให้ลูกค้าแล้ว ส่งของซ้ำไม่ได้" }, 409, allow);
       if (o.status === "rejected" && o.mode === "slip") return json({ error: "สลิปไม่ผ่าน ส่งของซ้ำไม่ได้ (ใช้ ให้ของ แทนถ้าจะให้จริง)" }, 409, allow);
-      product = { id: o.rank, name: o.product_name, commands: o.commands, price: o.price }; ign = o.ign; userId = o.user_id; userName = o.user_name;
+      product = { id: o.rank, name: o.product_name, commands: o.commands, price: o.price, won: o.won }; ign = o.ign; userId = o.user_id; userName = o.user_name;
       note = `ส่งซ้ำจาก #${o.id}` + (note ? " · " + note : "");
     } else {
       product = await env.DB.prepare("SELECT id, name, price, commands FROM frost_products WHERE id = ?").bind(String(b?.product ?? "")).first();
@@ -1019,8 +1034,9 @@ async function frostAdmin(request, env, allow, sub, url) {
       if (!product) return json({ error: "เลือกสินค้า" }, 400, allow);
       if (!ign) return json({ error: "ชื่อในเกมไม่ถูกต้อง" }, 400, allow);
     }
-    const out = await env.DB.prepare(`INSERT INTO frost_orders (rank, ign, user_id, user_name, at, status, product_name, price, commands, mode, note, by_name)
-      VALUES (?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?)`).bind(product.id, ign, userId, userName, Date.now(), product.name, product.price, product.commands, sub === "give" ? "manual" : "resend", note, user.name).run();
+    const roll = frostRoll(product.commands); // ส่งซ้ำ = คำสั่งเดิมที่สุ่มไว้แล้ว ไม่สุ่มใหม่
+    const out = await env.DB.prepare(`INSERT INTO frost_orders (rank, ign, user_id, user_name, at, status, product_name, price, commands, won, mode, note, by_name)
+      VALUES (?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?)`).bind(product.id, ign, userId, userName, Date.now(), product.name, product.price, roll.commands, product.won ?? roll.won, sub === "give" ? "manual" : "resend", note, user.name).run();
     return json({ ok: true, id: out.meta.last_row_id }, 200, allow);
   }
   return json({ error: "not found" }, 404, allow);
@@ -1071,8 +1087,8 @@ const frostLinkAuth = (request, env) => { const t = bearer(request); return !!en
 async function frostRoutes(request, env, allow, origin, url) {
   const { pathname } = url, M = request.method;
   if (M === "GET" && pathname === "/frost/products") {
-    const { results } = await env.DB.prepare(`SELECT ${PUBLIC_COLS} FROM frost_products WHERE hidden = 0 ORDER BY sort, price DESC`).all();
-    return json({ products: results }, 200, allow);
+    const { results } = await env.DB.prepare(`SELECT ${PUBLIC_COLS}, commands FROM frost_products WHERE hidden = 0 ORDER BY sort, price DESC`).all();
+    return json({ products: results.map(({ commands, ...p }) => ({ ...p, spins: frostSpins(commands) })) }, 200, allow);
   }
   const img = pathname.match(/^\/frost\/img\/([a-z0-9-]{2,32})$/);
   if (M === "GET" && img) {
