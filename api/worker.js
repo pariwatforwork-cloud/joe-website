@@ -696,7 +696,8 @@ async function kentoMine(env, user, bot) {
   if (!row) return { status: "none" };
   const r = row.msg_id ? await bot("GET", `/channels/${row.channel_id}/messages/${row.msg_id}`) : null;
   if (r && !r.ok && r.status !== 404) throw new Error("discord " + r.status);
-  return { ...kentoStatus(r?.ok ? await r.json() : null), data: JSON.parse(row.data) };
+  const card = r?.ok ? await r.json() : null;
+  return { ...kentoStatus(card), data: JSON.parse(row.data), card }; // card = ใช้ตอนแก้ใบ (หน้าเว็บไม่ได้รับ)
 }
 
 export const kentoMessage = (user, f) => ({
@@ -1034,20 +1035,29 @@ async function frostRoutes(request, env, allow, origin, url) {
   return null;
 }
 
-// แก้ใบที่ยังรอตรวจ: เขียนทับการ์ดเดิมในห้องใบสมัคร (ปุ่มเดิมยังอยู่) + ข้อมูลใน D1
-// shortcut: ถ้าทีมงานกด 📞 ในวินาทีเดียวกับที่ผู้สมัครกดบันทึก ช่อง 📞 บนการ์ดอาจถูกทับ ถ้าเจอจริงค่อยอ่านการ์ดก่อน PATCH แล้วเก็บช่องที่บอทเขียนไว้
+// แก้ใบ (รอตรวจ / เรียกสัมภาษณ์ / ผ่านแล้ว): เขียนทับการ์ดเดิมในห้องใบสมัคร + ข้อมูลใน D1
+// ช่องที่บอทเขียน (📞 ✅ ✏️ แก้:) สี หัวการ์ด และปุ่ม = ของการ์ดเดิม สถานะไม่หาย
 const KENTO_EDITED = "แก้ไขโดยผู้สมัคร"; // ท้ายการ์ด = ป้าย ✏️ แก้แล้ว ในหลังบ้าน
+export const KENTO_EDITABLE = ["pending", "call", "ok"]; // ไม่ผ่าน = ส่งใบใหม่แทน
+export function kentoEditedCard(card, user, f, status) {
+  const msg = kentoMessage(user, f), e = msg.embeds[0], old = card?.embeds?.[0] ?? {}, labels = new Set(KENTO_FIELDS.map(([, l]) => l));
+  e.fields.push(...(old.fields ?? []).filter((x) => !labels.has(x.name)));
+  if (old.color != null) e.color = old.color;
+  if (old.title) e.title = old.title.replace(/ใบสมัคร: .*$/, "ใบสมัคร: " + f.charName);
+  if (!e.footer.text.includes(KENTO_EDITED)) e.footer.text += " · " + KENTO_EDITED;
+  if (card) msg.components = card.components ?? [];
+  msg.content = status === "pending" ? "✏️ ผู้สมัครแก้ใบสมัครแล้ว รอทีมงานตรวจ" : card?.content ?? "";
+  return msg;
+}
 async function kentoEdit(env, bot, user, f, mine, allow) {
   const row = await env.DB.prepare("SELECT channel_id, msg_id FROM kento_apply WHERE user_id = ?").bind(user.id).first();
+  if (f.group !== mine.data?.group && mine.status !== "pending") return json({ error: "ทีมงานตรวจใบแล้ว ย้ายกลุ่มเองไม่ได้ ติดต่อทีมงานในดิสนะ" }, 409, allow); // ยศกลุ่มในดิสไม่ย้ายตาม
   if (f.group !== mine.data?.group && KENTO_LIMIT[f.group]) { // ย้ายกลุ่ม: กลุ่มใหม่ต้องยังมีที่ (การ์ดเรายังนับอยู่กลุ่มเดิม)
     const roles = await bot("GET", `/guilds/${KENTO_GUILD}/roles`).then((r) => r.json());
     slotCache = { at: Date.now(), data: await kentoSlots(bot, roles, { id: row.channel_id }) };
     if (!slotCache.data[f.group].left) return json({ error: `กลุ่ม ${f.group} เต็มแล้ว (${KENTO_LIMIT[f.group]} คน) เลือกกลุ่มอื่นนะ`, slots: slotCache.data }, 409, allow);
   }
-  const msg = kentoMessage(user, f);
-  msg.content = "✏️ ผู้สมัครแก้ใบสมัครแล้ว รอทีมงานตรวจ";
-  msg.embeds[0].footer.text += " · " + KENTO_EDITED;
-  const r = await bot("PATCH", `/channels/${row.channel_id}/messages/${row.msg_id}`, msg);
+  const r = await bot("PATCH", `/channels/${row.channel_id}/messages/${row.msg_id}`, kentoEditedCard(mine.card, user, f, mine.status));
   if (!r.ok) { console.error("kento edit", r.status, await r.text()); return json({ error: "แก้การ์ดในดิสไม่สำเร็จ ลองใหม่อีกทีนะ" }, 502, allow); }
   slotCache.at = 0;
   await env.DB.prepare("UPDATE kento_apply SET data = ? WHERE user_id = ?").bind(JSON.stringify(f), user.id).run();
@@ -1065,9 +1075,9 @@ async function kentoApply(request, env, allow) {
   const bot = kentoBot(env);
   // ส่งใหม่ได้เมื่อใบเดิมไม่ผ่าน (แก้ตามที่ทีมงานบอก) หรือทีมงานลบการ์ดทิ้ง / ใบที่ยังรอตรวจ = ห้ามส่งซ้ำ (กันสแปมห้องทีมงาน)
   const mine = await kentoMine(env, user, bot);
-  if (mine.status === "pending") return body?.edit === true ? kentoEdit(env, bot, user, f, mine, allow)
-    : json({ error: "ใบสมัครของคุณรอทีมงานตรวจอยู่นะ ยังส่งซ้ำไม่ได้" }, 429, allow);
-  if (body?.edit === true) return json({ error: "ใบสมัครนี้ทีมงานตรวจไปแล้ว แก้ไม่ได้แล้วนะ" }, 409, allow);
+  if (body?.edit === true) return KENTO_EDITABLE.includes(mine.status) ? kentoEdit(env, bot, user, f, mine, allow)
+    : json({ error: "ใบนี้แก้ไม่ได้แล้ว ส่งใบใหม่ได้เลยนะ" }, 409, allow);
+  if (mine.status === "pending") return json({ error: "ใบสมัครของคุณรอทีมงานตรวจอยู่นะ ยังส่งซ้ำไม่ได้" }, 429, allow);
   if (mine.status === "call") return json({ error: "คุณได้รับเรียกสัมภาษณ์แล้ว ดูวัน-เวลาใน DM จากบอทนะ" }, 409, allow);
 
   const mem = await bot("GET", `/guilds/${KENTO_GUILD}/members/${user.id}`);
@@ -1148,7 +1158,8 @@ export default {
         const user = await sessionUser(request, env);
         if (!user) return json({ error: "ล็อกอินด้วย Discord ก่อนนะ", login: true }, 401, allow);
         if (!env.KENTO_BOT_TOKEN) return json({ status: "none" }, 200, allow);
-        return json(await kentoMine(env, user, kentoBot(env)), 200, allow);
+        const { card, ...mine } = await kentoMine(env, user, kentoBot(env));
+        return json(mine, 200, allow);
       }
       if (request.method === "GET" && pathname === "/kento/admin") {
         if (!ORIGINS.has(origin)) return json({ error: "origin" }, 403, allow);
