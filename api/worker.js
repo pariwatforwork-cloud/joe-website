@@ -872,7 +872,7 @@ async function frostPriceFor(env, user, p, ign, asked) {
     if (own.price >= p.price) return { error: `${own.name} มียศ ${own.label} อยู่แล้ว (ซื้อให้เพื่อนใส่ชื่อเพื่อนได้)` };
     out = { ...p, price: Math.max(1, Math.round((p.price - own.price) * 100) / 100), name: `${p.name} (อัปเกรดจาก ${own.label})` };
   }
-  return Number(asked) === out.price ? out : { error: "ราคาเปลี่ยนจากที่หน้าเว็บโชว์ รีเฟรชหน้าแล้วลองใหม่นะ ถ้าโอนไปแล้วเปิดตั๋วในดิสพร้อมสลิปได้เลย" };
+  return Number(asked) === out.price ? out : { error: "ราคาเปลี่ยนจากที่หน้าเว็บโชว์ รีเฟรชหน้าแล้วลองใหม่นะ" };
 }
 // ปลั๊กอิน FrostLink ส่งยศมา (แทนที่ของเดิมทั้งหมด = ถอดยศแล้วส่วนลดหายด้วย)
 async function frostRankSync(request, env) {
@@ -883,29 +883,25 @@ async function frostRankSync(request, env) {
   return json({ ok: true }, 200, "*");
 }
 
+// สลิป (เงินบาท) ใช้เติมพ้อยอย่างเดียว ของในร้านซื้อด้วยพ้อยที่ frostPointsBuy
 async function frostSlip(request, env, allow) {
   const user = await frostUser(request, env);
   if (!user) return json({ error: "ล็อกอินด้วยตัวละครในเกมก่อนนะ", login: true }, 401, allow);
   if (Number(request.headers.get("Content-Length") ?? 0) > 3 * 1024 * 1024) return json({ error: "รูปใหญ่เกินไป" }, 413, allow);
   const form = await request.formData().catch(() => null);
-  const topup = form?.get("rank") === "topup", amount = Number(form?.get("amount")), image = form?.get("image");
-  if (topup && !(Number.isInteger(amount) && amount >= FROST_TOPUP_MIN && amount <= 100000)) return json({ error: `เติมพ้อยขั้นต่ำ ${FROST_TOPUP_MIN} บาท (จำนวนเต็ม)` }, 400, allow);
+  const amount = Number(form?.get("amount")), image = form?.get("image");
+  // หน้าเก่าที่เปิดค้างไว้ยังส่งสลิปซื้อของตรง ๆ: ยังไม่ใช้สลิปนี้ เอาไปเติมพ้อยได้
+  if (form?.get("rank") !== "topup") return json({ error: "ร้านเปลี่ยนมาใช้พ้อยซื้อแล้ว รีเฟรชหน้านี้ ถ้าโอนเงินไปแล้วให้กดเติมพ้อย ใส่ยอดที่โอน แล้วแนบสลิปเดิมได้เลย" }, 409, allow);
+  if (!(Number.isInteger(amount) && amount >= FROST_TOPUP_MIN && amount <= 100000)) return json({ error: `เติมพ้อยขั้นต่ำ ${FROST_TOPUP_MIN} บาท (จำนวนเต็ม)` }, 400, allow);
   // เติมพ้อยไม่มีของในเกม แต่บอทต้องมีชื่อ+คำสั่ง: ใช้ "list" (แค่ถามรายชื่อคนออนไลน์ ไม่เปลี่ยนอะไรในเซิร์ฟ)
-  const ign = topup ? frostIgn(user.name) || "WebPoints" : frostIgn(form?.get("ign"));
-  let p = topup ? { id: "topup", name: "เติมพ้อย", price: amount, commands: "list" }
-    : await env.DB.prepare("SELECT id, cat, name, price, commands FROM frost_products WHERE id = ? AND hidden = 0").bind(String(form?.get("rank") ?? "")).first();
-  if (!p) return json({ error: "ไม่พบสินค้านี้ (อาจถูกปิดขายแล้ว) รีเฟรชหน้าแล้วเลือกใหม่นะ" }, 400, allow);
-  if (!ign) return json({ error: "ชื่อในเกมไม่ถูกต้อง (อังกฤษ ตัวเลข _ ยาว 3-16 ตัว มือถือ/Bedrock ใส่ . นำหน้า เช่น .Steve)" }, 400, allow);
+  const ign = frostIgn(user.name) || "WebPoints";
   if (!(image instanceof File) || !/^image\/(jpeg|png|webp)$/.test(image.type) || image.size > 2 * 1024 * 1024) return json({ error: "แนบรูปสลิป (JPG/PNG) ไม่เกิน 2MB" }, 400, allow);
-  p = await frostPriceFor(env, user, p, ign, form.get("price"));
-  if (p.error) return json({ error: p.error }, 409, allow);
   // กันยิงรัว / เปลืองโควต้า EasySlip: ส่งได้ 8 ครั้งต่อชั่วโมงต่อคน
   const { n } = await env.DB.prepare("SELECT COUNT(*) AS n FROM frost_orders WHERE user_id = ? AND at > ? AND mode IN ('slip', 'topup')").bind(user.id, Date.now() - 3600e3).first();
   if (n >= 8) return json({ error: "ส่งสลิปบ่อยเกินไป รอสักครู่ หรือติดต่อทีมงานในดิส" }, 429, allow);
-  const roll = frostRoll(p.commands);
-  const out = await env.DB.prepare(`INSERT INTO frost_orders (rank, ign, user_id, user_name, at, status, slip, slip_mime, product_name, price, commands, won, mode)
-    VALUES (?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?)`)
-    .bind(p.id, ign, user.id, user.name, Date.now(), b64(new Uint8Array(await image.arrayBuffer())), image.type, p.name, p.price, roll.commands, roll.won, topup ? "topup" : "slip").run();
+  const out = await env.DB.prepare(`INSERT INTO frost_orders (rank, ign, user_id, user_name, at, status, slip, slip_mime, product_name, price, commands, mode)
+    VALUES ('topup', ?, ?, ?, ?, 'pending', ?, ?, 'เติมพ้อย', ?, 'list', 'topup')`)
+    .bind(ign, user.id, user.name, Date.now(), b64(new Uint8Array(await image.arrayBuffer())), image.type, amount).run();
   return json({ ok: true, id: out.meta.last_row_id }, 200, allow);
 }
 // ใช้พ้อยซื้อของ: เช็กยอด+ตัดพ้อยใน INSERT คำสั่งเดียว = กดรัว/เปิดหลายแท็บก็ใช้เกินยอดไม่ได้ (ส่งของไม่สำเร็จ = frostDone คืนพ้อย)
@@ -953,7 +949,7 @@ async function frostDone(request, env) {
   const b = await request.json().catch(() => null);
   if (!Number.isInteger(b?.id) || !["granted", "queued", "rejected"].includes(b?.status)) return json({ error: "bad" }, 400, "*");
   // trans_ref: บอทกันซ้ำด้วยสมุดของมันแล้ว (สลิปซ้ำ = rejected ไม่มี transRef = ไม่ชน UNIQUE)
-  // พ้อย: เติม = เต็มจำนวน / ซื้อด้วยเงิน = คืน 5% / ใช้พ้อยซื้อแล้วส่งของไม่สำเร็จ = คืนพ้อย (เป็น 0)
+  // พ้อย: เติม = เต็มจำนวน / mode slip = ออเดอร์เก่าที่ซื้อด้วยเงิน คืน 5% / ใช้พ้อยซื้อแล้วส่งของไม่สำเร็จ = คืนพ้อย (เป็น 0)
   const upd = await env.DB.prepare(`UPDATE frost_orders SET status = ?, reason = ?, granted_as = ?, trans_ref = ?, amount = ?, sender = ?, slip = NULL,
     points = CASE WHEN ? = 'rejected' THEN 0 WHEN mode = 'topup' THEN CAST(price AS INTEGER) WHEN mode = 'slip' THEN CAST(COALESCE(?, price) / 20 AS INTEGER) ELSE points END
     WHERE id = ? AND status = 'pending'`)
