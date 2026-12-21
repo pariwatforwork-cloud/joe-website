@@ -58,11 +58,14 @@ const slip = (rank, ign = "Steve") => { const f = new FormData(); f.append("rank
 assert.equal((await call("/frost/slip", { method: "POST", body: slip("key-rare") })).status, 400);
 r = await j(await call("/frost/slip", { method: "POST", body: slip("smpplus") }));
 assert.equal(r.status, 200);
+const points = async (who = "a") => (await j(await call("/frost/my", { who }))).points;
+assert.equal(await points(), 0); // สลิปยังไม่ตรวจ = ยังไม่ได้พ้อย
 let q = await j(await call("/frost/queue", { bot: true }));
 assert.equal(q.orders[0].price, 67); assert.equal(q.orders[0].commands, "frostgrant {ign} smpplus"); assert.equal(q.orders[0].mode, "slip"); assert.ok(q.orders[0].slip);
 // บอทแจ้งผล -> หน้า "รายการของฉัน" + ยอดขายในหลังบ้าน
 await call("/frost/done", { method: "POST", bot: true, body: { id: r.id, status: "granted", grantedAs: "Steve", transRef: "T1", amount: 67, sender: "ก" } });
 assert.equal((await j(await call("/frost/my"))).orders[0].status, "granted");
+assert.equal(await points(), 67); assert.equal(await points("c"), 0); // พ้อยแยกตามบัญชี
 let ad = await j(await call("/frost/admin/orders", { who: "b" }));
 assert.equal(ad.totals.all.baht, 67); assert.equal(ad.totals.today.n, 1);
 // ส่งของซ้ำ + ให้ของด้วยมือ = ออเดอร์ใหม่ mode อื่น ไม่นับเป็นยอดขาย
@@ -74,9 +77,12 @@ assert.deepEqual(q.orders.map((o) => o.mode), ["resend", "manual"]);
 assert.equal(q.orders[1].commands, "frostgrant {ign} cute");
 ad = await j(await call("/frost/admin/orders", { who: "b" }));
 assert.equal(ad.totals.all.n, 1);
+for (const o of q.orders) await call("/frost/done", { method: "POST", bot: true, body: { id: o.id, status: "granted" } });
+assert.equal(await points(), 67); assert.equal(await points("b"), 0); // ส่งซ้ำ/ให้ของ ไม่ได้พ้อย
 // สลิปไม่ผ่าน -> ส่งซ้ำไม่ได้
 r = await j(await call("/frost/slip", { method: "POST", body: slip("cute") }));
 await call("/frost/done", { method: "POST", bot: true, body: { id: r.id, status: "rejected", reason: "สลิปนี้ใช้ไปแล้ว", transRef: "T1" } });
+assert.equal(await points(), 67); // สลิปไม่ผ่าน ไม่ได้พ้อย
 assert.equal((await call("/frost/admin/resend", { method: "POST", who: "b", body: { id: r.id } })).status, 409);
 // กันยิงรัว: 8 สลิป/ชม.
 for (let i = 0; i < 6; i++) await call("/frost/slip", { method: "POST", body: slip("smpplus") });

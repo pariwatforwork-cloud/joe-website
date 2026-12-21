@@ -15,7 +15,7 @@
 //   GET  /kento/admin                        -> หลังบ้าน KENTO: ใบสมัครทั้งหมด + สถานะ (เฉพาะทีมงานในดิส) { apps, slots }
 //   POST /kento/delete { uids: [...] }       -> หลังบ้าน KENTO: ลบใบสมัครที่เลือก (D1 + การ์ดในดิส) เฉพาะทีมงาน
 //   GET  /frost/products, /frost/img/<id>, /frost/qr?price= -> ร้านเว็บ FROST: สินค้าที่เปิดขาย / รูปสินค้า / QR พร้อมเพย์ตามราคา
-//   GET  /frost/my                           -> ออเดอร์ล่าสุดของฉัน { orders: [...] }
+//   GET  /frost/my                           -> ออเดอร์ล่าสุดของฉัน + พ้อยสะสม { orders: [...], points }
 //   POST /frost/slip (multipart: image, ign, rank=รหัสสินค้า) -> รับสลิปเข้าคิว บอท Frost ตรวจกับ EasySlip แล้วส่งของในเกม
 //   GET  /frost/queue, POST /frost/done|staff -> (บอท Frost, Bearer FROST_BOT_SECRET) ดึงคิว / แจ้งผล / ส่งรายชื่อทีมงาน
 //   /frost/admin/me|products|orders|order|give|resend|test -> หลังบ้านร้าน (ทีมงาน) test = 🧪 ทดลองคำสั่งในเซิร์ฟจริง
@@ -854,7 +854,9 @@ async function frostMy(request, env, allow) {
   const user = await sessionUser(request, env);
   if (!user) return json({ error: "ล็อกอินด้วย Discord ก่อนนะ", login: true }, 401, allow);
   const { results } = await env.DB.prepare("SELECT id, rank, product_name, ign, amount, price, status, reason, granted_as, at FROM frost_orders WHERE user_id = ? AND mode = 'slip' ORDER BY id DESC LIMIT 10").bind(user.id).all();
-  return json({ orders: results }, 200, allow);
+  // พ้อยสะสม: 1 บาท = 1 พ้อย นับจากสลิปที่ผ่านแล้วเท่านั้น (ของที่ทีมงานให้/ส่งซ้ำไม่นับ)
+  const { points } = await env.DB.prepare("SELECT CAST(COALESCE(SUM(COALESCE(amount, price)), 0) AS INTEGER) AS points FROM frost_orders WHERE user_id = ? AND mode = 'slip' AND status IN ('granted', 'queued')").bind(user.id).first();
+  return json({ orders: results, points }, 200, allow);
 }
 
 // บอท Frost ใช้: รหัสลับเดียวกันใน .env ของบอท (FROST_WEB_SECRET) และ secret ของ worker (FROST_BOT_SECRET)
