@@ -30,6 +30,7 @@ const j = async (r) => ({ status: r.status, ...(await r.json()) });
 assert.equal(frostIgn(".Steve Pro"), ".Steve_Pro"); assert.equal(frostIgn("Steve;op"), null);
 assert.match(frostProductCheck({ id: "key-rare", cat: "key", name: "คีย์", price: 10, commands: "say hi" }).error, /\{ign\}/);
 assert.equal(frostProductCheck({ id: "key-rare", cat: "key", name: "คีย์", price: 10, commands: "/crate key give {ign} rare 1\n\n" }).p.commands, "crate key give {ign} rare 1");
+assert.equal(frostProductCheck({ id: "spin-box", cat: "box", name: "กล่อง", price: 10, commands: "give {ign} x" }).p?.cat, "box");
 assert.equal(promptpayPayload("0812345678", 67), "00020101021229370016A000000677010111011300668123456785802TH5303764540567.0063047314");
 
 // หน้าร้าน: ยศ 3 ตัวจาก migration ไม่ส่งคำสั่งในเกมออกไป
