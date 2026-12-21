@@ -15,12 +15,13 @@
 //   GET  /kento/admin                        -> หลังบ้าน KENTO: ใบสมัครทั้งหมด + สถานะ (เฉพาะทีมงานในดิส) { apps, slots }
 //   POST /kento/delete { uids: [...] }       -> หลังบ้าน KENTO: ลบใบสมัครที่เลือก (D1 + การ์ดในดิส) เฉพาะทีมงาน
 //   GET  /frost/products, /frost/img/<id>, /frost/qr?price= -> ร้านเว็บ FROST: สินค้าที่เปิดขาย / รูปสินค้า / QR พร้อมเพย์ตามราคา
-//   GET  /frost/my                           -> ออเดอร์ล่าสุดของฉัน + พ้อยสะสม { orders: [...], points }
+//   GET  /frost/my                           -> ออเดอร์ล่าสุดของฉัน + พ้อยสะสม { orders: [...], points, own: ยศที่มีอยู่ }
 //   POST /frost/slip (multipart: image, ign, rank=รหัสสินค้า) -> รับสลิปเข้าคิว บอท Frost ตรวจกับ EasySlip แล้วส่งของในเกม
 //        rank=topup + amount = เติมพ้อย / POST /frost/points/buy {product, ign} -> ใช้พ้อยซื้อของ
 //   GET  /frost/queue, POST /frost/done|staff -> (บอท Frost, Bearer FROST_BOT_SECRET) ดึงคิว / แจ้งผล / ส่งรายชื่อทีมงาน
 //   /frost/admin/me|products|orders|order|give|resend|test -> หลังบ้านร้าน (ทีมงาน) test = 🧪 ทดลองคำสั่งในเซิร์ฟจริง
 //   POST /frost/link/start, GET /frost/link/poll?poll= -> ล็อกอินด้วยบัญชีมายคราฟ: ขอโค้ด 6 หลัก / รอผู้เล่นพิมพ์ /web <โค้ด> ในเกม
+//   POST /frost/link/rank {uuid, name, ranks} -> (ปลั๊กอิน FrostLink) ยศในเกมของผู้เล่น ใช้คิดราคาอัปเกรดยศ
 //   POST /frost/link {code, uuid, name}     -> (ปลั๊กอิน FrostLink, Bearer FROST_LINK_SECRET) ยืนยันโค้ดจากในเกม
 //   POST /kento/apply (JSON)                -> ใบสมัคร KENTO ACADEMY (kento.phuakphi.site) โพสต์ลงห้อง 📥・ใบสมัคร ในดิส ให้ทีมงานกดอนุมัติ
 //                                               { ..., edit: true } = แก้ใบตัวเองที่ยังรอตรวจ (แก้การ์ดเดิมในดิส ไม่โพสต์ใหม่)
@@ -834,6 +835,37 @@ async function frostIsStaff(request, env) {
   return { user, staff: !!(await env.DB.prepare("SELECT 1 FROM frost_staff WHERE user_id = ? AND at > ?").bind(user.id, Date.now() - 3600e3).first()) };
 }
 
+// ---- อัปเกรดยศ: ตัวละครที่ล็อกอิน (mc:<uuid>) มียศอยู่แล้ว = จ่ายแค่ส่วนต่าง ----
+// ยศที่แพงสุดที่ตัวละครนี้มี (นับเฉพาะยศที่เป็นสินค้าในร้าน) -> { name, id, label, price } หรือ null
+async function frostOwned(env, user) {
+  if (!user.id.startsWith("mc:")) return null;
+  const row = await env.DB.prepare("SELECT name, ranks FROM frost_ranks WHERE uuid = ?").bind(user.id.slice(3)).first();
+  if (!row) return null;
+  const have = new Set(row.ranks.split(","));
+  const { results } = await env.DB.prepare("SELECT id, name, price FROM frost_products WHERE cat = 'rank' ORDER BY price DESC").all();
+  const best = results.find((r) => have.has(r.id));
+  return best ? { name: row.name, id: best.id, label: best.name, price: best.price } : null;
+}
+// ราคาที่คนนี้ต้องจ่ายจริง: asked = ราคาที่หน้าเว็บโชว์ (ไม่ส่งมา = หน้าเก่า คิดราคาเต็ม) ไม่ตรงกัน = ไม่รับ กันจ่ายผิดยอด
+async function frostPriceFor(env, user, p, ign, asked) {
+  if (asked == null) return p;
+  const own = p.cat === "rank" ? await frostOwned(env, user) : null;
+  let out = p;
+  if (own && own.name.toLowerCase() === ign.toLowerCase()) {
+    if (own.price >= p.price) return { error: `${own.name} มียศ ${own.label} อยู่แล้ว (ซื้อให้เพื่อนใส่ชื่อเพื่อนได้)` };
+    out = { ...p, price: Math.max(1, Math.round((p.price - own.price) * 100) / 100), name: `${p.name} (อัปเกรดจาก ${own.label})` };
+  }
+  return Number(asked) === out.price ? out : { error: "ราคาเปลี่ยนจากที่หน้าเว็บโชว์ รีเฟรชหน้าแล้วลองใหม่นะ ถ้าโอนไปแล้วเปิดตั๋วในดิสพร้อมสลิปได้เลย" };
+}
+// ปลั๊กอิน FrostLink ส่งยศมา (แทนที่ของเดิมทั้งหมด = ถอดยศแล้วส่วนลดหายด้วย)
+async function frostRankSync(request, env) {
+  const b = await request.json().catch(() => null), name = frostIgn(b?.name), uuid = String(b?.uuid ?? "").toLowerCase();
+  if (!name || !/^[0-9a-f-]{32,36}$/.test(uuid) || !Array.isArray(b?.ranks) || b.ranks.length > 50 || !b.ranks.every((r) => /^[a-z0-9_-]{1,40}$/.test(r))) return json({ error: "bad" }, 400, "*");
+  await env.DB.prepare("INSERT INTO frost_ranks (uuid, name, ranks, at) VALUES (?, ?, ?, ?) ON CONFLICT(uuid) DO UPDATE SET name = excluded.name, ranks = excluded.ranks, at = excluded.at")
+    .bind(uuid, name, b.ranks.join(","), Date.now()).run();
+  return json({ ok: true }, 200, "*");
+}
+
 async function frostSlip(request, env, allow) {
   const user = await sessionUser(request, env);
   if (!user) return json({ error: "ล็อกอินด้วย Discord ก่อนนะ", login: true }, 401, allow);
@@ -843,11 +875,13 @@ async function frostSlip(request, env, allow) {
   if (topup && !(Number.isInteger(amount) && amount >= FROST_TOPUP_MIN && amount <= 100000)) return json({ error: `เติมพ้อยขั้นต่ำ ${FROST_TOPUP_MIN} บาท (จำนวนเต็ม)` }, 400, allow);
   // เติมพ้อยไม่มีของในเกม แต่บอทต้องมีชื่อ+คำสั่ง: ใช้ "list" (แค่ถามรายชื่อคนออนไลน์ ไม่เปลี่ยนอะไรในเซิร์ฟ)
   const ign = topup ? (user.id.startsWith("mc:") && frostIgn(user.name)) || "WebPoints" : frostIgn(form?.get("ign"));
-  const p = topup ? { id: "topup", name: "เติมพ้อย", price: amount, commands: "list" }
-    : await env.DB.prepare("SELECT id, name, price, commands FROM frost_products WHERE id = ? AND hidden = 0").bind(String(form?.get("rank") ?? "")).first();
+  let p = topup ? { id: "topup", name: "เติมพ้อย", price: amount, commands: "list" }
+    : await env.DB.prepare("SELECT id, cat, name, price, commands FROM frost_products WHERE id = ? AND hidden = 0").bind(String(form?.get("rank") ?? "")).first();
   if (!p) return json({ error: "ไม่พบสินค้านี้ (อาจถูกปิดขายแล้ว) รีเฟรชหน้าแล้วเลือกใหม่นะ" }, 400, allow);
   if (!ign) return json({ error: "ชื่อในเกมไม่ถูกต้อง (อังกฤษ ตัวเลข _ ยาว 3-16 ตัว มือถือ/Bedrock ใส่ . นำหน้า เช่น .Steve)" }, 400, allow);
   if (!(image instanceof File) || !/^image\/(jpeg|png|webp)$/.test(image.type) || image.size > 2 * 1024 * 1024) return json({ error: "แนบรูปสลิป (JPG/PNG) ไม่เกิน 2MB" }, 400, allow);
+  p = await frostPriceFor(env, user, p, ign, form.get("price"));
+  if (p.error) return json({ error: p.error }, 409, allow);
   // กันยิงรัว / เปลืองโควต้า EasySlip: ส่งได้ 8 ครั้งต่อชั่วโมงต่อคน
   const { n } = await env.DB.prepare("SELECT COUNT(*) AS n FROM frost_orders WHERE user_id = ? AND at > ? AND mode IN ('slip', 'topup')").bind(user.id, Date.now() - 3600e3).first();
   if (n >= 8) return json({ error: "ส่งสลิปบ่อยเกินไป รอสักครู่ หรือติดต่อทีมงานในดิส" }, 429, allow);
@@ -861,9 +895,11 @@ async function frostPointsBuy(request, env, allow) {
   const user = await sessionUser(request, env);
   if (!user) return json({ error: "ล็อกอินก่อนนะ", login: true }, 401, allow);
   const b = await request.json().catch(() => null), ign = frostIgn(b?.ign);
-  const p = await env.DB.prepare("SELECT id, name, price, commands FROM frost_products WHERE id = ? AND hidden = 0").bind(String(b?.product ?? "")).first();
+  let p = await env.DB.prepare("SELECT id, cat, name, price, commands FROM frost_products WHERE id = ? AND hidden = 0").bind(String(b?.product ?? "")).first();
   if (!p) return json({ error: "ไม่พบสินค้านี้ (อาจถูกปิดขายแล้ว) รีเฟรชหน้าแล้วเลือกใหม่นะ" }, 400, allow);
   if (!ign) return json({ error: "ชื่อในเกมไม่ถูกต้อง (อังกฤษ ตัวเลข _ ยาว 3-16 ตัว มือถือ/Bedrock ใส่ . นำหน้า เช่น .Steve)" }, 400, allow);
+  p = await frostPriceFor(env, user, p, ign, b.price);
+  if (p.error) return json({ error: p.error }, 409, allow);
   const cost = Math.ceil(p.price);
   const out = await env.DB.prepare(`INSERT INTO frost_orders (rank, ign, user_id, user_name, at, status, product_name, price, commands, mode, note, by_name, points)
     SELECT ?, ?, ?, ?, ?, 'pending', ?, ?, ?, 'points', ?, 'ใช้พ้อยซื้อในเว็บ', ? WHERE (SELECT COALESCE(SUM(points), 0) FROM frost_orders WHERE user_id = ?) >= ?`)
@@ -876,7 +912,7 @@ async function frostMy(request, env, allow) {
   if (!user) return json({ error: "ล็อกอินด้วย Discord ก่อนนะ", login: true }, 401, allow);
   const { results } = await env.DB.prepare("SELECT id, rank, product_name, ign, amount, price, status, reason, granted_as, at, mode, points FROM frost_orders WHERE user_id = ? AND mode IN ('slip', 'topup', 'points') ORDER BY id DESC LIMIT 10").bind(user.id).all();
   const { points } = await env.DB.prepare("SELECT COALESCE(SUM(points), 0) AS points FROM frost_orders WHERE user_id = ?").bind(user.id).first();
-  return json({ orders: results, points }, 200, allow);
+  return json({ orders: results, points, own: await frostOwned(env, user) }, 200, allow);
 }
 
 // บอท Frost ใช้: รหัสลับเดียวกันใน .env ของบอท (FROST_WEB_SECRET) และ secret ของ worker (FROST_BOT_SECRET)
@@ -893,11 +929,14 @@ async function frostDone(request, env) {
   if (!Number.isInteger(b?.id) || !["granted", "queued", "rejected"].includes(b?.status)) return json({ error: "bad" }, 400, "*");
   // trans_ref: บอทกันซ้ำด้วยสมุดของมันแล้ว (สลิปซ้ำ = rejected ไม่มี transRef = ไม่ชน UNIQUE)
   // พ้อย: เติม = เต็มจำนวน / ซื้อด้วยเงิน = คืน 5% / ใช้พ้อยซื้อแล้วส่งของไม่สำเร็จ = คืนพ้อย (เป็น 0)
-  await env.DB.prepare(`UPDATE frost_orders SET status = ?, reason = ?, granted_as = ?, trans_ref = ?, amount = ?, sender = ?, slip = NULL,
+  const upd = await env.DB.prepare(`UPDATE frost_orders SET status = ?, reason = ?, granted_as = ?, trans_ref = ?, amount = ?, sender = ?, slip = NULL,
     points = CASE WHEN ? = 'rejected' THEN 0 WHEN mode = 'topup' THEN CAST(price AS INTEGER) WHEN mode = 'slip' THEN CAST(COALESCE(?, price) / 20 AS INTEGER) ELSE points END
     WHERE id = ? AND status = 'pending'`)
     .bind(b.status, String(b.reason ?? "").slice(0, 1500), b.grantedAs ? String(b.grantedAs).slice(0, 32) : null,
       b.status === "rejected" || !b.transRef ? null : String(b.transRef).slice(0, 64), Number(b.amount) || null, String(b.sender ?? "").slice(0, 100), b.status, Number(b.amount) || null, b.id).run();
+  // ซื้อยศให้ตัวเองสำเร็จ = จดยศใหม่ทันที (ไม่ต้องรอปลั๊กอิน) ซื้อยศถัดไปต่อจะได้ส่วนต่างที่ถูกต้อง
+  if (upd.meta.changes && b.status !== "rejected") await env.DB.prepare(`UPDATE frost_ranks SET ranks = ranks || ',' || (SELECT rank FROM frost_orders WHERE id = ?1)
+    WHERE EXISTS (SELECT 1 FROM frost_orders o JOIN frost_products p ON p.id = o.rank AND p.cat = 'rank' WHERE o.id = ?1 AND o.user_id = 'mc:' || frost_ranks.uuid AND lower(o.ign) = lower(frost_ranks.name))`).bind(b.id).run();
   return json({ ok: true }, 200, "*");
 }
 async function frostStaffSync(request, env) {
@@ -1049,6 +1088,7 @@ async function frostRoutes(request, env, allow, origin, url) {
   if (M === "GET" && pathname === "/frost/my") return frostMy(request, env, allow);
   if (M === "POST" && pathname === "/frost/link/start") return ORIGINS.has(origin) ? frostLinkStart(env, allow) : json({ error: "origin" }, 403, allow);
   if (M === "GET" && pathname === "/frost/link/poll") return frostLinkPoll(env, allow, url.searchParams.get("poll") ?? "");
+  if (M === "POST" && pathname === "/frost/link/rank") return frostLinkAuth(request, env) ? frostRankSync(request, env) : json({ error: "unauthorized" }, 401, "*");
   if (M === "POST" && pathname === "/frost/link") return frostLinkAuth(request, env) ? frostLinkConfirm(request, env) : json({ error: "unauthorized" }, 401, "*");
   if (M === "POST" && pathname === "/frost/points/buy") return ORIGINS.has(origin) ? frostPointsBuy(request, env, allow) : json({ error: "origin" }, 403, allow);
   if (M === "POST" && pathname === "/frost/slip") return ORIGINS.has(origin) ? frostSlip(request, env, allow) : json({ error: "origin" }, 403, allow);

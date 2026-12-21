@@ -6,7 +6,7 @@ const { default: worker, frostIgn, frostProductCheck, promptpayPayload } = await
 
 const sql = new DatabaseSync(":memory:");
 sql.exec("CREATE TABLE sessions (token TEXT, user_id TEXT, name TEXT, avatar TEXT, at INTEGER, exp INTEGER); CREATE TABLE admin_log (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER, who TEXT, kind TEXT, text TEXT);");
-for (const f of ["008-frost-orders.sql", "009-frost-shop.sql", "010-frost-link.sql", "011-frost-points.sql"]) sql.exec(readFileSync("migrations/" + f, "utf8"));
+for (const f of ["008-frost-orders.sql", "009-frost-shop.sql", "010-frost-link.sql", "011-frost-points.sql", "012-frost-ranks.sql"]) sql.exec(readFileSync("migrations/" + f, "utf8"));
 const wrap = (q, a = []) => ({
   first: async () => q.get(...a) ?? null,
   all: async () => ({ results: q.all(...a) }),
@@ -148,4 +148,33 @@ r = await j(await pbuy("smpplus")); await doneBy(r.id, "granted", { grantedAs: "
 assert.equal((await pbuy("frost")).status, 409); assert.equal((await pbuy("key-rare")).status, 400); assert.equal((await pbuy("cute", "c", "a;op")).status, 400); assert.equal((await pbuy("cute", "z")).status, 401);
 assert.equal((await j(await call("/frost/my", { who: "c" }))).orders[0].points, -67);
 assert.equal((await j(await call("/frost/admin/orders", { who: "b" }))).totals.all.baht, 167); // ใช้พ้อย ไม่นับยอดขายซ้ำ
+// ---- อัปเกรดยศ: จ่ายส่วนต่าง เฉพาะตัวละครที่ล็อกอิน ----
+sql.exec("DELETE FROM frost_orders");
+const rankSync = (body, secret = env.FROST_LINK_SECRET) => worker.fetch(new Request("https://x/frost/link/rank", { method: "POST", headers: { Authorization: "Bearer " + secret }, body: JSON.stringify(body) }), env, ctx);
+const mcReq = (path, init = {}) => worker.fetch(new Request("https://x" + path, { ...init, headers: { Origin: ORIGIN, Authorization: "Bearer " + mcTok } }), env, ctx);
+const mcSlip = (rank, ign, price) => { const f = slip(rank, ign); if (price != null) f.append("price", price); return mcReq("/frost/slip", { method: "POST", body: f }); };
+const mcPts = (product, ign, price) => mcReq("/frost/points/buy", { method: "POST", body: JSON.stringify({ product, ign, price }) });
+const own = async () => (await j(await mcReq("/frost/my"))).own;
+const lastOrder = () => sql.prepare("SELECT * FROM frost_orders ORDER BY id DESC").get();
+assert.equal((await rankSync({ uuid, name: ".Mochi", ranks: ["smpplus"] }, "x".repeat(32))).status, 401);
+assert.equal((await rankSync({ uuid, name: ".Mochi", ranks: ["a,b"] })).status, 400);
+assert.equal(await own(), null); assert.equal((await mcSlip("frost", ".Mochi", 115)).status, 200); // ยังไม่รู้ยศ = ราคาเต็ม
+await rankSync({ uuid, name: ".Mochi", ranks: ["default", "smpplus"] });
+assert.equal((await own()).id, "smpplus");
+assert.equal((await mcSlip("frost", ".Mochi", 115)).status, 409); // หน้าเว็บโชว์ราคาไม่ตรง = ไม่รับ
+assert.equal((await mcSlip("frost", ".Mochi", 1)).status, 409);
+r = await j(await mcSlip("frost", ".mochi", 48)); assert.equal(r.status, 200); // 115 - 67
+assert.equal(lastOrder().price, 48); assert.match(lastOrder().product_name, /อัปเกรดจาก SMP\+/); assert.equal(lastOrder().commands, "frostgrant {ign} frost");
+assert.equal((await mcSlip("frost", ".Friend", 48)).status, 409); assert.equal((await mcSlip("frost", ".Friend", 115)).status, 200); // ให้เพื่อน = ราคาเต็ม
+assert.equal((await mcSlip("smpplus", ".Mochi", 67)).status, 409); // มีแล้ว
+assert.equal((await mcSlip("frost", ".Mochi")).status, 200); assert.equal(lastOrder().price, 115); // หน้าเก่าที่ยังไม่รีเฟรช = ราคาเต็มเหมือนเดิม
+{ const f = slip("frost", ".Mochi"); f.append("price", 48); assert.equal((await call("/frost/slip", { method: "POST", who: "b", body: f })).status, 409); } // Discord อ้างชื่อคนอื่น = ไม่ลด
+await doneBy(r.id, "granted", { grantedAs: ".Mochi", transRef: "U1", amount: 48 });
+assert.equal((await own()).id, "frost"); // ได้ยศใหม่แล้ว ซื้อต่อคิดจากยศใหม่ทันที
+sql.prepare("UPDATE frost_orders SET points = 500 WHERE id = ?").run(r.id);
+sql.exec("INSERT INTO frost_products (id, cat, name, price, commands) VALUES ('aurora', 'rank', 'AURORA', 200, 'frostgrant {ign} aurora')");
+assert.equal((await mcPts("aurora", ".Mochi", 200)).status, 409);
+r = await j(await mcPts("aurora", ".Mochi", 85)); assert.equal(r.status, 200); assert.equal(lastOrder().points, -85);
+await doneBy(r.id, "rejected"); assert.equal((await own()).id, "frost"); // ส่งไม่สำเร็จ ยศไม่เปลี่ยน
+await rankSync({ uuid, name: ".Mochi", ranks: ["default"] }); assert.equal(await own(), null); // โดนถอดยศ = ส่วนลดหาย
 console.log("✓ ร้านเว็บ FROST ผ่านทุกข้อ");
