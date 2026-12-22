@@ -1,10 +1,13 @@
 [
   {
     "id": "b7dd6ca3-6827-494c-9239-77a529c74aca",
-    "src": "shops/b7dd6ca3-0.webp",
+    "src": "shops/93b58523-0.webp",
     "images": [
-      "shops/b7dd6ca3-0.webp",
-      "shops/b7dd6ca3-1.webp"
+      "shops/93b58523-0.webp",
+      "shops/93b58523-1.webp",
+      "shops/93b58523-2.webp",
+      "shops/93b58523-3.webp",
+      "shops/93b58523-4.webp"
     ],
     "name": "StayStore",
     "desc": "ร้าน Stay Store ร้านสุดเฟี้ยวถ้าหากคุณต้องการ\r\n- สกินสวยๆ\r\n- ชุดสำเร็จ\r\n- Figura สุดโหด [รับทำ Kamen Rider ด้วยนะจ๊ะ]\r\n- Model Minecraft\r\n- รับถ่ายรูป\r\nแถมราคายังสบายกระเป๋าอีก อย่ารอช้าอยู่ใย มาเยือนหรือสอบถามได้ที่ StayStore",
@@ -27,7 +30,8 @@
       "art",
       "figura"
     ],
-    "added": "2026-12-22T18:05:14.461Z"
+    "added": "2026-12-22T18:05:14.461Z",
+    "edited": "2026-12-22T18:07:21.778Z"
   },
   {
     "id": "510baa07-6f5f-4a66-a55b-0b0fb8bbadce",
