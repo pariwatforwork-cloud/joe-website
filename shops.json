@@ -1,5 +1,35 @@
 [
   {
+    "id": "b7dd6ca3-6827-494c-9239-77a529c74aca",
+    "src": "shops/b7dd6ca3-0.webp",
+    "images": [
+      "shops/b7dd6ca3-0.webp",
+      "shops/b7dd6ca3-1.webp"
+    ],
+    "name": "StayStore",
+    "desc": "ร้าน Stay Store ร้านสุดเฟี้ยวถ้าหากคุณต้องการ\r\n- สกินสวยๆ\r\n- ชุดสำเร็จ\r\n- Figura สุดโหด [รับทำ Kamen Rider ด้วยนะจ๊ะ]\r\n- Model Minecraft\r\n- รับถ่ายรูป\r\nแถมราคายังสบายกระเป๋าอีก อย่ารอช้าอยู่ใย มาเยือนหรือสอบถามได้ที่ StayStore",
+    "links": [
+      {
+        "label": "ไปที่ร้าน",
+        "url": "https://discord.gg/NMzEp5FfvP"
+      },
+      {
+        "label": "ไปที่ร้าน",
+        "url": "https://www.tiktok.com/@sstaystore_"
+      }
+    ],
+    "owner": {
+      "name": "_R0wlet.",
+      "avatar": "https://cdn.discordapp.com/avatars/1021034750405783552/245365f51746000300268e4be7e3e75b.png?size=64"
+    },
+    "cats": [
+      "skin",
+      "art",
+      "figura"
+    ],
+    "added": "2026-12-22T18:05:14.461Z"
+  },
+  {
     "id": "510baa07-6f5f-4a66-a55b-0b0fb8bbadce",
     "src": "shops/510baa07-0.jpg",
     "images": [
