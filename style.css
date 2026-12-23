@@ -539,14 +539,6 @@ body:not(.day) { background:url(textures/clouds-night.svg) 0 70px/768px 192px re
   linear-gradient(#070b24, #142257 55%, #2b3f78) fixed; background-attachment:fixed; }
 
 /* 2) ขอบฟ้า: เนินเขาเหลี่ยม + ต้นไม้พิกเซล 2 ชั้น ก่อนพื้นหญ้าท้ายเว็บ (ชั้นไกลจางกว่า เลื่อนเยื้อง ให้ดูลึก) */
-.horizon { position:relative; height:96px; margin-top:24px; pointer-events:none; }
-.horizon::before, .horizon::after { content:""; position:absolute; left:0; right:0; bottom:0; }
-.horizon::before { top:0; background:#1c2c66; opacity:.9;
-  -webkit-mask:url(textures/hills.svg) 190px 100%/480px 120px repeat-x; mask:url(textures/hills.svg) 190px 100%/480px 120px repeat-x; }
-.horizon::after { top:24px; background:#0b1540;
-  -webkit-mask:url(textures/hills.svg) 0 100%/384px 96px repeat-x; mask:url(textures/hills.svg) 0 100%/384px 96px repeat-x; }
-body.day .horizon::before { background:#8cc276; }
-body.day .horizon::after { background:#4c8a2f; }
 
 /* 4) แถบแฟนอาร์ตใหม่ = ฮอตบาร์: แถบเทาเข้มกรอบหิน */
 .strip { background:#1d1d1d99; border-block:4px solid #555;
@@ -747,11 +739,13 @@ a.sp-card:hover { transform:translateY(-2px); box-shadow:inset -2px -2px 0 #000,
 }
 body, body.day, body:not(.day) {
   color:var(--text); font-family:var(--font);
-  background:
-    radial-gradient(ellipse 90% 50% at 50% -8%, #6a1a0b 0%, #33110a 38%, transparent 72%) fixed,
-    radial-gradient(ellipse 55% 35% at 100% 105%, #3a120899, transparent 70%) fixed,
-    #0d0a09;
+  background:none;
 }
+/* แสงไฟพื้นหลัง: ชั้นนิ่งของตัวเอง (พื้นหลังแบบ fixed ต้องวาดใหม่ทั้งจอทุกครั้งที่เลื่อน = กระตุก) */
+html { background:#0d0a09; scrollbar-color:#a83a16 #120c0a; }
+html::before { content:""; position:fixed; inset:0; z-index:-2; pointer-events:none; background:
+  radial-gradient(ellipse 90% 50% at 50% -8%, #7d1f0c 0%, #38120a 38%, transparent 72%),
+  radial-gradient(ellipse 55% 35% at 100% 105%, #3a120899, transparent 70%); }
 /* ประกายไฟลอยขึ้น: ชั้นเดียว สูง 2 เท่าจอ เลื่อนด้วย transform (ไม่วาดใหม่ทั้งจอ) */
 body::before {
   content:""; position:fixed; z-index:-1; left:0; right:0; top:0; height:calc(100vh + 560px); width:auto; box-shadow:none;
@@ -766,7 +760,7 @@ body::before {
 }
 @keyframes embers { to { transform:translateY(-560px); } }
 body.day::after, body::after { content:none; }
-.horizon, .theme-toggle { display:none !important; }
+.theme-toggle { display:none !important; }
 ::selection { background:#ff6a1f66; }
 h1, h2, nav > a, .btn, .links a, .mc { text-shadow:none; }
 a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, summary:focus-visible { outline:2px solid var(--ember-2); outline-offset:3px; }
@@ -796,8 +790,7 @@ nav > a:active, .btn:active, .links a:active, .mc:active, .pick a:active span:no
 /* หน้าแรก: โลโก้ลอยเบา ๆ มีแสงไฟรอบ ชื่อเว็บยังอยู่ให้โปรแกรมอ่านจอ/Google แต่ซ่อนไว้ */
 .welcome { padding-top:24px; }
 .logo { display:block; margin:0 auto 4px; width:min(460px, 86vw); }
-.site-logo { display:block; width:100%; height:auto; filter:drop-shadow(0 0 28px #ff5a1f55) drop-shadow(0 14px 22px #000c);
-  animation:logo-float 6s ease-in-out infinite; }
+.site-logo { display:block; width:100%; height:auto; }
 @keyframes logo-float { 50% { transform:translateY(-8px) rotate(-.6deg); } }
 #welcome-title { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; animation:none; }
 .splash { right:2%; bottom:10%; color:var(--ember-2); text-shadow:0 0 14px #ff5a1f, 1px 1px 0 #000; font-weight:700; }
@@ -961,10 +954,9 @@ footer { min-height:0; padding:56px 16px 28px; border-top:1px solid var(--line);
 .verify-btn[aria-pressed="true"] { box-shadow:none; }
 .savebar { border-radius:16px; }
 
-@media (prefers-reduced-motion: reduce) { body::before, .site-logo { animation:none; } }
+@media (prefers-reduced-motion: reduce) { body::before { animation:none; } }
 @media (max-width:600px) { .channel { padding:22px 14px 16px; border-radius:18px; } body::before { opacity:.4; } }
 .gui .gallery figure { content-visibility:auto; contain-intrinsic-size:auto 280px; } /* แฟนอาร์ตหลายร้อยรูปในหลังบ้าน: วาดเฉพาะที่อยู่ในจอ */
-.latest-title::before, .sp-title::before { content:none; }
 .bit { width:5px; height:5px; border:0; border-radius:50%; box-shadow:0 0 8px 2px #ff6a1f99; } /* เศษบล็อก -> ประกายไฟกลม ๆ เรืองแสง */
 
 /* ติ๊กถูก (ช่องที่แอดมินยืนยัน): ตราหยักสีฟ้าแบบเรียบ แทนติ๊กพิกเซล / ป้ายร้านใช้ติ๊กขาวในวงกลมแทนตัว ✔ */
@@ -982,3 +974,111 @@ span.verified { width:1em; height:1em; filter:drop-shadow(0 1px 3px #0009); }
 .shop-links .ico { width:18px; height:18px; flex:none; filter:drop-shadow(0 1px 2px #0006); }
 .links .ico { border-radius:6px; }
 .welcome h1.pick-title { color:#fff; letter-spacing:0; text-shadow:0 0 26px #ff5a1f66, 0 2px 0 #0008; } /* เลิกเงาหินซ้อน 3 ชั้นแบบเดิม */
+
+/* ======================================================================
+   พวกผี v2 (2026-12-23): หัวกะโหลก + มีดไขว้ + เปลวไฟจากโลโก้
+   มุมตัดเฉียงแบบคมมีด (corner-shape / เบราว์เซอร์ที่ยังไม่รู้จัก = มุมมน) ขยับเฉพาะ transform, translate, opacity
+   ====================================================================== */
+:root { --cut:14px 3px; --cut-lg:26px 5px; --fire-text:linear-gradient(180deg, #fff3d6 8%, #ffc24a 42%, #ff6a1f 78%, #d93a17); }
+nav > a, .btn, .links a, .mc, .catalog summary, .menu .big, .menu-links .mc, .slot, .toast, .ach, .pick span:not(.verified) { border-radius:var(--cut); corner-shape:bevel; }
+.pick a, .channel, .catalog-box, .frame.frame, .latest-card.latest-card, .shop-card, .viewer, .video, .foot-card, .gui, .sp-strip, .empty, .schedule, .about, .music-box { border-radius:var(--cut-lg); corner-shape:bevel; }
+.latest .frame.frame { border-radius:18px 3px; }
+.frame img { border-radius:0; }
+.music-toggle.music-toggle { border-radius:50%; corner-shape:round; }
+.shop-cats .mc, .plat-tabs .mc, .pager .mc { border-radius:9px 2px; }
+
+/* ไอคอน */
+.i { width:1.25em; height:1.25em; flex:none; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linejoin:round; stroke-linecap:round; }
+nav .i, .nav-logo { margin-right:8px; }
+nav .i { color:var(--ember-2); }
+nav > a, nav > .catalog > summary, #login-btn:not([hidden]) { display:flex; align-items:center; justify-content:center; }
+.nav-logo { width:30px; height:30px; object-fit:contain; }
+#login-btn::before { content:""; width:1.2em; height:1.2em; margin-right:8px; background:url(icons/discord.svg) center/contain no-repeat; }
+
+/* โลโก้: แสงไฟเต้นด้านหลัง ตากะโหลกติดไฟ แสงวิ่งผ่าน แล้วโดนฟันไขว้ */
+main { overflow-x:clip; } /* แสงไฟหลังโลโก้กว้างกว่าจอมือถือ ห้ามดันหน้าให้เลื่อนข้างได้ */
+.logo { width:min(500px, 88vw); }
+.logo::before { content:""; position:absolute; z-index:-1; inset:-12% -22%; background:radial-gradient(closest-side, #ff5a1f8c, #b32a0f4d 45%, transparent); animation:fire-beat 3.2s ease-in-out infinite; }
+@keyframes fire-beat { 0%, 100% { opacity:.62; transform:scale(.94); } 30% { opacity:1; transform:scale(1.03); } 45% { opacity:.75; transform:scale(.98); } 65% { opacity:.95; transform:scale(1.05); } }
+.logo-fx { position:relative; display:block; animation:logo-float 6s ease-in-out infinite; }
+.logo-fx i { position:absolute; pointer-events:none; }
+.eyes { inset:0; mix-blend-mode:screen; animation:eyes 4.6s linear infinite; background:
+  radial-gradient(circle at 42.6% 36%, #ffd27a 0, #ff4a14 2.2%, #ff2a0a66 5%, transparent 9%),
+  radial-gradient(circle at 58.9% 35.6%, #ffd27a 0, #ff4a14 2.2%, #ff2a0a66 5%, transparent 9%); }
+@keyframes eyes { 0%, 34% { opacity:0; } 38% { opacity:.8; } 40% { opacity:.3; } 44%, 78% { opacity:1; } 82% { opacity:.5; } 85% { opacity:.9; } 94%, 100% { opacity:0; } }
+.shine { inset:0; overflow:hidden; mix-blend-mode:screen; -webkit-mask:url(logo.webp) center/100% 100% no-repeat; mask:url(logo.webp) center/100% 100% no-repeat; }
+.shine::before { content:""; position:absolute; inset:-10% 0; width:38%; background:linear-gradient(90deg, transparent, #ffe2b0b3, transparent); transform:translateX(-160%) skewX(-18deg); animation:shine 7s ease-in-out infinite; }
+@keyframes shine { 0%, 55% { transform:translateX(-160%) skewX(-18deg); } 78%, 100% { transform:translateX(400%) skewX(-18deg); } }
+.slash { left:0; right:0; top:46%; height:7px; opacity:0; background:linear-gradient(90deg, transparent, #ff6a1f 18%, #fff 50%, #ff6a1f 82%, transparent); clip-path:polygon(0 50%, 50% 0, 100% 50%, 50% 100%); animation:slash-a 7s linear infinite; }
+.slash.two { animation-name:slash-b; }
+@keyframes slash-a { 0%, 6% { opacity:0; transform:rotate(-38deg) scaleX(0); } 8% { opacity:1; transform:rotate(-38deg) scaleX(1); } 13%, 100% { opacity:0; transform:rotate(-38deg) scale(1, .2); } }
+@keyframes slash-b { 0%, 9% { opacity:0; transform:rotate(38deg) scaleX(0); } 11% { opacity:1; transform:rotate(38deg) scaleX(1); } 16%, 100% { opacity:0; transform:rotate(38deg) scale(1, .2); } }
+
+/* หัวข้อ: ตัวเอียงหนาไล่สีไฟ + ใบมีดสองข้าง */
+.welcome h1.pick-title, .latest-title.latest-title, .sp-title.sp-title { display:flex; align-items:center; justify-content:center; gap:18px; margin:6px 0 26px; line-height:1.6; white-space:nowrap;
+  font-style:italic; font-weight:800; text-shadow:none; color:transparent; background:var(--fire-text); -webkit-background-clip:text; background-clip:text; }
+.latest-title.latest-title, .sp-title.sp-title { font-size:1.7rem; }
+.pick-title::before, .pick-title::after, .latest-title.latest-title::before, .latest-title::after, .sp-title.sp-title::before, .sp-title::after {
+  content:""; flex:0 99 150px; min-width:20px; width:auto; height:9px; margin:0; border:0; border-radius:0; box-shadow:none; transform:none; background:linear-gradient(90deg, transparent, #ff6a1f 70%, #ffe2b0); clip-path:polygon(0 50%, 88% 0, 100% 50%, 88% 100%); }
+.pick-title::after, .latest-title::after, .sp-title::after { transform:scaleX(-1); }
+.head h1 { font-style:italic; font-weight:800; }
+
+/* เมนูหน้าแรก */
+.menu { width:min(600px, 100%); }
+.menu .big { position:relative; overflow:hidden; font-size:1.5rem; font-style:italic; font-weight:800; padding:18px; border-radius:22px 4px; box-shadow:0 10px 34px #ff5a1f59, inset 0 1px 0 #ffe2b066; text-shadow:0 2px 6px #7a1d0899; }
+.menu .big::after { content:""; position:absolute; inset:0 auto 0 0; width:30%; background:linear-gradient(90deg, transparent, #fff6, transparent); transform:translateX(-140%) skewX(-20deg); animation:btn-shine 4.5s ease-in-out infinite; }
+@keyframes btn-shine { 0%, 45% { transform:translateX(-140%) skewX(-20deg); } 80%, 100% { transform:translateX(480%) skewX(-20deg); } }
+.menu-links .mc { position:relative; overflow:hidden; display:grid; grid-template-columns:auto 1fr; column-gap:14px; align-items:center; text-align:left; padding:14px 16px; font-size:1.08rem; background:linear-gradient(100deg, #331d14, var(--ash) 70%); }
+.menu-links .i { grid-row:1 / 3; width:44px; height:44px; padding:9px; box-sizing:border-box; color:var(--ember-2); background:#ff6a1f1c; border-radius:10px 2px; corner-shape:bevel; transition:transform .25s cubic-bezier(.2,.8,.3,1); }
+.menu-links small { grid-column:2; }
+.menu-links .mc::before { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(100deg, #a83212, #5a1c0d 60%, transparent); opacity:0; transform:translateX(-30%); transition:opacity .25s, transform .3s cubic-bezier(.2,.8,.3,1); }
+.menu-links .mc { isolation:isolate; }
+.menu-links .mc.red { background:linear-gradient(100deg, #6e130e, #2a0f0c 80%); }
+.menu-links .mc.red .i { color:#ff9a8a; background:#ff3a2a26; }
+
+/* การ์ด: เส้นไฟขอบบน ชี้แล้ววิ่งเต็ม */
+.pick a, .latest-card, .shop-card { position:relative; }
+.pick a::before, .latest-card.latest-card::before, .shop-card::before { content:""; position:absolute; z-index:1; left:26px; right:26px; top:-1px; bottom:auto; width:auto; height:2px; margin:0; border:0; border-radius:0; box-shadow:none; background:linear-gradient(90deg, transparent, #ff6a1f, #ffe2b0, #ff6a1f, transparent); transform:scaleX(.25); opacity:.55; transition:transform .35s cubic-bezier(.2,.8,.3,1), opacity .25s; }
+@media (hover:hover) {
+  .menu-links .mc:hover::before { opacity:1; transform:none; }
+  .menu-links .mc:hover small { color:#ffe2c4; }
+  .menu-links .mc:hover .i { transform:scale(1.12) rotate(-6deg); }
+  .pick a:hover::before, .latest-card.latest-card:hover::before, .shop-card:hover::before { transform:none; opacity:1; }
+  .shop-card { transition:border-color .2s; }
+  .shop-card:hover { border-color:var(--line-2); }
+}
+
+/* เปลวไฟเหนือท้ายเว็บ: 2 ชั้นไหลสวนกัน */
+.horizon { position:relative; height:110px; margin-top:32px; overflow:hidden; pointer-events:none; }
+.horizon::before, .horizon::after { content:""; position:absolute; left:0; bottom:0; width:calc(100% + 360px); height:100%; background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 110' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='a' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ff8a1f'/%3E%3Cstop offset='.45' stop-color='%23b8310f'/%3E%3Cstop offset='1' stop-color='%231d0a06'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23a)' d='M0 110V74C14 66 20 48 16 30 34 44 40 58 38 72 50 62 58 40 52 8 78 32 86 56 80 76 92 70 98 58 98 44 112 56 116 68 112 80 128 70 138 50 134 22 156 42 164 62 158 80 172 72 178 58 176 38 194 52 200 66 196 78 212 66 222 38 214 2 244 30 252 58 244 78 256 72 262 62 262 50 274 60 278 70 276 80 292 70 302 52 298 28 318 44 326 62 322 76 334 70 340 60 340 48 352 58 358 68 360 74V110Z'/%3E%3C/svg%3E") 0 100%/360px 100% repeat-x; animation:flames 16s linear infinite; }
+.horizon::before { opacity:.35; }
+.horizon::after { height:62%; opacity:.75; animation-duration:11s; animation-direction:reverse; }
+@keyframes flames { to { transform:translateX(-360px); } }
+footer { border-top:0; background:radial-gradient(ellipse 60% 100% at 50% 0%, #4a160a88, transparent 70%), #1d0a06; }
+
+/* เข้าหน้าใหม่ / เลื่อนลงมาเจอการ์ด: ลอยขึ้นมาทีละใบ (ใช้ translate แยกจาก transform ของตอนชี้) */
+@keyframes rise { from { opacity:0; translate:0 26px; } }
+.menu > .big, .menu-links > * { animation:rise .45s cubic-bezier(.2,.8,.3,1) backwards; }
+.menu-links > :nth-child(1) { animation-delay:.05s; } .menu-links > :nth-child(2) { animation-delay:.1s; } .menu-links > :nth-child(3) { animation-delay:.15s; }
+.menu-links > :nth-child(4) { animation-delay:.2s; } .menu-links > :nth-child(5) { animation-delay:.25s; } .menu-links > :nth-child(6) { animation-delay:.3s; }
+@supports (animation-timeline:view()) {
+  .pick a, .latest-card { animation:rise linear both; animation-timeline:view(); animation-range:entry 0% entry 55%; }
+}
+
+/* แกลเลอรียาว ๆ: วาดเฉพาะรูปที่อยู่ในจอ */
+main .gallery figure { content-visibility:auto; contain-intrinsic-size:auto 280px; overflow-clip-margin:40px; }
+
+@media (max-width:600px) {
+  .welcome h1.pick-title { font-size:min(1.35rem, 6.2vw); gap:10px; }
+  /* เมนูบนมือถือ: 3 ช่อง 2 แถว (เดิมกินครึ่งจอ) */
+  nav:not([hidden]) { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; padding:8px; }
+  nav > a, nav > .catalog > summary, nav > #login-btn { min-width:0; width:100%; height:2.7em; padding:0 4px; box-sizing:border-box; font-size:.86rem; }
+  nav .i, .nav-logo { margin-right:5px; } .nav-logo { width:24px; height:24px; }
+  #login-btn { white-space:nowrap; font-size:.78rem !important; } #login-btn::before { content:none; }
+  nav > .me { grid-column:1 / -1; justify-self:center; }
+  .menu .big { font-size:1.25rem; }
+  .horizon { height:76px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .logo::before, .logo-fx, .logo-fx i, .shine::before, .menu .big::after, .menu > .big, .menu-links > *, .pick a, .latest-card, .horizon::before, .horizon::after { animation:none; }
+}

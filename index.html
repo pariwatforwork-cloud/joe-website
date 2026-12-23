@@ -18,37 +18,46 @@
 <meta property="og:url" content="https://phuakphi.site/">
 <meta property="og:image" content="https://yt3.googleusercontent.com/9lDZFmQQgQtA1_LKUlc1VrF93xQXeWXhWtggeU3KYciHqXQE71mTUPKetnxxkGmXW8WbRAwB=s900-c-k-c0x00ffffff-no-rj">
 <meta name="twitter:card" content="summary">
-<meta name="theme-color" content="#5ba32b">
+<meta name="theme-color" content="#0d0a09">
 <!-- /og -->
 <link rel="icon" type="image/png" href="/logo-64.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <!-- Kanit ตัวเดียวทั้งเว็บ (ไทย + อังกฤษ) -->
-<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261216d">
+<link href="https://fonts.googleapis.com/css2?family=Kanit:ital,wght@0,400;0,500;0,600;0,700;1,800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=20261223a">
 <link rel="preload" as="image" href="logo.webp" fetchpriority="high">
 <script src="data.js?v=20261206b"></script>
 <script src="site.js?v=20261206j"></script>
 </head>
 <body>
+<!-- ไอคอนเมนู (แทนอีโมจิ ให้เข้าธีม) ใช้ด้วย <svg class="i"><use href="#i-..."/></svg> -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-art" viewBox="0 0 24 24"><path d="M20.5 3.5 10 14M14 4 20 10M10 14c-3-1-5 1-5 3.500S3.500 21 3 21c4 .8 8.500-.5 8.500-4.500 0-1.200-.6-2-1.500-2.500Z"/></symbol>
+  <symbol id="i-shop" viewBox="0 0 24 24"><path d="M5 8h14l1 13H4L5 8ZM8.500 11V6.500a3.500 3.500 0 0 1 7 0V11"/></symbol>
+  <symbol id="i-project" viewBox="0 0 24 24"><path d="M12 2.500c1 3.500 6 6 6 11.500a6 6 0 0 1-12 0c0-2 .8-3.400 2-4.500.3 1.500 1 2.300 2 2.500-.6-3.500.3-7 2-9.500ZM12 20c-1.500 0-2.500-1.100-2.500-2.600 0-1.400 1.500-2.200 2.500-3.900 1 1.700 2.500 2.500 2.500 3.900 0 1.500-1 2.600-2.500 2.600Z"/></symbol>
+  <symbol id="i-creator" viewBox="0 0 24 24"><path d="M3 5h18v13H3V5ZM10 8.500v6l5-3-5-3ZM8 21h8"/></symbol>
+  <symbol id="i-add" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14M3 7V3h4M21 17v4h-4"/></symbol>
+  <symbol id="i-exit" viewBox="0 0 24 24"><path d="M14 3H4v18h10M9 12h12M17 8l4 4-4 4"/></symbol>
+</svg>
 <div class="announce" id="announce" hidden></div>
 <nav id="nav" hidden>
-  <a href="#">🏠 หน้าแรก</a>
+  <a href="#"><img class="nav-logo" src="logo-64.png" alt="">หน้าแรก</a>
   <details class="catalog" id="catalog-fan">
-    <summary class="mc">🎨 แฟนอาร์ต ▾</summary>
+    <summary class="mc"><svg class="i" aria-hidden="true"><use href="#i-art"/></svg>แฟนอาร์ต ▾</summary>
     <div class="catalog-box"><strong>เลือกแกลเลอรี</strong><div class="catalog-grid" id="fan-grid"></div></div>
   </details>
   <!-- แคตตาล็อกช่อง: กดแล้วเปิดหน้าต่างเลือกช่อง (ช่องเยอะแค่ไหนแถบเมนูก็ไม่ยาว) -->
   <details class="catalog" id="catalog">
-    <summary class="mc">📺 ครีเอเตอร์ ▾</summary>
+    <summary class="mc"><svg class="i" aria-hidden="true"><use href="#i-creator"/></svg>ครีเอเตอร์ ▾</summary>
     <div class="catalog-box"><strong>เลือกช่อง</strong>
 
       <div class="plat-tabs"><button class="mc" type="button" data-plat="youtube"><img class="plat-logo" src="icons/youtube.svg" alt=""> YouTube <small></small></button><button class="mc" type="button" data-plat="tiktok"><img class="plat-logo" src="icons/tiktok.svg" alt=""> TikTok <small></small></button></div>
       <div class="catalog-grid" id="catalog-youtube" data-plat="youtube"></div><div class="catalog-grid" id="catalog-tiktok" data-plat="tiktok"></div></div>
   </details>
-  <a href="#shops">🛒 ร้านค้า</a>
-  <a href="#projects">🚀 โปรเจค</a>
+  <a href="#shops"><svg class="i" aria-hidden="true"><use href="#i-shop"/></svg>ร้านค้า</a>
+  <a href="#projects"><svg class="i" aria-hidden="true"><use href="#i-project"/></svg>โปรเจค</a>
   <!-- ล็อกอิน Discord: ใช้ตอนส่งแฟนอาร์ต -->
-  <button class="mc discord" type="button" id="login-btn">🎮 ล็อกอิน Discord</button>
+  <button class="mc discord" type="button" id="login-btn">ล็อกอิน Discord</button>
   <span class="me" id="me" hidden><img id="me-avatar" alt=""><b id="me-name"></b>
     <!-- ปุ่มหลังบ้าน: โผล่เฉพาะแอดมินที่ล็อกอิน Discord (account.admin) คนทั่วไปไม่เห็น -->
     <a class="mc" id="admin-btn" href="/admin" rel="nofollow" hidden>หลังบ้าน</a>
@@ -56,28 +65,28 @@
 </nav>
 <main id="main">
   <section class="welcome" id="welcome">
-    <div class="logo"><img class="site-logo" src="logo.webp" alt="พวกผี Project" width="880" height="802" fetchpriority="high"><h1 id="welcome-title"></h1><span class="splash" id="splash" aria-hidden="true"></span></div>
+    <div class="logo"><span class="logo-fx"><img class="site-logo" src="logo.webp" alt="พวกผี Project" width="880" height="802" fetchpriority="high"><i class="eyes"></i><i class="shine"></i><i class="slash"></i><i class="slash two"></i></span><h1 id="welcome-title"></h1><span class="splash" id="splash" aria-hidden="true"></span></div>
     <p id="welcome-text"></p>
     <!-- เมนูแบบหน้าเปิดเกม: ปุ่มใหญ่เข้าเว็บ + ปุ่มลิงก์ของทุกช่อง (ดึงจาก "ลิงก์โซเชียล" ในหลังบ้าน) -->
     <div class="menu">
       <a class="mc green big" href="#channels" id="enter-btn">▶ เข้าชมเว็บไซต์</a>
       <div class="menu-links">
-        <a class="mc" href="#fanarts">แฟนอาร์ต<small>ดูแกลเลอรี</small></a>
-        <a class="mc" href="#shops">ร้านค้า<small>ดูร้านของสมาชิก</small></a>
-        <a class="mc" href="#projects">โปรเจค<small>ดูโปรเจคของสมาชิก</small></a>
-        <a class="mc" href="#channels">ครีเอเตอร์<small>ช่อง YouTube · TikTok</small></a>
-        <button class="mc" type="button" id="apply-btn">เพิ่มช่องของคุณ<small>YouTube หรือ TikTok</small></button>
-        <button class="mc red" type="button" id="quit-btn">ออกจากเว็บ<small>ปิดหน้านี้</small></button>
+        <a class="mc" href="#fanarts"><svg class="i" aria-hidden="true"><use href="#i-art"/></svg>แฟนอาร์ต<small>ดูแกลเลอรี</small></a>
+        <a class="mc" href="#shops"><svg class="i" aria-hidden="true"><use href="#i-shop"/></svg>ร้านค้า<small>ดูร้านของสมาชิก</small></a>
+        <a class="mc" href="#projects"><svg class="i" aria-hidden="true"><use href="#i-project"/></svg>โปรเจค<small>ดูโปรเจคของสมาชิก</small></a>
+        <a class="mc" href="#channels"><svg class="i" aria-hidden="true"><use href="#i-creator"/></svg>ครีเอเตอร์<small>ช่อง YouTube · TikTok</small></a>
+        <button class="mc" type="button" id="apply-btn"><svg class="i" aria-hidden="true"><use href="#i-add"/></svg>เพิ่มช่องของคุณ<small>YouTube หรือ TikTok</small></button>
+        <button class="mc red" type="button" id="quit-btn"><svg class="i" aria-hidden="true"><use href="#i-exit"/></svg>ออกจากเว็บ<small>ปิดหน้านี้</small></button>
       </div>
     </div>
     <!-- แฟนอาร์ตล่าสุด: รูปใหม่สุดจากทุกแกลเลอรี (ไม่รวม NSFW) แบบรูปโพลารอยด์แปะบอร์ด -->
     <div class="latest" id="latest" hidden>
-      <h2 class="latest-title">✨ แฟนอาร์ตล่าสุด ✨</h2>
+      <h2 class="latest-title">แฟนอาร์ตล่าสุด</h2>
       <div class="latest-grid" id="latest-grid"></div>
     </div>
     <!-- ผู้สนับสนุน: แถบบล็อกทองเตี้ย ๆ โลโก้วิ่งวนไม่หยุด อยู่ใต้แฟนอาร์ตจะได้ไม่ดันแฟนอาร์ตลง (ข้อมูลจาก sponsors.json) -->
     <div class="sponsors" id="sponsors" hidden>
-      <h2 class="sp-title">⭐ ผู้สนับสนุน ⭐</h2>
+      <h2 class="sp-title">ผู้สนับสนุน</h2>
       <div class="sp-strip"><div class="sp-track" id="sp-grid"></div></div>
     </div>
   </section>
@@ -119,7 +128,7 @@
   </section>
   <section class="channel" id="fanart" hidden>
     <div class="head">
-      <h1>🎨 แฟนอาร์ตโจ้</h1>
+      <h1>แฟนอาร์ตโจ้</h1>
       <div class="row" style="margin-left:auto">
         <button class="btn sort-btn" type="button" data-sort="gallery" aria-pressed="false">♥ หัวใจมากที่สุด</button>
         <button class="btn" type="button" data-upload="fanart.json">⬆️ อัปโหลดแฟนอาร์ต</button>
@@ -131,7 +140,7 @@
   </section>
   <section class="channel" id="fanart-earth" hidden>
     <div class="head">
-      <h1>🎨 แฟนอาร์ตเอิร์ธ</h1>
+      <h1>แฟนอาร์ตเอิร์ธ</h1>
       <div class="row" style="margin-left:auto">
         <button class="btn sort-btn" type="button" data-sort="gallery-earth" aria-pressed="false">♥ หัวใจมากที่สุด</button>
         <button class="btn" type="button" data-upload="fanart-earth.json">⬆️ อัปโหลดแฟนอาร์ต</button>
@@ -144,7 +153,7 @@
   <!-- อวดผลงาน: รูปวาดอะไรก็ได้ของคนในคอมมู (fanart-show.json) ส่งผ่านเว็บ แอดมินอนุมัติเหมือนแฟนอาร์ต -->
   <section class="channel" id="fanart-show" hidden>
     <div class="head">
-      <h1>🖌️ อวดผลงาน</h1>
+      <h1>อวดผลงาน</h1>
       <div class="row" style="margin-left:auto">
         <button class="btn sort-btn" type="button" data-sort="gallery-show" aria-pressed="false">♥ หัวใจมากที่สุด</button>
         <button class="btn" type="button" data-upload="fanart-show.json">⬆️ อวดผลงานของคุณ</button>
@@ -266,7 +275,7 @@
   </dialog>
   <dialog class="viewer" id="viewer"><img id="viewer-img" alt=""><p id="viewer-cap"></p><button type="button" class="heart" id="viewer-heart" title="กดหัวใจให้รูปนี้">♥ <span>0</span></button><form method="dialog"><button class="mc">✖ ปิด</button></form></dialog>
 </main>
-<!-- ขอบฟ้าแบบมายคราฟ: เนินเขาเหลี่ยม + ต้นไม้พิกเซล 2 ชั้น (ไกล/ใกล้) ก่อนพื้นหญ้าท้ายเว็บ -->
+<!-- เปลวไฟ 2 ชั้นไหลสวนกันเหนือท้ายเว็บ -->
 <div class="horizon" aria-hidden="true"></div>
 <footer>
   <div class="foot-card">
@@ -325,8 +334,9 @@
     } catch {} // ผู้ใช้กดยกเลิกการแชร์
   };
 
+  // no-referrer: เซิร์ฟเวอร์รูปของ Google จำกัดจำนวนครั้งต่อเว็บต้นทาง (429 = รูปหาย)
   // รูปช่อง + ป้าย LIVE (โผล่เมื่อกล่องแม่มีคลาส is-live)
-  const avatar = (src, alt) => el("div", { className: "avatar" }, el("img", { src, alt }), el("b", { className: "live-badge", textContent: "● LIVE" }));
+  const avatar = (src, alt) => el("div", { className: "avatar" }, el("img", { referrerPolicy: "no-referrer", src, alt, loading: "lazy", decoding: "async" }), el("b", { className: "live-badge", textContent: "● LIVE" }));
   const liveEls = {}; // ส่วนหลัง @ ของช่อง -> กล่องที่ต้องขึ้นกรอบแดงตอนไลฟ์
   // API กลาง (api/worker.js บน Cloudflare): หัวใจ ยอดเข้าชม ล็อกอิน คลิป TikTok ฯลฯ
   const API = location.hostname === "localhost" ? "http://127.0.0.1:8790" : "https://phuakphi-api.phuakphi.workers.dev";
@@ -371,7 +381,7 @@
     // โลโก้แพลตฟอร์มหน้าชื่อช่อง (YouTube / TikTok)
     const logo = () => el("img", { className: "plat-logo", src: "icons/" + c.platform + ".svg", alt: plat.name, title: "ช่อง " + plat.name });
     const slot = el("a", { href: "#" + slug, className: "slot", title: c.name + " · " + plat.name },
-      el("img", { src: c.avatar, alt: "" }), el("span", {}, logo(), c.name, tick()));
+      el("img", { referrerPolicy: "no-referrer", src: c.avatar, alt: "", loading: "lazy", decoding: "async" }), el("span", {}, logo(), c.name, tick()));
     const pick = el("a", { href: "#" + slug, className: "channel" },
       avatar(c.avatar, ""), el("strong", {}, logo(), c.name, tick()),
       el("small", { textContent: c.tagline }), el("span", { textContent: "▶ เข้าช่องนี้" }));
@@ -557,6 +567,9 @@
 
   {
     const site = cleanSite(DEFAULT_SITE);
+    // รูปโปรไฟล์จาก YouTube มาขนาด 900px แต่โชว์ไม่เกิน 128px: ขอรูปเล็กแทน (~100KB -> ~19KB ต่อช่อง)
+    const smallAvatar = u => u.replace(/^(https:\/\/yt3\..+=s)900-/, "$1240-");
+    for (const c of site.channels) c.avatar = smallAvatar(c.avatar);
     $("welcome-title").textContent = site.welcomeTitle;
     $("welcome-text").textContent = site.welcomeText;
     // ข้อความเหลืองเด้ง ๆ ข้างชื่อเว็บ สุ่มใหม่ทุกครั้งที่เปิด
@@ -765,6 +778,9 @@
       // (เท่ากัน = ลำดับเดิม) เรียงตอนโหลดหน้า/กดปุ่มเท่านั้น กดหัวใจแล้วรูปไม่กระโดดหนี
       const hearts = document.querySelector(`[data-sort="${gallery}"]`)?.getAttribute("aria-pressed") === "true";
       list = [...list].sort(hearts ? byHearts : (a, b) => (Date.parse(b.added) || 0) - (Date.parse(a.added) || 0));
+      // แกลเลอรีละหลายร้อยรูป: หน้าที่ยังไม่เปิดยังไม่วาด รอ pp-route ด้านล่าง (หน้าแรกเบาลง ~6,000 ชิ้น)
+      s.stale = $(gallery).closest("section").hidden;
+      if (s.stale) return;
       $(gallery).replaceChildren(...list.map(f => {
         const cap = f.artist ? "วาดโดย " + f.artist : "";
         return el("figure", {},
@@ -777,6 +793,9 @@
             ...(f.style ? [el("small", { className: "art-style", textContent: ART_STYLES[f.style] })] : [])));
       }));
     };
+    addEventListener("pp-route", () => {
+      for (const [g, s] of Object.entries(shown)) if (s.stale && !$(g).closest("section").hidden) showFanart(s.list, g, s.empty);
+    });
     // ปุ่มสลับการเรียง: ป้ายบอกว่ากดแล้วจะได้อะไร — "♥ หัวใจมากที่สุด" ⇄ "รูปล่าสุด"
     for (const b of document.querySelectorAll("[data-sort]")) b.onclick = () => {
       const hearts = b.getAttribute("aria-pressed") !== "true";
@@ -796,9 +815,9 @@
       g.count = el("small", { textContent: "กำลังโหลด..." });
       g.links = [
         el("a", { href: "#" + g.id, className: "slot", title: g.name },
-          el("img", { src: g.avatar, alt: "" }), el("span", { textContent: g.name })),
+          el("img", { referrerPolicy: "no-referrer", src: g.avatar, alt: "" }), el("span", { textContent: g.name })),
         el("a", { href: "#" + g.id, className: "channel" },
-          el("img", { src: g.avatar, alt: "" }), el("strong", { textContent: g.name }), g.count, el("span", { textContent: "▶ ดูแฟนอาร์ต" })),
+          el("img", { referrerPolicy: "no-referrer", src: g.avatar, alt: "" }), el("strong", { textContent: g.name }), g.count, el("span", { textContent: "▶ ดูแฟนอาร์ต" })),
       ];
       $("fan-grid").append(g.links[0]);
       $("fan-pick").append(g.links[1]);
@@ -807,8 +826,10 @@
     // ช่องเปลี่ยนรูปเมื่อไร = แทนรูปเดิมทุกที่บนหน้า (ปกแกลเลอรีแฟนอาร์ต เมนู หน้าช่อง) รับเฉพาะลิงก์รูปของ YouTube
     fetch("avatars.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : {}).catch(() => ({})).then(av => {
       for (const c of site.channels.filter(c => c.platform === "youtube")) { // รูปจาก YouTube ใช้กับช่อง YouTube เท่านั้น
-        const url = av?.[c.handle.replace(/^@/, "")];
-        if (typeof url !== "string" || !/^https:\/\/yt3\.(googleusercontent|ggpht)\.com\//.test(url) || url === c.avatar) continue;
+        const raw = av?.[c.handle.replace(/^@/, "")];
+        if (typeof raw !== "string" || !/^https:\/\/yt3\.(googleusercontent|ggpht)\.com\//.test(raw)) continue;
+        const url = smallAvatar(raw);
+        if (url === c.avatar) continue;
         for (const img of document.querySelectorAll("img")) if (img.getAttribute("src") === c.avatar) img.src = url;
         c.avatar = url;
       }
@@ -832,7 +853,7 @@
       show = cleanSite({ ...site, fanart: show }).fanart;
       const paint = () => { showFanart(joe); showFanart(earth, "gallery-earth", "fanart-earth-empty"); showFanart(show, "gallery-show", "fanart-show-empty"); };
       paint();
-      likesLoaded.then(paint); // ได้ยอดหัวใจแล้วค่อยเรียงใหม่
+      likesLoaded.then(() => { if (document.querySelector('[data-sort][aria-pressed="true"]')) paint(); }); // เรียงตามหัวใจอยู่ = ได้ยอดแล้วเรียงใหม่
       markGallery(galleries[0], joe);
       markGallery(galleries[1], earth);
       markGallery(galleries[2], show);
@@ -883,7 +904,7 @@
     const goLogin = () => { location.href = API + "/auth/login?return=" + encodeURIComponent(location.origin + "/" + (slugNow() ? "#" + slugNow() : "")); };
     // ปุ่มเขียวใหญ่หน้าแรก: ยังไม่ล็อกอิน = ล็อกอิน Discord ก่อน (กลับมาหน้าแรก) / ล็อกอินแล้ว = เข้าชมเว็บ (ปุ่มอื่นดูได้ไม่ต้องล็อกอิน)
     const paintEnter = on => {
-      $("enter-btn").textContent = on ? "▶ เข้าชมเว็บไซต์" : "🎮 ล็อกอิน Discord เพื่อเข้าชม";
+      $("enter-btn").textContent = on ? "▶ เข้าชมเว็บไซต์" : "ล็อกอิน Discord เพื่อเข้าชม";
       $("enter-btn").onclick = on ? null : e => { e.preventDefault(); goLogin(); };
     };
     paintEnter(!!sessionToken()); // มี session = น่าจะล็อกอินอยู่ ไม่ให้ปุ่มกระพริบระหว่างเช็ก

@@ -17,9 +17,12 @@ jobs:
       - run: bash make-thumbs.sh
       - name: commit
         run: |
+          # ตั้งชื่อไว้ก่อน: git pull --rebase ก็ต้องใช้ ไม่ใช่แค่ commit (ขาดแล้วรูปย่อไม่เคยขึ้นเว็บ)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add fanart/t
           git diff --cached --quiet && exit 0
-          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "อัปเดตรูปย่อแฟนอาร์ต"
+          git commit -q -m "อัปเดตรูปย่อแฟนอาร์ต"
           # บอทอาจ push ไฟล์อื่นพร้อมกัน: ดึงของใหม่แล้วลองอีกรอบ
           for i in 1 2 3; do git pull -q --rebase && git push -q && exit 0; sleep 5; done
           exit 1
