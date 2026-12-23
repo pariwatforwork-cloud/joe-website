@@ -18,13 +18,13 @@
 <meta property="og:url" content="https://phuakphi.site/">
 <meta property="og:image" content="https://yt3.googleusercontent.com/9lDZFmQQgQtA1_LKUlc1VrF93xQXeWXhWtggeU3KYciHqXQE71mTUPKetnxxkGmXW8WbRAwB=s900-c-k-c0x00ffffff-no-rj">
 <meta name="twitter:card" content="summary">
-<meta name="theme-color" content="#0d0a09">
+<meta name="theme-color" content="#fff4f8">
 <!-- /og -->
 <link rel="icon" type="image/png" href="/logo-64.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<!-- Kanit ตัวเดียวทั้งเว็บ (ไทย + อังกฤษ) -->
-<link href="https://fonts.googleapis.com/css2?family=Kanit:ital,wght@0,400;0,500;0,600;0,700;1,800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261223a">
+<!-- Kanit = ตัวหนังสือทั่วไป, Mali = หัวข้อกับปุ่ม (ตัวกลมน่ารัก) -->
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&family=Mali:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=20261223b">
 <link rel="preload" as="image" href="logo.webp" fetchpriority="high">
 <script src="data.js?v=20261206b"></script>
 <script src="site.js?v=20261206j"></script>
@@ -65,7 +65,7 @@
 </nav>
 <main id="main">
   <section class="welcome" id="welcome">
-    <div class="logo"><span class="logo-fx"><img class="site-logo" src="logo.webp" alt="พวกผี Project" width="880" height="802" fetchpriority="high"><i class="eyes"></i><i class="shine"></i><i class="slash"></i><i class="slash two"></i></span><h1 id="welcome-title"></h1><span class="splash" id="splash" aria-hidden="true"></span></div>
+    <div class="logo"><span class="logo-fx"><img class="site-logo" src="logo.webp" alt="พวกผี Project" width="880" height="802" fetchpriority="high"><i class="ghost"></i><i class="ghost two"></i></span><h1 id="welcome-title"></h1><span class="splash" id="splash" aria-hidden="true"></span></div>
     <p id="welcome-text"></p>
     <!-- เมนูแบบหน้าเปิดเกม: ปุ่มใหญ่เข้าเว็บ + ปุ่มลิงก์ของทุกช่อง (ดึงจาก "ลิงก์โซเชียล" ในหลังบ้าน) -->
     <div class="menu">
@@ -275,7 +275,7 @@
   </dialog>
   <dialog class="viewer" id="viewer"><img id="viewer-img" alt=""><p id="viewer-cap"></p><button type="button" class="heart" id="viewer-heart" title="กดหัวใจให้รูปนี้">♥ <span>0</span></button><form method="dialog"><button class="mc">✖ ปิด</button></form></dialog>
 </main>
-<!-- เปลวไฟ 2 ชั้นไหลสวนกันเหนือท้ายเว็บ -->
+<!-- ก้อนเมฆ 2 ชั้นไหลสวนกันเหนือท้ายเว็บ -->
 <div class="horizon" aria-hidden="true"></div>
 <footer>
   <div class="foot-card">
@@ -437,7 +437,12 @@
     if (location.pathname + location.search + location.hash !== want) history.replaceState(null, "", want);
   };
   toPath();
-  const go = () => dispatchEvent(new Event("pp-route"));
+  // เปลี่ยนหน้าแบบลื่น (View Transition: ท่าอยู่ใน style.css) เบราว์เซอร์เก่า/ตั้งลดการเคลื่อนไหว = เปลี่ยนทันทีเหมือนเดิม
+  const go = () => {
+    const change = () => dispatchEvent(new Event("pp-route"));
+    if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return change();
+    document.startViewTransition(change).ready.catch(() => {}); // กดรัว ๆ = ข้ามท่าของอันก่อน ไม่ใช่ข้อผิดพลาด
+  };
   document.addEventListener("click", e => {
     const a = e.target.closest?.('a[href^="#"]');
     if (!a || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || a.target) return;
@@ -483,7 +488,7 @@
   $("theme").onclick = () => setTheme(!document.body.classList.contains("day"));
   try { setTheme(localStorage.getItem("theme") === "day"); } catch {}
 
-  // คลิกปุ่ม/ลิงก์: เสียง "ฟึ่บ" ไฟปะทุเบา ๆ + ประกายไฟกระเด็น (ธีมถ่านไฟ / สร้างเสียงเองด้วย WebAudio ไม่ต้องมีไฟล์เสียง)
+  // คลิกปุ่ม/ลิงก์: เสียง "ป๊อป" เบา ๆ + หัวใจกับดาวกระเด็น (สร้างเสียงเองด้วย WebAudio ไม่ต้องมีไฟล์เสียง)
   let audio;
   const tone = (type, f0, f1, at, len, vol) => {
     const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + at;
@@ -497,16 +502,7 @@
   };
   const pop = () => {
     audio ??= new AudioContext();
-    // ไฟปะทุ = เสียงซ่าที่มีเสียง "เปาะ" กระจัดกระจาย (ถ่านแตก) ผ่าน highpass + เสียงทุ้มต่ำสั้น ๆ (ไฟวูบ "ฟึ่บ")
-    const len = 0.12, buf = audio.createBuffer(1, Math.ceil(audio.sampleRate * len), audio.sampleRate), d = buf.getChannelData(0);
-    for (let i = 0; i < d.length; i++) {
-      const env = (1 - i / d.length) ** 2;
-      d[i] = (Math.random() < 0.015 ? Math.random() * 2 - 1 : (Math.random() * 2 - 1) * 0.12) * env;
-    }
-    const src = audio.createBufferSource(), hp = audio.createBiquadFilter(), g = audio.createGain();
-    hp.type = "highpass"; hp.frequency.value = 1600; g.gain.value = 0.45;
-    src.buffer = buf; src.connect(hp).connect(g).connect(audio.destination); src.start();
-    tone("sine", 170, 55, 0, 0.1, 0.16);
+    tone("sine", 380, 820, 0, 0.09, 0.14); // ฟองสบู่แตก "ป๊อป"
   };
   // ความสำเร็จ (Achievement Get!) เด้งมุมจอครั้งแรกที่ทำสิ่งนั้น จำไว้ในเบราว์เซอร์ ได้แล้วไม่เด้งซ้ำ
   const ACH = {
@@ -545,17 +541,17 @@
   };
   addEventListener("pp-route", achRoute);
   setTimeout(() => { achieve("welcome"); achRoute(); }, 1200); // รอหน้าเว็บโหลดช่องเสร็จก่อน
-  const colors = ["#ffd27a", "#ffb347", "#ff8a1f", "#ff5a1f", "#e0301a"]; // ประกายไฟ
+  const colors = ["#ff7fa8", "#ffb84d", "#b48cff", "#6cc6ff", "#ff9ec0"]; // หัวใจกับดาว
   const burst = (x, y) => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     for (let i = 0; i < 10; i++) {
-      const b = el("div", { className: "bit" });
-      b.style.cssText = `left:${x - 4}px;top:${y - 4}px;background:${colors[i % colors.length]}`;
+      const b = el("div", { className: "bit", textContent: i % 2 ? "★" : "♥", ariaHidden: "true" });
+      b.style.cssText = `left:${x - 9}px;top:${y - 9}px;color:${colors[i % colors.length]}`;
       document.body.append(b);
       const a = Math.random() * Math.PI * 2, d = 30 + Math.random() * 40;
       b.animate([
         { transform: "translate(0,0) rotate(0)", opacity: 1 },
-        { transform: `translate(${Math.cos(a) * d}px, ${Math.sin(a) * d * 0.6 - 50}px) scale(.3)`, opacity: 0 }, // ประกายไฟลอยขึ้นแล้วมอดไป
+        { transform: `translate(${Math.cos(a) * d}px, ${Math.sin(a) * d * 0.6 - 50}px) scale(.3)`, opacity: 0 }, // ประกายไฟลอยขึ้นแล้วจางไป
       ], { duration: 650, easing: "cubic-bezier(.2,.6,.4,1)" }).onfinish = () => b.remove();
     }
   };

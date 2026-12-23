@@ -46,7 +46,7 @@ ${MARK}
 <meta property="og:description" content="${esc(p.desc)}">
 <meta property="og:url" content="${SITE}/${esc(p.slug)}">
 ${p.image || cover ? `<meta property="og:image" content="${esc(p.image || cover)}">\n` : ""}<meta name="twitter:card" content="summary">
-<meta name="theme-color" content="#0d0a09">
+<meta name="theme-color" content="#fff4f8">
 <link rel="canonical" href="${SITE}/${esc(p.slug)}">
 <link rel="icon" type="image/svg+xml" href="/textures/grass-side.svg">
 <script>
@@ -91,7 +91,7 @@ const og = `<!-- og -->
 <meta property="og:description" content="${esc(homeDesc)}">
 <meta property="og:url" content="${SITE}/">
 ${cover ? `<meta property="og:image" content="${esc(cover)}">\n` : ""}<meta name="twitter:card" content="summary">
-<meta name="theme-color" content="#0d0a09">
+<meta name="theme-color" content="#fff4f8">
 <!-- /og -->`;
 const next = home.replace(/<!-- og -->[\s\S]*?<!-- \/og -->/, og);
 if (next === home && !home.includes(og)) throw new Error("index.html ไม่มี <!-- og --> ... <!-- /og -->");
