@@ -1498,6 +1498,65 @@ window.DEFAULT_SITE = {
         }
       ],
       "schedule": []
+    },
+    {
+      "name": "JameKung_TV",
+      "tagline": "โย่ว! หวัดดีทุกคนด้วยนะครับ ผมชื่อเจมส์",
+      "id": "UCaeE_axzdpmX3km7rBbFJtQ",
+      "handle": "@jamekungtv1",
+      "avatar": "https://yt3.googleusercontent.com/OoFLO8co_WJC6a3OY2iaPYG_wuHC0sY0USpT6gq5CINLm4dsm7fCuFpY1kQXrjiG91ZfPEEsSQ=s240-c-k-c0x00ffffff-no-rj",
+      "contact": "",
+      "about": "",
+      "featured": [],
+      "playlists": [
+        {
+          "title": "SenctariaUnOfficial | SenYear",
+          "id": "PLMNNyKMRLqCc"
+        },
+        {
+          "title": "NEXORA PROJECT | FallenCrown",
+          "id": "PLns__-OgM3UyaOr3WKOYl5MiqYqDovhPt"
+        },
+        {
+          "title": "NOTSTAR STUDIO | Blacksite Zero",
+          "id": "PLns__-OgM3UzuvQH6IESIUqskfY1gDtr6"
+        },
+        {
+          "title": "Vortex Project | Protekxia Academy",
+          "id": "PLns__-OgM3Uz_fQ9tQ8EnS8nnGVIK8wI4"
+        },
+        {
+          "title": "NEXORA PROJECT : NXPRPSS1 | Solaria Heart Academy",
+          "id": "PLns__-OgM3UydnR5YW1InqXAzwIV394pm"
+        },
+        {
+          "title": "NEXORA PROJECT | Draven The FAILED Paradigm",
+          "id": "PLns__-OgM3Uy6mADbLYdgRYPUm5lhBKNu"
+        },
+        {
+          "title": "Mirror Project SS1 | DreamStage",
+          "id": "PLns__-OgM3Uz4wgABe-KBMFOJnWAEyD1S"
+        },
+        {
+          "title": "The Survival Enigma",
+          "id": "PLns__-OgM3Uy3c9aunQFYe2LW0ehWz0Dg"
+        },
+        {
+          "title": "FiawKunG Family SS2 : Asterisk School",
+          "id": "PLns__-OgM3UzQptg_FnNJkvQjvhotRbzn"
+        },
+        {
+          "title": "Sensou SMP⚔️",
+          "id": "PLns__-OgM3UzkX-sbAmlTSAl2fzd7r-SW"
+        }
+      ],
+      "links": [
+        {
+          "label": "Tiktok",
+          "url": "https://www.tiktok.com/@_.jamekungtv._"
+        }
+      ],
+      "schedule": []
     }
   ]
 };
