@@ -620,12 +620,9 @@
   },
   {
     "id": "b826e57b-031d-445f-b880-8ae1555c58cf",
-    "src": "shops/b826e57b-0.webp",
+    "src": "shops/98cfdcab-0.webp",
     "images": [
-      "shops/b826e57b-0.webp",
-      "shops/b826e57b-1.webp",
-      "shops/b826e57b-2.webp",
-      "shops/b826e57b-3.webp"
+      "shops/98cfdcab-0.webp"
     ],
     "name": "NuMirinNBT Shop",
     "desc": "รับทำสกิน แอดออน โมเดล ฟิกกุล่า ราคาเริ่มต้น 80 ฿\r\nรับเปิดเซิฟเวอร์มายคราฟ ราคาเริ่มต้น 15 ฿\r\nรับทำคอมมิชชั่นต่างๆนาๆ ราคาเริ่มต้น 150 ฿",
@@ -645,6 +642,7 @@
       "other"
     ],
     "added": "2026-12-05T05:16:29.676Z",
+    "edited": "2026-12-24T02:15:14.295Z",
     "verified": true
   },
   {
