@@ -978,7 +978,7 @@ span.verified { width:1em; height:1em; filter:drop-shadow(0 1px 3px #0009); }
    ====================================================================== */
 :root {
   --cut:14px 3px; --cut-lg:28px 4px; --hot:linear-gradient(100deg, #e01010, #ff5a12 55%, #ffb01a);
-  --spring:linear(0, .32 9%, .87 22%, 1.07 31%, 1.09 37%, 1.04 48%, .99 62%, 1);
+  --spring:cubic-bezier(.22, 1, .36, 1); /* พุ่งเร็วแล้วค่อย ๆ หยุด ไม่เด้งเกิน */
 }
 /* ไฟขอบล่าง: ภาพนิ่งขึ้นก่อน วิดีโอเล่นทับเมื่อหน้าโหลดเสร็จ แล้วไล่มืดลงมาจากด้านบน */
 html::after, .fire { position:fixed; left:0; right:0; bottom:0; z-index:-2; width:100%; height:min(46vh, 460px); pointer-events:none; }
@@ -1123,7 +1123,7 @@ h2::before { display:inline-block; width:11px; height:.85em; margin-right:10px; 
 .horizon { display:none; }
 footer { background:none; border:0; padding-top:72px; }
 
-/* เข้าหน้าใหม่: หน้าเก่าจางเร็ว หน้าใหม่ถูกฟันเฉียงเปิดออก (index.html: go) เมนูบนอยู่กับที่ */
+/* เข้าหน้าใหม่: หน้าเก่ากับหน้าใหม่ละลายทับกัน (index.html: go) ไม่มีช่วงจอมืดคั่น เมนูบนอยู่กับที่ */
 @keyframes rise { from { opacity:0; translate:0 24px; } }
 .menu > .big, .menu-links > * { animation:rise .5s cubic-bezier(.2,.8,.3,1) backwards; }
 .menu-links > :nth-child(1) { animation-delay:.05s; } .menu-links > :nth-child(2) { animation-delay:.1s; } .menu-links > :nth-child(3) { animation-delay:.15s; }
@@ -1137,13 +1137,22 @@ nav { view-transition-name:nav; }
 ::view-transition { pointer-events:none; }
 ::view-transition-group(page) { animation-duration:0s; }
 ::view-transition-old(page), ::view-transition-new(page) { height:auto; width:100%; mix-blend-mode:normal; }
-::view-transition-old(page) { animation:page-out .13s ease-in both; }
-::view-transition-new(page) { animation:page-cut .46s .1s cubic-bezier(.3,.7,.2,1) both; }
-@keyframes page-out { to { opacity:0; } }
-@keyframes page-cut {
-  from { clip-path:polygon(0 0, 0 0, -45vh 100vh, -45vh 100%, 0 100%); transform:translateX(-18px); }
-  to { clip-path:polygon(0 0, calc(100% + 45vh) 0, 100% 100vh, 100% 100%, 0 100%); transform:none; }
-}
+::view-transition-old(page) { animation:page-out .24s ease-out both; }
+::view-transition-new(page) { animation:page-in .42s cubic-bezier(.22, 1, .36, 1) both; }
+/* --dy = เลื่อนหน้าอยู่เท่าไร: หน้าเก่าจางตรงที่คนดูอยู่ ไม่กระโดดขึ้นบนสุดก่อน */
+@keyframes page-out { from { transform:translateY(var(--dy, 0px)); } to { opacity:0; transform:translateY(var(--dy, 0px)); } }
+@keyframes page-in { from { opacity:0; transform:translateY(16px); } }
+
+/* หน้าต่าง + เมนูเปิดลง + สลับแท็บ: ค่อย ๆ โผล่/หาย */
+dialog.viewer { transition:opacity .22s ease-out, translate .3s var(--spring), overlay .22s allow-discrete, display .22s allow-discrete; animation:none; }
+dialog.viewer:not([open]) { opacity:0; translate:0 14px; }
+dialog.viewer::backdrop { transition:opacity .22s ease-out, overlay .22s allow-discrete, display .22s allow-discrete; }
+dialog.viewer:not([open])::backdrop { opacity:0; }
+@starting-style { dialog.viewer[open] { opacity:0; translate:0 14px; } dialog.viewer[open]::backdrop { opacity:0; } }
+.catalog[open] > .catalog-box { animation:drop .26s var(--spring) both; }
+@keyframes drop { from { opacity:0; translate:0 -8px; } }
+.plat-tabs ~ [data-plat]:not([hidden]) { animation:fade .25s ease-out; }
+@keyframes fade { from { opacity:0; } }
 
 /* แกลเลอรียาว ๆ: วาดเฉพาะรูปที่อยู่ในจอ */
 main .gallery figure { content-visibility:auto; contain-intrinsic-size:auto 280px; overflow-clip-margin:40px; }
@@ -1180,5 +1189,6 @@ main .gallery figure { content-visibility:auto; contain-intrinsic-size:auto 280p
   html::after, .fire { height:38vh; } body::after, body.day::after { height:calc(38vh + 2px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .logo::before, .eyes, .shine::before, .slash, .menu .big::after, .menu > .big, .menu-links > *, .pick a, .latest-card { animation:none; }
+  .logo::before, .eyes, .shine::before, .slash, .menu .big::after, .menu > .big, .menu-links > *, .pick a, .latest-card, .catalog[open] > .catalog-box, .plat-tabs ~ [data-plat]:not([hidden]) { animation:none; }
+  dialog.viewer, dialog.viewer::backdrop { transition:none; }
 }

@@ -24,7 +24,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <!-- Kanit ตัวเดียวทั้งเว็บ (ตัวเอียงหนา = หัวข้อ) -->
 <link href="https://fonts.googleapis.com/css2?family=Kanit:ital,wght@0,400;0,500;0,600;0,700;1,800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261228a">
+<link rel="stylesheet" href="style.css?v=20261228b">
 <link rel="preload" as="image" href="logo.webp" fetchpriority="high">
 <script src="data.js?v=20261206b"></script>
 <script src="site.js?v=20261206j"></script>
@@ -441,7 +441,11 @@
   const go = () => {
     const change = () => dispatchEvent(new Event("pp-route"));
     if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return change();
-    document.startViewTransition(change).ready.catch(() => {}); // กดรัว ๆ = ข้ามท่าของอันก่อน ไม่ใช่ข้อผิดพลาด
+    document.startViewTransition(() => {
+      const top = $("main").getBoundingClientRect().top;
+      change();
+      document.documentElement.style.setProperty("--dy", top - $("main").getBoundingClientRect().top + "px");
+    }).ready.catch(() => {}); // กดรัว ๆ = ข้ามท่าของอันก่อน ไม่ใช่ข้อผิดพลาด
   };
   document.addEventListener("click", e => {
     const a = e.target.closest?.('a[href^="#"]');
@@ -496,7 +500,7 @@
   $("theme").onclick = () => setTheme(!document.body.classList.contains("day"));
   try { setTheme(localStorage.getItem("theme") === "day"); } catch {}
 
-  // คลิกปุ่ม/ลิงก์: เสียง "ฟึ่บ" ไฟปะทุเบา ๆ + สะเก็ดไฟกระเด็น (สร้างเสียงเองด้วย WebAudio ไม่ต้องมีไฟล์เสียง)
+  // คลิกปุ่ม/ลิงก์: เสียง "ตึก" เบา ๆ + สะเก็ดไฟกระเด็น (สร้างเสียงเองด้วย WebAudio ไม่ต้องมีไฟล์เสียง)
   let audio;
   const tone = (type, f0, f1, at, len, vol) => {
     const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + at;
@@ -510,16 +514,9 @@
   };
   const pop = () => {
     audio ??= new AudioContext();
-    // ไฟปะทุ = เสียงซ่าที่มีเสียง "เปาะ" กระจัดกระจาย (ถ่านแตก) ผ่าน highpass + เสียงทุ้มต่ำสั้น ๆ (ไฟวูบ "ฟึ่บ")
-    const len = 0.12, buf = audio.createBuffer(1, Math.ceil(audio.sampleRate * len), audio.sampleRate), d = buf.getChannelData(0);
-    for (let i = 0; i < d.length; i++) {
-      const env = (1 - i / d.length) ** 2;
-      d[i] = (Math.random() < 0.015 ? Math.random() * 2 - 1 : (Math.random() * 2 - 1) * 0.12) * env;
-    }
-    const src = audio.createBufferSource(), hp = audio.createBiquadFilter(), g = audio.createGain();
-    hp.type = "highpass"; hp.frequency.value = 1600; g.gain.value = 0.45;
-    src.buffer = buf; src.connect(hp).connect(g).connect(audio.destination); src.start();
-    tone("sine", 170, 55, 0, 0.1, 0.16);
+    // "ตึก" สั้น ๆ นุ่ม ๆ: ทุ้มไล่ลง + ติ๊กเบามากตอนต้น (เจ้าของว่าเสียงซ่าแบบถ่านแตกแปลก อย่าใส่กลับ)
+    tone("sine", 420, 140, 0, 0.07, 0.16);
+    tone("triangle", 1800, 900, 0, 0.018, 0.04);
   };
   // ความสำเร็จ (Achievement Get!) เด้งมุมจอครั้งแรกที่ทำสิ่งนั้น จำไว้ในเบราว์เซอร์ ได้แล้วไม่เด้งซ้ำ
   const ACH = {
@@ -794,7 +791,7 @@
       // แกลเลอรีละหลายร้อยรูป: หน้าที่ยังไม่เปิดยังไม่วาด รอ pp-route ด้านล่าง (หน้าแรกเบาลง ~6,000 ชิ้น)
       s.stale = $(gallery).closest("section").hidden;
       if (s.stale) return;
-      $(gallery).replaceChildren(...list.map(f => {
+      const card = f => {
         const cap = f.artist ? "วาดโดย " + f.artist : "";
         return el("figure", {},
           el("button", { type: "button", className: frameCls(f.src) + (f.nsfw && !revealed.has(f.src) ? " nsfw" : ""),
@@ -804,7 +801,15 @@
             ...(isNew(f) ? [el("b", { className: "new-badge", textContent: "ใหม่!" })] : [])),
           el("figcaption", {}, el("span", { textContent: cap }), heart(f),
             ...(f.style ? [el("small", { className: "art-style", textContent: ART_STYLES[f.style] })] : [])));
-      }));
+      };
+      // วาดชุดแรกพอเต็มจอก่อน ที่เหลือเติมทีละชุดหลังหน้าเปิดเสร็จ (วาด 500 รูปทีเดียว = กดแล้วค้างแวบหนึ่ง)
+      $(gallery).replaceChildren(...list.slice(0, 24).map(card));
+      const more = i => {
+        if (shown[gallery] !== s || i >= list.length) return; // วาดใหม่แล้ว (กรอง/เรียง) = เลิกชุดเก่า
+        $(gallery).append(...list.slice(i, i + 24).map(card));
+        setTimeout(more, 16, i + 24);
+      };
+      setTimeout(more, 500, 24);
     };
     addEventListener("pp-route", () => {
       for (const [g, s] of Object.entries(shown)) if (s.stale && !$(g).closest("section").hidden) showFanart(s.list, g, s.empty);
@@ -992,7 +997,7 @@
           s.verified ? el("span", { className: "verified-badge", title: "แอดมินยืนยันแล้ว", textContent: "ยืนยันแล้ว" }) : "",
           s.partner ? el("span", { className: "partner", title: "พาร์ทเนอร์ของ Phuakphi (แอดมินยืนยัน)", textContent: "Partner" }) : "") : "",
         s.owner?.name ? el("div", { className: "shop-owner" },
-          /^https:\/\/cdn\.discordapp\.com\//.test(s.owner.avatar ?? "") ? el("img", { src: s.owner.avatar, alt: "", loading: "lazy" }) : "",
+          /^https:\/\/cdn\.discordapp\.com\//.test(s.owner.avatar ?? "") ? el("img", { src: s.owner.avatar, alt: "", loading: "lazy", decoding: "async" }) : "",
           el("span", { textContent: "โพสโดย " }), el("b", { textContent: s.owner.name })) : "",
         catsOf(s).length ? el("div", { className: "shop-tags" }, ...catsOf(s).map(k => el("span", { textContent: catMap(s)[k] }))) : "",
         ...shopDesc(s.desc ?? ""),
@@ -1064,7 +1069,7 @@
     // หลายรูป: เลื่อนดูได้ (มือถือปัด / คอมกดที่รูป = รูปถัดไป)
     function shopPics(srcs, name) {
       const box = el("div", { className: "shop-pics", title: srcs.length > 1 ? "กดดูรูปถัดไป" : "" },
-        ...srcs.map((src, i) => el("img", { src, alt: i ? "" : name, loading: "lazy" })));
+        ...srcs.map((src, i) => el("img", { src, alt: i ? "" : name, loading: "lazy", decoding: "async" })));
       if (srcs.length < 2) return box;
       const n = el("span", { className: "shop-count", textContent: "1/" + srcs.length });
       box.onscroll = () => { n.textContent = Math.round(box.scrollLeft / box.clientWidth) + 1 + "/" + srcs.length; };
@@ -1079,7 +1084,7 @@
       const spCards = copy => logos.map(x => {
         const url = /^https:\/\/\S+$/i.test(x.url ?? "") ? x.url : "";
         return el(url ? "a" : "div", { className: "sp-card", ...(url && { href: url, target: "_blank", rel: "noopener sponsored" }), ...(copy && { ariaHidden: "true", tabIndex: -1 }) },
-          el("span", { className: "sp-slot" }, el("img", { src: x.src, alt: copy ? "" : x.name ?? "", loading: "lazy" })),
+          el("span", { className: "sp-slot" }, el("img", { src: x.src, alt: copy ? "" : x.name ?? "", loading: "lazy", decoding: "async" })),
           el("b", { textContent: x.name ?? "" }));
       });
       $("sp-grid").replaceChildren(...spCards(false), ...spCards(true));
