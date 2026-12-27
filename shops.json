@@ -730,9 +730,9 @@
   },
   {
     "id": "f45105b3-ebed-4576-a78d-ad3b24b80be0",
-    "src": "shops/00e7937f-0.webp",
+    "src": "shops/e57925b9-0.webp",
     "images": [
-      "shops/00e7937f-0.webp"
+      "shops/e57925b9-0.webp"
     ],
     "name": "Phuakphi Project",
     "desc": "ที่นี่คือบ้านของชาว PhuakPhi คอมมูนิตี้คนชอบ Minecraft\r\nมาเล่นด้วยกัน คุยด้วยกัน สร้างโลกในฝันไปด้วยกัน 🌷",
@@ -755,7 +755,7 @@
       "java"
     ],
     "added": "2026-12-05T01:31:44.425Z",
-    "edited": "2026-12-05T03:11:12.351Z",
+    "edited": "2026-12-27T18:00:54.520Z",
     "verified": true
   },
   {
